@@ -146,15 +146,15 @@ export function EcranConnexion({ statut }: { statut: StatutCloud }) {
     <Cadre>
       {envoi === "ok" ? (
         <form onSubmit={valider}>
-          <p className="flex items-center gap-2 font-medium text-emerald-700"><CheckCircle2 className="h-5 w-5" /> E-mail envoyé</p>
+          <p className="flex items-center gap-2 font-medium text-emerald-700"><CheckCircle2 className="h-5 w-5" /> Demande envoyée</p>
           <p className="mt-2 text-sm text-slate-600">
-            Un e-mail de connexion vient d&apos;être envoyé à <strong>{email.trim()}</strong>. Deux possibilités :
+            Si l&apos;adresse <strong>{email.trim()}</strong> est enregistrée par l&apos;établissement, un e-mail de connexion vient de lui être envoyé. Deux possibilités :
             cliquez sur le lien qu&apos;il contient, ou saisissez ci-dessous le code à 6 chiffres (pratique sur téléphone ou si
             l&apos;e-mail est ouvert sur un autre appareil). Pensez à vérifier les courriers indésirables.
           </p>
           <label className="mt-5 block text-sm font-medium text-slate-700" htmlFor="code">Code à 6 chiffres</label>
-          <input id="code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={8} value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          <input id="code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
             className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-center font-mono text-xl tracking-[0.5em] focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100" placeholder="••••••" />
           {erreur && <p className="mt-2 text-sm text-rose-600">{erreur}</p>}
           <Button type="submit" className="mt-4 w-full !py-2.5" icon={verif ? Loader2 : KeyRound} disabled={verif || code.length < 6}>
@@ -169,7 +169,7 @@ export function EcranConnexion({ statut }: { statut: StatutCloud }) {
           <label className="mt-5 block text-sm font-medium text-slate-700" htmlFor="email">Adresse e-mail</label>
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)}
             className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100" placeholder="prenom.nom@exemple.fr" />
-          {erreur && <p className="mt-2 text-sm text-rose-600">{erreur}</p>}
+          {(erreur ?? (statut.etat === "deconnecte" ? statut.message : null)) && <p className="mt-2 text-sm text-rose-600">{erreur ?? (statut.etat === "deconnecte" ? statut.message : null)}</p>}
           <Button type="submit" className="mt-5 w-full !py-2.5" icon={envoi === "cours" ? Loader2 : Mail} disabled={envoi === "cours"}>
             {envoi === "cours" ? "Envoi…" : "Recevoir mon lien et mon code"}
           </Button>

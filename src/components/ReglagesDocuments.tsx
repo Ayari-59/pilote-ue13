@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { HardDrive, Link2, Cloud } from "lucide-react";
-import { clientSupabase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
+import { clientBase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
 import { usageStockage } from "@/lib/documents";
 import { Badge, Card, ProgressBar, toast, cx } from "./ui";
 
@@ -23,7 +23,7 @@ export function ReglagesDocuments() {
   const quota = etab.quota_mo * 1024 * 1024;
   const pct = quota ? Math.round(((usage ?? 0) / quota) * 100) : 100;
   const choisir = async (id: string) => {
-    const sb = clientSupabase(); if (!sb || id === etab.stockage) return;
+    const sb = clientBase(); if (!sb || id === etab.stockage) return;
     const { error } = await sb.from("ue13_etablissements").update({ stockage: id }).eq("id", etab.id);
     if (error) { toast(`Réglage refusé : ${error.message}`, "error"); return; }
     majEtabCourant({ stockage: id }); toast("Mode de dépôt des documents mis à jour");

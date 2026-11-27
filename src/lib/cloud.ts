@@ -1,21 +1,21 @@
 "use client";
-// Mode connecté : authentification par lien e-mail (Supabase Auth) et synchronisation des données.
-// Chaque fiche de l'état (élève, stage, candidature…) est une ligne de la table ue13_objets ;
-// les droits sont appliqués côté base par les règles RLS (voir supabase/connexion-app.sql).
+// Mode connecté : connexion par lien ou code e-mail (Better Auth, serveur Vercel) et
+// synchronisation des données avec la base Neon. Chaque fiche de l'état (élève, stage,
+// candidature…) est une ligne de la table ue13_objets ; le serveur vérifie la session, puis
+// la base applique ses règles RLS (voir neon/ et supabase/connexion-app.sql).
 
 import { useSyncExternalStore } from "react";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { base, type ClientBase, emailConnecte, demanderCode, validerCode, fermerSession } from "./base";
 import type { AppState, AccesUtilisateur, TypeCompte, Role, ImportJournal } from "./types";
 import { creerEtatVide } from "./seed";
 import { GUIDES_INITIAUX } from "./guides";
 import { activerModeConnecte, remplacerEtat, getState } from "./store";
 import { toast } from "@/components/ui";
 
-const URL_SB = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const CLE_SB = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const CLE_MODE = "ue13-mode";
 
-export const supabaseConfigure = Boolean(URL_SB && CLE_SB);
+/** Le site est relié à son serveur (Vercel + Neon) ; sinon : démonstration seule */
+export const connexionConfiguree = process.env.NEXT_PUBLIC_MODE_CONNECTE === "1";
 
 /** Le visiteur a choisi la démonstration (données fictives, dans son navigateur) */
 function demoChoisie() {
@@ -39,7 +39,7 @@ const CLE_ETAB = "ue13-etablissement";
 export type StatutCloud =
   | { etat: "demo" }
   | { etat: "init" }
-  | { etat: "deconnecte" }
+  | { etat: "deconnecte"; message?: string }
   | { etat: "sans-compte"; email: string }
   | { etat: "choix-etab"; email: string; etabs: EtabCompte[]; superadmin: boolean }
   | { etat: "chargement" }
@@ -55,7 +55,7 @@ export const useStatutCloud = () => useSyncExternalStore(
 );
 export const getStatutCloud = () => statut;
 
-let sb: SupabaseClient | null = null;
+let sb: ClientBase | null = null;
 let demarre = false;
 
 /** Rôles accessibles pour le compte connecté (null = mode démo, tout est permis) */
@@ -66,15 +66,21 @@ export function rolesAutorises(): Role[] | null {
   return statut.superadmin ? [...roles, "plateforme"] : roles;
 }
 
-/** Client Supabase (console plateforme) */
-export const clientSupabase = () => sb;
+/** Client de données (console plateforme, réglages) */
+export const clientBase = () => sb;
 
 /** Change d'établissement (personne inscrite dans plusieurs établissements) */
 export function choisirEtablissement(id: string | null) {
   try { window.localStorage.setItem(CLE_ETAB, id ?? "-"); } catch { /* ignore */ } // "-" : console plateforme
   const email = statut.etat === "pret" || statut.etat === "choix-etab" ? statut.email : null;
-  window.location.hash = "";
+  allerAccueil();
   if (email) void charger(email, false, id ?? "");
+}
+
+/** Retour à la page d'accueil (le rôle choisit ensuite le bon espace) */
+function allerAccueil() {
+  if (process.env.NEXT_PUBLIC_STATIC_SITE) { window.location.hash = ""; return; }
+  if (window.location.pathname !== "/") window.history.pushState(null, "", "/"); // usePathname suit pushState
 }
 
 // -------------------------------------------------------------------------------------
@@ -83,52 +89,65 @@ export function choisirEtablissement(id: string | null) {
 export function demarrerCloud() {
   if (demarre || typeof window === "undefined") return;
   demarre = true;
-  if (!supabaseConfigure || demoChoisie()) { setStatut({ etat: "demo" }); return; }
+  if (!connexionConfiguree || demoChoisie()) { setStatut({ etat: "demo" }); return; }
   activerModeConnecte(creerEtatVide(), synchroniser);
-  sb = createClient(URL_SB, CLE_SB, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" },
+  sb = base;
+  // Session expirée pendant le travail : retour à l'écran de connexion
+  window.addEventListener("ue13-session-expiree", () => {
+    if (statut.etat === "deconnecte") return;
+    remplacerEtat(creerEtatVide()); setStatut({ etat: "deconnecte" });
   });
-  let emailCourant: string | null | undefined; // undefined : session pas encore connue
-  sb.auth.onAuthStateChange((_evt, session) => {
-    const email = session?.user?.email?.toLowerCase() ?? null;
-    if (email === emailCourant) return;
-    emailCourant = email;
-    if (!email) { remplacerEtat(creerEtatVide()); setStatut({ etat: "deconnecte" }); return; }
-    // hors du rappel (recommandation Supabase : pas d'appel bloquant dans onAuthStateChange)
-    setTimeout(() => void charger(email), 0);
-  });
+  void (async () => {
+    // Lien reçu par e-mail : …/?connexion=<adresse>&code=<6 chiffres>
+    const p = new URLSearchParams(window.location.search);
+    const lienEmail = p.get("connexion"), lienCode = p.get("code");
+    if (lienEmail && lienCode) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+      lienRefuse = await verifierCode(lienEmail, lienCode, false);
+    }
+    const email = await emailConnecte();
+    if (!email) { setStatut(lienRefuse ? { etat: "deconnecte", message: `Le lien de connexion n'a pas fonctionné : ${lienRefuse}` } : { etat: "deconnecte" }); return; }
+    await charger(email);
+  })();
   // Rafraîchit les données au retour sur l'onglet (travail à plusieurs)
   window.addEventListener("focus", () => {
     if (statut.etat === "pret" && statut.etab && Date.now() - dernierChargement > 60_000 && fileEcriture === 0) void charger(statut.email, true);
   });
 }
 
+/** Erreur du lien de connexion reçu par e-mail (affichée sur l'écran de connexion) */
+let lienRefuse: string | null = null;
+
 export async function envoyerLien(email: string): Promise<string | null> {
   if (!sb) return "Connexion indisponible.";
-  const { error } = await sb.auth.signInWithOtp({
-    email: email.trim().toLowerCase(),
-    options: { emailRedirectTo: window.location.origin + window.location.pathname, shouldCreateUser: true },
-  });
-  if (!error) return null;
-  if (/rate limit|too many/i.test(error.message)) return "Trop de demandes en peu de temps. Réessayez dans quelques minutes.";
-  return error.message;
+  const r = await demanderCode(email.trim().toLowerCase());
+  if (r.ok) return null;
+  if (r.status === 429) return "Trop de demandes en peu de temps. Réessayez dans quelques minutes.";
+  if (r.status === 0) return "Connexion internet interrompue.";
+  return r.message ?? `Envoi impossible (erreur ${r.status}).`;
 }
 
-/** Connexion par le code reçu dans le même e-mail que le lien (6 chiffres ; jusqu'à 8 si le projet Supabase est réglé ainsi) */
-export async function verifierCode(email: string, code: string): Promise<string | null> {
+/** Connexion par le code à 6 chiffres reçu dans l'e-mail (le lien de l'e-mail transmet ce même code) */
+export async function verifierCode(email: string, code: string, chargerEnsuite = true): Promise<string | null> {
   if (!sb) return "Connexion indisponible.";
-  const token = code.replace(/\D/g, "");
-  if (!/^\d{6,8}$/.test(token)) return "Saisissez le code à 6 chiffres reçu par e-mail.";
-  const { error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "email" });
-  if (!error) return null;
-  if (/expired|invalid/i.test(error.message)) return "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code.";
-  if (/rate limit|too many/i.test(error.message)) return "Trop d'essais en peu de temps. Réessayez dans quelques minutes.";
-  return error.message;
+  const otp = code.replace(/\D/g, "");
+  if (!/^\d{6}$/.test(otp)) return "Saisissez le code à 6 chiffres reçu par e-mail.";
+  const adresse = email.trim().toLowerCase();
+  const r = await validerCode(adresse, otp);
+  if (!r.ok) {
+    if (r.status === 429 || /TOO_MANY/i.test(r.message ?? "")) return "Trop d'essais en peu de temps. Demandez un nouveau code dans quelques minutes.";
+    if (r.status === 0) return "Connexion internet interrompue.";
+    return "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code.";
+  }
+  if (chargerEnsuite) await charger(adresse);
+  return null;
 }
 
 export async function deconnexion() {
-  await sb?.auth.signOut();
-  window.location.hash = "";
+  await fermerSession();
+  remplacerEtat(creerEtatVide());
+  setStatut({ etat: "deconnecte" });
+  allerAccueil();
 }
 
 // -------------------------------------------------------------------------------------
@@ -218,7 +237,7 @@ async function charger(email: string, silencieux = false, etabForce?: string) {
   } catch (e) {
     const m = e instanceof Error ? e.message : (e as { message?: string })?.message ?? String(e);
     setStatut({ etat: "erreur", message: /ue13_|could not find the function|does not exist|schema cache/i.test(m)
-      ? "La base Supabase n'est pas encore à jour. Exécutez dans le SQL Editor les scripts connexion-app.sql puis multi-etablissements.sql, puis rechargez la page."
+      ? "La base de données n'est pas encore à jour. Exécutez les scripts du dossier neon/ (voir le README), puis rechargez la page."
       : m });
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Landmark, Plus, Power, ShieldCheck, Users, GraduationCap, Building2, HardDrive, Pencil, Check, X, Mail, RefreshCw } from "lucide-react";
-import { clientSupabase, preparerEmailInvitation, useStatutCloud } from "@/lib/cloud";
+import { clientBase, preparerEmailInvitation, useStatutCloud } from "@/lib/cloud";
 import { formatDateHeure, uid } from "@/lib/rules";
 import { Badge, Button, Callout, Card, Field, Input, Modal, PageHeader, StatCard, toast, EmptyState } from "@/components/ui";
 
@@ -16,7 +16,7 @@ const message = (e: unknown) => (e as { message?: string })?.message ?? String(e
 
 export default function Plateforme() {
   const cloud = useStatutCloud();
-  const sb = clientSupabase();
+  const sb = clientBase();
   const [etabs, setEtabs] = useState<Etablissement[]>([]);
   const [stats, setStats] = useState<Record<string, Stats>>({});
   const [admins, setAdmins] = useState<CompteAdmin[]>([]);
@@ -137,7 +137,7 @@ export default function Plateforme() {
 }
 
 function FormulaireAdmin({ titre, avecEtablissement, etablissement, onClose, onDone }: { titre: string; avecEtablissement?: boolean; etablissement?: Etablissement; onClose: () => void; onDone: () => void }) {
-  const sb = clientSupabase()!;
+  const sb = clientBase()!;
   const [f, setF] = useState({ nom: "", ville: "", quota: "200", prenomA: "", nomA: "", email: "" });
   const [envoi, setEnvoi] = useState(false);
   const ok = (!avecEtablissement || f.nom.trim()) && f.prenomA.trim() && f.nomA.trim() && emailOk(f.email);

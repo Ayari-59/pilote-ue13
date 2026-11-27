@@ -10,7 +10,7 @@ import { actions, resetDemo, useAppState } from "@/lib/store";
 import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
 import type { Role } from "@/lib/types";
 import { cx, Toaster, useMounted } from "./ui";
-import { demarrerCloud, useStatutCloud, rolesAutorises, deconnexion, choisirDemo, supabaseConfigure, useEcrituresEnCours, choisirEtablissement } from "@/lib/cloud";
+import { demarrerCloud, useStatutCloud, rolesAutorises, deconnexion, choisirDemo, connexionConfiguree, useEcrituresEnCours, choisirEtablissement } from "@/lib/cloud";
 import { EcranConnexion } from "./Connexion";
 
 const NAV: Record<Role, { href: string; label: string; icon: LucideIcon }[]> = {
@@ -191,7 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-300 ring-1 ring-white/10 hover:bg-white/10 hover:text-white">
               <RotateCcw className="h-3.5 w-3.5" /> Réinitialiser la démo
             </button>
-            {supabaseConfigure && (
+            {connexionConfiguree && (
               <button type="button" onClick={() => choisirDemo(false)} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">
                 <LogOut className="h-3.5 w-3.5" /> Quitter la démo et se connecter
               </button>
