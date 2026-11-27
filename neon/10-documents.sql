@@ -23,7 +23,7 @@ create table if not exists ue13_fichiers (
   type_mime text not null check (type_mime in ('application/pdf', 'image/jpeg', 'image/png')),
   taille bigint not null check (taille > 0 and taille <= 5242880),
   url_blob text not null,
-  depose_par text not null default lower(coalesce(auth.jwt() ->> 'email', '')),
+  depose_par text not null default lower(coalesce(ue13_auth.jwt() ->> 'email', '')),
   depose_le timestamptz not null default now(),
   constraint chemin_coherent check (split_part(chemin, '/', 1) = etablissement_id and split_part(chemin, '/', 2) = eleve_ref)
 );
@@ -57,22 +57,22 @@ language sql stable security definer set search_path = public as $$
 $$;
 drop function if exists ue13_peut_deposer_doc(text, text);
 
-grant execute on function ue13_usage_stockage(text), ue13_peut_lire_doc(text, text), ue13_peut_deposer_doc(text, text, bigint) to authenticated;
+grant execute on function ue13_usage_stockage(text), ue13_peut_lire_doc(text, text), ue13_peut_deposer_doc(text, text, bigint) to ue13_app;
 
 alter table ue13_fichiers enable row level security;
 
 drop policy if exists fichiers_lecture on ue13_fichiers;
-create policy fichiers_lecture on ue13_fichiers for select to authenticated
+create policy fichiers_lecture on ue13_fichiers for select to ue13_app
   using (ue13_peut_lire_doc(etablissement_id, eleve_ref));
 
 drop policy if exists fichiers_depot on ue13_fichiers;
-create policy fichiers_depot on ue13_fichiers for insert to authenticated
+create policy fichiers_depot on ue13_fichiers for insert to ue13_app
   with check (ue13_peut_deposer_doc(etablissement_id, eleve_ref, taille)
-    and depose_par = lower(coalesce(auth.jwt() ->> 'email', '')));
+    and depose_par = lower(coalesce(ue13_auth.jwt() ->> 'email', '')));
 
 -- Suppression (remplacement d'un CV, d'une version de rapport…) : équipe ou élève propriétaire
 drop policy if exists fichiers_suppression on ue13_fichiers;
-create policy fichiers_suppression on ue13_fichiers for delete to authenticated
+create policy fichiers_suppression on ue13_fichiers for delete to ue13_app
   using (ue13_est_equipe(etablissement_id) or eleve_ref = ue13_ref(etablissement_id, 'etudiant'));
 
-grant select, insert, delete on ue13_fichiers to authenticated;
+grant select, insert, delete on ue13_fichiers to ue13_app;

@@ -6,10 +6,10 @@
 -- Pilotage UE 13 — Base Neon : couche de compatibilité (à exécuter EN PREMIER)
 -- -------------------------------------------------------------------------------------
 -- Les règles d'accès (RLS) écrites pour Supabase lisent l'identité de l'utilisateur avec
--- auth.jwt() ->> 'email'. Sur Neon, c'est le serveur de l'application (Vercel) qui vérifie
+-- ue13_auth.jwt() ->> 'email'. Sur Neon, c'est le serveur de l'application (Vercel) qui vérifie
 -- la session Better Auth, puis ouvre chaque requête ainsi :
 --     begin;
---     set local role authenticated;                       -- rôle sans privilège, soumis aux règles
+--     set local role ue13_app;                       -- rôle sans privilège, soumis aux règles
 --     select set_config('request.jwt.claims', '{"email":"..."}', true);
 --     select set_config('request.headers', '{"x-forwarded-for":"..."}', true);
 --     ... requête ...
@@ -22,35 +22,35 @@ create extension if not exists pgcrypto;
 
 -- Rôles applicatifs (sans connexion directe)
 do $$ begin
-  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
-  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'ue13_app') then create role ue13_app nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'ue13_anon') then create role ue13_anon nologin; end if;
 end $$;
 -- Le propriétaire de la base doit pouvoir « endosser » ces rôles le temps d'une transaction
-grant authenticated to current_user;
-grant anon to current_user;
+grant ue13_app to current_user;
+grant ue13_anon to current_user;
 
-create schema if not exists auth;
-grant usage on schema auth to authenticated, anon;
+create schema if not exists ue13_auth;
+grant usage on schema ue13_auth to ue13_app, ue13_anon;
 
 -- Identité transmise par le serveur (équivalents des fonctions Supabase)
-create or replace function auth.jwt() returns jsonb language sql stable as $$
+create or replace function ue13_auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
 $$;
-create or replace function auth.email() returns text language sql stable as $$
-  select lower(auth.jwt() ->> 'email')
+create or replace function ue13_auth.email() returns text language sql stable as $$
+  select lower(ue13_auth.jwt() ->> 'email')
 $$;
-create or replace function auth.uid() returns uuid language sql stable as $$
-  select nullif(auth.jwt() ->> 'sub', '')::uuid
+create or replace function ue13_auth.uid() returns uuid language sql stable as $$
+  select nullif(ue13_auth.jwt() ->> 'sub', '')::uuid
 $$;
-grant execute on function auth.jwt(), auth.email(), auth.uid() to authenticated, anon;
+grant execute on function ue13_auth.jwt(), ue13_auth.email(), ue13_auth.uid() to ue13_app, ue13_anon;
 
-grant usage on schema public to authenticated;
+grant usage on schema public to ue13_app;
 
 -- ▼▼▼ neon/05-connexion-better-auth.sql ▼▼▼
 -- =====================================================================================
 -- Pilotage UE 13 — Base Neon : tables de connexion (Better Auth)
 -- Comptes de connexion, sessions, codes à usage unique (stockés hachés) et limites
--- anti-abus. Réservées au serveur : le rôle « authenticated » n'y a pas accès.
+-- anti-abus. Réservées au serveur : le rôle « ue13_app » n'y a pas accès.
 -- Script idempotent (relançable).
 -- =====================================================================================
 create table if not exists "user" ("id" text not null primary key, "name" text not null, "email" text not null unique, "emailVerified" boolean not null, "image" text, "createdAt" timestamptz default CURRENT_TIMESTAMP not null, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null);
@@ -115,7 +115,7 @@ create index if not exists ue13_objets_tuteur on ue13_objets (tuteur_ref);
 -- 3. Fonctions d'identité (security definer : évitent la récursion des règles RLS)
 -- -------------------------------------------------------------------------------------
 create or replace function ue13_email() returns text language sql stable as $$
-  select lower(coalesce(auth.jwt() ->> 'email', ''))
+  select lower(coalesce(ue13_auth.jwt() ->> 'email', ''))
 $$;
 
 create or replace function ue13_moi() returns setof ue13_comptes
@@ -155,7 +155,7 @@ language sql security definer set search_path = public as $$
 $$;
 
 grant execute on function ue13_moi(), ue13_est_equipe(), ue13_est_admin(), ue13_ref(text),
-  ue13_tuteurs_de(text), ue13_eleves_de(text), ue13_connexion() to authenticated;
+  ue13_tuteurs_de(text), ue13_eleves_de(text), ue13_connexion() to ue13_app;
 
 -- -------------------------------------------------------------------------------------
 -- 4. Règles d'accès — comptes
@@ -163,19 +163,19 @@ grant execute on function ue13_moi(), ue13_est_equipe(), ue13_est_admin(), ue13_
 alter table ue13_comptes enable row level security;
 
 drop policy if exists comptes_lecture on ue13_comptes;
-create policy comptes_lecture on ue13_comptes for select to authenticated
+create policy comptes_lecture on ue13_comptes for select to ue13_app
   using (lower(email) = ue13_email() or ue13_est_equipe());
 
 drop policy if exists comptes_admin on ue13_comptes;
-create policy comptes_admin on ue13_comptes for all to authenticated
+create policy comptes_admin on ue13_comptes for all to ue13_app
   using (ue13_est_admin()) with check (ue13_est_admin());
 
 -- L'équipe peut créer et modifier les comptes élèves et tuteurs (sans droit admin)
 drop policy if exists comptes_equipe_insert on ue13_comptes;
-create policy comptes_equipe_insert on ue13_comptes for insert to authenticated
+create policy comptes_equipe_insert on ue13_comptes for insert to ue13_app
   with check (ue13_est_equipe() and type in ('etudiant', 'tuteur') and not admin);
 drop policy if exists comptes_equipe_update on ue13_comptes;
-create policy comptes_equipe_update on ue13_comptes for update to authenticated
+create policy comptes_equipe_update on ue13_comptes for update to ue13_app
   using (ue13_est_equipe() and type in ('etudiant', 'tuteur'))
   with check (ue13_est_equipe() and type in ('etudiant', 'tuteur') and not admin);
 
@@ -201,41 +201,41 @@ create trigger trg_ue13_garde_admin before update or delete on ue13_comptes
 alter table ue13_objets enable row level security;
 
 drop policy if exists objets_equipe on ue13_objets;
-create policy objets_equipe on ue13_objets for all to authenticated
+create policy objets_equipe on ue13_objets for all to ue13_app
   using (ue13_est_equipe()) with check (ue13_est_equipe());
 
 -- Référentiels lisibles par tout utilisateur connecté et actif
 drop policy if exists objets_communs on ue13_objets;
-create policy objets_communs on ue13_objets for select to authenticated
+create policy objets_communs on ue13_objets for select to ue13_app
   using (collection in ('config', 'enseignants', 'guides') and exists (select 1 from ue13_moi()));
 
 -- Élève : ses données + la fiche de ses tuteurs
 drop policy if exists objets_eleve_lecture on ue13_objets;
-create policy objets_eleve_lecture on ue13_objets for select to authenticated
+create policy objets_eleve_lecture on ue13_objets for select to ue13_app
   using (
     (etudiant_ref is not null and etudiant_ref = ue13_ref('etudiant'))
     or (collection = 'tuteurs' and id in (select ue13_tuteurs_de(ue13_ref('etudiant'))))
   );
 drop policy if exists objets_eleve_modif on ue13_objets;
-create policy objets_eleve_modif on ue13_objets for update to authenticated
+create policy objets_eleve_modif on ue13_objets for update to ue13_app
   using (collection in ('etudiants', 'stages', 'candidatures') and etudiant_ref = ue13_ref('etudiant'))
   with check (collection in ('etudiants', 'stages', 'candidatures') and etudiant_ref = ue13_ref('etudiant'));
 drop policy if exists objets_eleve_ajout on ue13_objets;
-create policy objets_eleve_ajout on ue13_objets for insert to authenticated
+create policy objets_eleve_ajout on ue13_objets for insert to ue13_app
   with check (collection = 'candidatures' and etudiant_ref = ue13_ref('etudiant'));
 drop policy if exists objets_eleve_suppr on ue13_objets;
-create policy objets_eleve_suppr on ue13_objets for delete to authenticated
+create policy objets_eleve_suppr on ue13_objets for delete to ue13_app
   using (collection = 'candidatures' and etudiant_ref = ue13_ref('etudiant'));
 
 -- Tuteur : ses stages, sa fiche, les élèves qu'il encadre
 drop policy if exists objets_tuteur_lecture on ue13_objets;
-create policy objets_tuteur_lecture on ue13_objets for select to authenticated
+create policy objets_tuteur_lecture on ue13_objets for select to ue13_app
   using (
     (tuteur_ref is not null and tuteur_ref = ue13_ref('tuteur'))
     or (collection = 'etudiants' and id in (select ue13_eleves_de(ue13_ref('tuteur'))))
   );
 drop policy if exists objets_tuteur_modif on ue13_objets;
-create policy objets_tuteur_modif on ue13_objets for update to authenticated
+create policy objets_tuteur_modif on ue13_objets for update to ue13_app
   using (collection in ('stages', 'tuteurs') and tuteur_ref = ue13_ref('tuteur'))
   with check (collection in ('stages', 'tuteurs') and tuteur_ref = ue13_ref('tuteur'));
 
@@ -450,7 +450,7 @@ $$;
 
 grant execute on function ue13_est_superadmin(), ue13_mes_comptes(), ue13_moi(text), ue13_est_equipe(text),
   ue13_est_admin(text), ue13_ref(text, text), ue13_tuteurs_de(text, text), ue13_eleves_de(text, text),
-  ue13_connexion(text), ue13_stats_etablissements() to authenticated;
+  ue13_connexion(text), ue13_stats_etablissements() to ue13_app;
 
 -- -------------------------------------------------------------------------------------
 -- 5. Règles d'accès — établissements et administrateurs de la plateforme
@@ -459,18 +459,18 @@ alter table ue13_etablissements enable row level security;
 alter table ue13_superadmins enable row level security;
 
 drop policy if exists etab_lecture on ue13_etablissements;
-create policy etab_lecture on ue13_etablissements for select to authenticated
+create policy etab_lecture on ue13_etablissements for select to ue13_app
   using (ue13_est_superadmin() or exists (select 1 from ue13_moi(id)));
 drop policy if exists etab_plateforme on ue13_etablissements;
-create policy etab_plateforme on ue13_etablissements for all to authenticated
+create policy etab_plateforme on ue13_etablissements for all to ue13_app
   using (ue13_est_superadmin()) with check (ue13_est_superadmin());
 -- l'administrateur d'un établissement peut en modifier le nom et la ville
 drop policy if exists etab_admin_modif on ue13_etablissements;
-create policy etab_admin_modif on ue13_etablissements for update to authenticated
+create policy etab_admin_modif on ue13_etablissements for update to ue13_app
   using (ue13_est_admin(id)) with check (ue13_est_admin(id));
 
 drop policy if exists superadmins_lecture on ue13_superadmins;
-create policy superadmins_lecture on ue13_superadmins for select to authenticated using (ue13_est_superadmin());
+create policy superadmins_lecture on ue13_superadmins for select to ue13_app using (ue13_est_superadmin());
 
 -- un administrateur d'établissement ne peut pas activer/désactiver son établissement
 create or replace function ue13_garde_etablissement() returns trigger language plpgsql as $$
@@ -490,18 +490,18 @@ create trigger trg_ue13_garde_etablissement before update on ue13_etablissements
 -- -------------------------------------------------------------------------------------
 -- 6. Règles d'accès — comptes
 -- -------------------------------------------------------------------------------------
-create policy comptes_lecture on ue13_comptes for select to authenticated
+create policy comptes_lecture on ue13_comptes for select to ue13_app
   using (lower(email) = ue13_email() or ue13_est_equipe(etablissement_id));
-create policy comptes_admin on ue13_comptes for all to authenticated
+create policy comptes_admin on ue13_comptes for all to ue13_app
   using (ue13_est_admin(etablissement_id)) with check (ue13_est_admin(etablissement_id));
-create policy comptes_equipe_insert on ue13_comptes for insert to authenticated
+create policy comptes_equipe_insert on ue13_comptes for insert to ue13_app
   with check (ue13_est_equipe(etablissement_id) and type in ('etudiant', 'tuteur') and not admin);
-create policy comptes_equipe_update on ue13_comptes for update to authenticated
+create policy comptes_equipe_update on ue13_comptes for update to ue13_app
   using (ue13_est_equipe(etablissement_id) and type in ('etudiant', 'tuteur'))
   with check (ue13_est_equipe(etablissement_id) and type in ('etudiant', 'tuteur') and not admin);
 -- plateforme : gestion des comptes enseignants (nomination des administrateurs) uniquement
 drop policy if exists comptes_plateforme on ue13_comptes;
-create policy comptes_plateforme on ue13_comptes for all to authenticated
+create policy comptes_plateforme on ue13_comptes for all to ue13_app
   using (ue13_est_superadmin() and type = 'enseignant') with check (ue13_est_superadmin() and type = 'enseignant');
 
 -- Garde-fou : au moins un administrateur actif PAR établissement
@@ -521,37 +521,37 @@ end $$;
 -- -------------------------------------------------------------------------------------
 -- 7. Règles d'accès — données (toujours dans l'établissement de la ligne)
 -- -------------------------------------------------------------------------------------
-create policy objets_equipe on ue13_objets for all to authenticated
+create policy objets_equipe on ue13_objets for all to ue13_app
   using (ue13_est_equipe(etablissement_id)) with check (ue13_est_equipe(etablissement_id));
 
-create policy objets_communs on ue13_objets for select to authenticated
+create policy objets_communs on ue13_objets for select to ue13_app
   using (collection in ('config', 'enseignants', 'guides') and exists (select 1 from ue13_moi(etablissement_id)));
 
-create policy objets_eleve_lecture on ue13_objets for select to authenticated
+create policy objets_eleve_lecture on ue13_objets for select to ue13_app
   using (
     (etudiant_ref is not null and etudiant_ref = ue13_ref(etablissement_id, 'etudiant'))
     or (collection = 'tuteurs' and id in (select ue13_tuteurs_de(etablissement_id, ue13_ref(etablissement_id, 'etudiant'))))
   );
-create policy objets_eleve_modif on ue13_objets for update to authenticated
+create policy objets_eleve_modif on ue13_objets for update to ue13_app
   using (collection in ('etudiants', 'stages', 'candidatures') and etudiant_ref = ue13_ref(etablissement_id, 'etudiant'))
   with check (collection in ('etudiants', 'stages', 'candidatures') and etudiant_ref = ue13_ref(etablissement_id, 'etudiant'));
-create policy objets_eleve_ajout on ue13_objets for insert to authenticated
+create policy objets_eleve_ajout on ue13_objets for insert to ue13_app
   with check (collection = 'candidatures' and etudiant_ref = ue13_ref(etablissement_id, 'etudiant'));
-create policy objets_eleve_suppr on ue13_objets for delete to authenticated
+create policy objets_eleve_suppr on ue13_objets for delete to ue13_app
   using (collection = 'candidatures' and etudiant_ref = ue13_ref(etablissement_id, 'etudiant'));
 
-create policy objets_tuteur_lecture on ue13_objets for select to authenticated
+create policy objets_tuteur_lecture on ue13_objets for select to ue13_app
   using (
     (tuteur_ref is not null and tuteur_ref = ue13_ref(etablissement_id, 'tuteur'))
     or (collection = 'etudiants' and id in (select ue13_eleves_de(etablissement_id, ue13_ref(etablissement_id, 'tuteur'))))
   );
-create policy objets_tuteur_modif on ue13_objets for update to authenticated
+create policy objets_tuteur_modif on ue13_objets for update to ue13_app
   using (collection in ('stages', 'tuteurs') and tuteur_ref = ue13_ref(etablissement_id, 'tuteur'))
   with check (collection in ('stages', 'tuteurs') and tuteur_ref = ue13_ref(etablissement_id, 'tuteur'));
 
 -- plateforme : création de la fiche enseignant du premier administrateur (rien d'autre)
 drop policy if exists objets_plateforme on ue13_objets;
-create policy objets_plateforme on ue13_objets for insert to authenticated
+create policy objets_plateforme on ue13_objets for insert to ue13_app
   with check (ue13_est_superadmin() and collection = 'enseignants');
 
 -- Protection des champs (version multi-établissements)
@@ -621,10 +621,10 @@ create table if not exists ue13_signatures (
 create index if not exists ue13_signatures_stage on ue13_signatures (etablissement_id, stage_id);
 alter table ue13_signatures enable row level security;
 drop policy if exists signatures_lecture on ue13_signatures;
-create policy signatures_lecture on ue13_signatures for select to authenticated
+create policy signatures_lecture on ue13_signatures for select to ue13_app
   using (ue13_est_equipe(etablissement_id));
 -- Aucune politique d'écriture : seul le déclencheur (security definer) y ajoute des lignes.
-revoke insert, update, delete, truncate on ue13_signatures from anon, authenticated;
+revoke insert, update, delete, truncate on ue13_signatures from ue13_anon, ue13_app;
 
 create or replace function ue13_sha256(t text) returns text language sql immutable as $$
   select encode(sha256(convert_to(t, 'UTF8')), 'hex')
@@ -780,7 +780,7 @@ create table if not exists ue13_fichiers (
   type_mime text not null check (type_mime in ('application/pdf', 'image/jpeg', 'image/png')),
   taille bigint not null check (taille > 0 and taille <= 5242880),
   url_blob text not null,
-  depose_par text not null default lower(coalesce(auth.jwt() ->> 'email', '')),
+  depose_par text not null default lower(coalesce(ue13_auth.jwt() ->> 'email', '')),
   depose_le timestamptz not null default now(),
   constraint chemin_coherent check (split_part(chemin, '/', 1) = etablissement_id and split_part(chemin, '/', 2) = eleve_ref)
 );
@@ -814,36 +814,36 @@ language sql stable security definer set search_path = public as $$
 $$;
 drop function if exists ue13_peut_deposer_doc(text, text);
 
-grant execute on function ue13_usage_stockage(text), ue13_peut_lire_doc(text, text), ue13_peut_deposer_doc(text, text, bigint) to authenticated;
+grant execute on function ue13_usage_stockage(text), ue13_peut_lire_doc(text, text), ue13_peut_deposer_doc(text, text, bigint) to ue13_app;
 
 alter table ue13_fichiers enable row level security;
 
 drop policy if exists fichiers_lecture on ue13_fichiers;
-create policy fichiers_lecture on ue13_fichiers for select to authenticated
+create policy fichiers_lecture on ue13_fichiers for select to ue13_app
   using (ue13_peut_lire_doc(etablissement_id, eleve_ref));
 
 drop policy if exists fichiers_depot on ue13_fichiers;
-create policy fichiers_depot on ue13_fichiers for insert to authenticated
+create policy fichiers_depot on ue13_fichiers for insert to ue13_app
   with check (ue13_peut_deposer_doc(etablissement_id, eleve_ref, taille)
-    and depose_par = lower(coalesce(auth.jwt() ->> 'email', '')));
+    and depose_par = lower(coalesce(ue13_auth.jwt() ->> 'email', '')));
 
 -- Suppression (remplacement d'un CV, d'une version de rapport…) : équipe ou élève propriétaire
 drop policy if exists fichiers_suppression on ue13_fichiers;
-create policy fichiers_suppression on ue13_fichiers for delete to authenticated
+create policy fichiers_suppression on ue13_fichiers for delete to ue13_app
   using (ue13_est_equipe(etablissement_id) or eleve_ref = ue13_ref(etablissement_id, 'etudiant'));
 
-grant select, insert, delete on ue13_fichiers to authenticated;
+grant select, insert, delete on ue13_fichiers to ue13_app;
 
 -- ▼▼▼ neon/20-droits.sql ▼▼▼
 -- =====================================================================================
--- Pilotage UE 13 — Base Neon : droits du rôle « authenticated » (à exécuter EN DERNIER)
+-- Pilotage UE 13 — Base Neon : droits du rôle « ue13_app » (à exécuter EN DERNIER)
 -- Sur Supabase ces droits existent d'office ; sur Neon il faut les donner explicitement.
 -- Les règles RLS de chaque table décident ensuite, ligne par ligne, de ce qui est permis.
 -- Les tables de Better Auth (user, session, account, verification, rateLimit) ne sont
 -- volontairement PAS accessibles à ce rôle : seul le serveur de l'application les lit.
 -- =====================================================================================
-grant select, insert, update, delete on ue13_objets, ue13_comptes, ue13_etablissements to authenticated;
-grant select on ue13_superadmins, ue13_signatures to authenticated;
-grant select, insert, delete on ue13_fichiers to authenticated;
+grant select, insert, update, delete on ue13_objets, ue13_comptes, ue13_etablissements to ue13_app;
+grant select on ue13_superadmins, ue13_signatures to ue13_app;
+grant select, insert, delete on ue13_fichiers to ue13_app;
 -- Sécurité : aucune table sans RLS ne doit être lisible par le rôle applicatif
-revoke all on all tables in schema public from anon;
+revoke all on all tables in schema public from ue13_anon;

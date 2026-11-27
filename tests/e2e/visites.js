@@ -1,14 +1,13 @@
 process.env.DB = 'mt';
 const { chromium } = require('playwright');
-const { handle, jwt, pool } = require('./mock');
-const B = 'http://localhost:8080/';
+const { pool, connecter } = require('./reel');
+const B = require('./reel').B;
 const q = async (sql, p) => (await pool.query(sql, p)).rows;
 const ok = (l, c) => console.log((c ? 'OK  ' : 'FAIL') + ' ' + l);
 const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes('Enregistrement…'), null, { timeout: 8000 }).then(() => p.waitForTimeout(500));
 async function session(browser, email, etab) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await ctx.route('https://sjnegwbknrmcdmkpsjhu.supabase.co/**', handle);
-  await ctx.addInitScript(([k, v, e]) => { localStorage.setItem(k, v); localStorage.setItem('ue13-etablissement', e); }, ['sb-sjnegwbknrmcdmkpsjhu-auth-token', JSON.stringify({ access_token: jwt(email), token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'r', user: { id: 'u', email } }), etab]);
+  await connecter(ctx, email, etab);
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
   return { ctx, p, errs };
@@ -35,7 +34,7 @@ async function session(browser, email, etab) {
   const browser = await chromium.launch();
   { const { p, ctx, errs } = await session(browser, 'admin2@x.fr', L);
     await p.goto(B); await p.waitForSelector('h1:has-text("Utilisateurs")', { timeout: 10000 });
-    await p.goto(B + '#equipe-visites'); await p.waitForSelector('h1:has-text("Visites de stage")', { timeout: 10000 });
+    await p.goto(B + 'equipe/visites'); await p.waitForSelector('h1:has-text("Visites de stage")', { timeout: 10000 });
     ok('menu « Visites de stage » présent', (await p.locator('aside').first().innerText()).includes('Visites de stage'));
     ok('4 stages à visiter (DCG 1 et DCG 2)', /Stages à visiter\s*4/i.test(await p.locator('main').innerText()));
     await p.getByRole('button', { name: /Répartition automatique \(4\)/ }).click();
@@ -78,7 +77,7 @@ async function session(browser, email, etab) {
   const em = (await q("select email from ue13_comptes where etablissement_id=$1 and ref_id=$2", [L, eleves[3].id]))[0]?.email;
   if (em && !em.endsWith('a-completer.fr')) {
     const { p, ctx } = await session(browser, em, L);
-    await p.goto(B + '#etudiant'); await p.waitForSelector('text=Mes stages', { timeout: 10000 });
+    await p.goto(B + 'etudiant'); await p.waitForSelector('text=Mes stages', { timeout: 10000 });
     ok('élève : visite affichée', (await p.locator('main').innerText()).includes("Visite de l'établissement"));
     await ctx.close();
   } else console.log('     (élève 3 sans e-mail réel : vérification portail élève ignorée)');

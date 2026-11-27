@@ -1,17 +1,14 @@
 const { chromium } = require('playwright');
-const { handle, jwt, pool } = require('./mock');
-const B = 'http://localhost:8080/';
-const IMP = '/tmp/claude-0/-home-claude/8dfab707-b9d8-5487-a729-175246b0898e/scratchpad/imp';
+const { pool, connecter, lignesJournal } = require('./reel');
+const B = require('./reel').B;
+const IMP = __dirname + '/fixtures';
 const SHOTS = '/var/tmp/e2e';
 const q = async (sql) => (await pool.query(sql)).rows;
 const ok = (label, cond) => console.log((cond ? 'OK  ' : 'FAIL') + ' ' + label);
 
 async function session(browser, email) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
-  await ctx.route('https://sjnegwbknrmcdmkpsjhu.supabase.co/**', handle);
-  if (email) await ctx.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, ['sb-sjnegwbknrmcdmkpsjhu-auth-token', JSON.stringify({
-    access_token: jwt(email), token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'r',
-    user: { id: 'u', email, aud: 'authenticated', role: 'authenticated' } })]);
+  if (email) await connecter(ctx, email);
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
   return { ctx, p, errs };
@@ -24,7 +21,8 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
   { const { p, ctx, errs } = await session(browser, null);
     await p.goto(B); await p.waitForSelector('text=Recevoir mon lien et mon code');
     await p.fill('#email', 'Quelquun@Exemple.fr'); await p.click('text=Recevoir mon lien et mon code');
-    await p.waitForSelector('text=E-mail envoyé'); ok('lien demandé pour quelquun@exemple.fr', (global.otp || []).includes('quelquun@exemple.fr'));
+    await p.waitForSelector('text=Demande envoyée'); await p.waitForTimeout(1000);
+    ok('adresse inconnue : même réponse, mais aucun e-mail envoyé', !lignesJournal().some((l) => l.email === 'quelquun@exemple.fr'));
     await p.screenshot({ path: SHOTS + '/connexion.png' });
     await p.click('text=Voir la démonstration'); await p.waitForSelector('text=Réinitialiser la démo');
     ok('mode démo accessible', true); ok('pas d\'erreur console (visiteur)', errs.length === 0) || console.log(errs);
@@ -33,13 +31,13 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
   // 1. Administrateur
   { const { p, ctx, errs } = await session(browser, 'ayamdi@gmail.com');
     await p.goto(B); await p.waitForSelector('h1:has-text("Utilisateurs")', { timeout: 10000 });
-    ok('admin arrive sur Administration', p.url().includes('#admin'));
+    ok('admin arrive sur Administration', p.url().includes('/admin'));
     const nav = await p.locator('aside').first().innerText();
     ok('sélecteur limité à Admin + Équipe', nav.includes('Admin') && nav.includes('Équipe') && !nav.includes('Étudiant\n') && !nav.includes('Simuler'));
     ok('nom affiché', nav.includes('Administrateur UE 13 (admin)'));
     const g = await q("select count(*)::int n from ue13_objets where collection in ('guides','config')");
     ok('guides + paramètres installés en base (5)', g[0].n === 5);
-    await p.goto(B + '#admin-import'); await p.waitForSelector('input[type=file]', { state: 'attached' });
+    await p.goto(B + 'admin/import'); await p.waitForSelector('input[type=file]', { state: 'attached' });
     await p.locator('input[type=file]').setInputFiles(IMP + '/eleves.csv'); await p.waitForTimeout(600);
     await p.getByRole('button', { name: /^Importer \d/ }).click(); await settle(p);
     await p.getByRole('button', { name: /Entreprises & tuteurs/ }).click();
@@ -53,7 +51,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
     ok('tuteurs importés en base', (o.find((x) => x.collection === 'tuteurs') || {}).n >= 1);
     ok('journal d\'import en base', (o.find((x) => x.collection === 'imports') || {}).n === 2);
     // désactiver puis réactiver un élève depuis l'admin
-    await p.goto(B + '#admin'); await p.waitForSelector('h1:has-text("Utilisateurs")');
+    await p.goto(B + 'admin'); await p.waitForSelector('h1:has-text("Utilisateurs")');
     await p.locator('tr', { hasText: 'Léa Martin' }).getByRole('button', { name: 'Désactiver' }).click(); await settle(p);
     ok('désactivation enregistrée', (await q("select actif from ue13_comptes where email='lea.martin@etu.exemple.fr'"))[0]?.actif === false);
     await p.locator('tr', { hasText: 'Léa Martin' }).getByRole('button', { name: 'Réactiver' }).click(); await settle(p);
@@ -73,8 +71,8 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
 
   // 2. Élève
   { const { p, ctx, errs } = await session(browser, 'lea.martin@etu.exemple.fr');
-    await p.goto(B + '#equipe'); await p.waitForSelector('text=Mes candidatures', { timeout: 10000 });
-    ok('élève redirigé vers son espace (pas d\'accès équipe)', p.url().includes('#etudiant'));
+    await p.goto(B + 'equipe'); await p.waitForSelector('text=Mes candidatures', { timeout: 10000 });
+    ok('élève redirigé vers son espace (pas d\'accès équipe)', p.url().includes('/etudiant'));
     const nav = await p.locator('aside').first().innerText();
     ok('pas de sélecteur d\'espace ni de simulation', !nav.includes('Admin') && !nav.includes('Simuler'));
     await p.locator('form', { hasText: 'Entreprise / organisation' }).locator('input').first().fill('Cabinet Durand');
@@ -90,7 +88,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
   // 3. Tuteur
   { const { p, ctx, errs } = await session(browser, tut.email);
     await p.goto(B); await p.waitForSelector('text=Signer électroniquement', { timeout: 10000 });
-    ok('tuteur arrive sur son espace', p.url().includes('#tuteur'));
+    ok('tuteur arrive sur son espace', p.url().includes('/tuteur'));
     await p.locator('label', { hasText: 'Je certifie' }).click();
     await p.getByRole('button', { name: /Signer électroniquement l/ }).click(); await settle(p);
     const d = (await q("select data from ue13_objets where id='st-test'"))[0].data;
@@ -101,8 +99,10 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
     await ctx.close(); }
 
   // 4. Adresse inconnue
-  { const { p, ctx } = await session(browser, 'inconnu@exemple.fr');
-    await p.goto(B); await p.waitForSelector('text=Aucun accès pour cette adresse', { timeout: 10000 }); ok('adresse inconnue : aucun accès', true);
+  { const ctx = await browser.newContext(); const connecte = await connecter(ctx, 'inconnu@exemple.fr'); const p = await ctx.newPage();
+    await p.goto(B); await p.waitForSelector('text=Recevoir mon lien et mon code', { timeout: 10000 }); ok('adresse inconnue : aucun code, aucune session', !connecte);
+    const r = await ctx.request.post(B + 'api/db', { data: { table: 'ue13_comptes', op: 'select' } });
+    ok('API des données fermée sans session (401)', r.status() === 401);
     await ctx.close(); }
 
   await browser.close(); await pool.end();

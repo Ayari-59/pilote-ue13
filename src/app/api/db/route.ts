@@ -1,5 +1,5 @@
 // Point d'accès unique aux données : vérifie la session, puis exécute la requête sous
-// l'identité de l'utilisateur (rôle authenticated, règles RLS de la base).
+// l'identité de l'utilisateur (rôle ue13_app, règles RLS de la base).
 import { emailSession, ipDe } from "@/server/auth";
 import { sousIdentite } from "@/server/db";
 import { executer, ErreurRequete, type Requete } from "@/server/requetes";

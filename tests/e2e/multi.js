@@ -1,16 +1,14 @@
 process.env.DB = process.env.DB || 'mt';
 const { chromium } = require('playwright');
-const { handle, jwt, pool } = require('./mock');
-const B = 'http://localhost:8080/';
-const IMP = '/tmp/claude-0/-home-claude/8dfab707-b9d8-5487-a729-175246b0898e/scratchpad/imp';
+const { pool, connecter } = require('./reel');
+const B = require('./reel').B;
+const IMP = __dirname + '/fixtures';
 const q = async (sql, p) => (await pool.query(sql, p)).rows;
 const ok = (l, c) => console.log((c ? 'OK  ' : 'FAIL') + ' ' + l);
 
 async function session(browser, email) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
-  await ctx.route('https://sjnegwbknrmcdmkpsjhu.supabase.co/**', handle);
-  await ctx.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, ['sb-sjnegwbknrmcdmkpsjhu-auth-token', JSON.stringify({
-    access_token: jwt(email), token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'r', user: { id: 'u', email } })]);
+  await connecter(ctx, email);
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
   p.on('dialog', (d) => d.accept());
@@ -26,7 +24,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
     const side = await p.locator('aside').first().innerText();
     ok('nom de l\'établissement affiché', side.includes('Mon établissement'));
     ok('espace Plateforme proposé', side.includes('Plateforme'));
-    await p.goto(B + '#plateforme'); await p.waitForSelector('h1:has-text("Console plateforme")');
+    await p.goto(B + 'plateforme'); await p.waitForSelector('h1:has-text("Console plateforme")');
     await p.getByRole('button', { name: 'Nouvel établissement' }).click();
     await p.getByLabel("Nom de l'établissement").fill('Lycée Test'); await p.getByLabel('Ville').fill('Lyon');
     await p.getByLabel('Prénom').fill('Alice'); await p.getByLabel('Nom', { exact: true }).fill('Durand'); await p.getByLabel('E-mail').fill('admin2@x.fr');
@@ -45,7 +43,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
     const side = await p.locator('aside').first().innerText();
     ok('admin lycée : bandeau « Lycée Test »', side.includes('Lycée Test'));
     ok('admin lycée : pas d\'espace Plateforme', !side.includes('Plateforme'));
-    await p.goto(B + '#admin-import'); await p.waitForSelector('input[type=file]', { state: 'attached' });
+    await p.goto(B + 'admin/import'); await p.waitForSelector('input[type=file]', { state: 'attached' });
     await p.locator('input[type=file]').setInputFiles(IMP + '/eleves.csv'); await p.waitForTimeout(600);
     await p.getByRole('button', { name: /^Importer \d/ }).click(); await settle(p);
     const n = await q("select etablissement_id, count(*)::int n from ue13_objets where collection='etudiants' group by 1");
@@ -56,7 +54,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
 
   // 3. Hamdi dans « principal » ne voit pas les élèves du lycée
   { const { p, ctx } = await session(browser, 'ayamdi@gmail.com');
-    await p.goto(B + '#admin'); await p.waitForSelector('h1:has-text("Utilisateurs")', { timeout: 10000 });
+    await p.goto(B + 'admin'); await p.waitForSelector('h1:has-text("Utilisateurs")', { timeout: 10000 });
     await p.waitForTimeout(500);
     ok('établissement principal : élèves du lycée invisibles', !(await p.locator('main').innerText()).includes('Léa Martin'));
     await ctx.close(); }

@@ -35,7 +35,7 @@ function creer() {
     trustedOrigins: origines,
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     rateLimit: {
-      enabled: process.env.UE13_SANS_LIMITE !== "1",
+      enabled: true,
       storage: "database",
       window: 60, max: 60,
       customRules: {

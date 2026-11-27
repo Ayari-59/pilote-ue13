@@ -1,7 +1,7 @@
 -- =====================================================================================
 -- Pilotage UE 13 — Base Neon : tables de connexion (Better Auth)
 -- Comptes de connexion, sessions, codes à usage unique (stockés hachés) et limites
--- anti-abus. Réservées au serveur : le rôle « authenticated » n'y a pas accès.
+-- anti-abus. Réservées au serveur : le rôle « ue13_app » n'y a pas accès.
 -- Script idempotent (relançable).
 -- =====================================================================================
 create table if not exists "user" ("id" text not null primary key, "name" text not null, "email" text not null unique, "emailVerified" boolean not null, "image" text, "createdAt" timestamptz default CURRENT_TIMESTAMP not null, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null);

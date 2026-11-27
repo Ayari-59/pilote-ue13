@@ -1,9 +1,9 @@
 process.env.DB = 'mt';
 // Données fictives au format d'une liste de classe École Directe (export Excel)
 const { chromium } = require('playwright');
-const { handle, jwt, pool } = require('./mock');
+const { pool, connecter } = require('./reel');
 const fs = require('fs');
-const B = 'http://localhost:8080/';
+const B = require('./reel').B;
 const FICHIER = __dirname + '/fixtures/classe-ecoledirecte-fictive.xlsx';
 const q = async (sql, p) => (await pool.query(sql, p)).rows;
 const ok = (l, c) => console.log((c ? 'OK  ' : 'FAIL') + ' ' + l);
@@ -16,11 +16,10 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
   const avant = (await q("select count(*)::int n from ue13_objets where etablissement_id=$1 and collection='etudiants'", [lycee]))[0].n;
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await ctx.route('https://sjnegwbknrmcdmkpsjhu.supabase.co/**', handle);
-  await ctx.addInitScript(([k, v, e]) => { localStorage.setItem(k, v); localStorage.setItem('ue13-etablissement', e); }, ['sb-sjnegwbknrmcdmkpsjhu-auth-token', JSON.stringify({ access_token: jwt('admin2@x.fr'), token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'r', user: { id: 'u', email: 'admin2@x.fr' } }), lycee]);
+  await connecter(ctx, 'admin2@x.fr', lycee);
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
-  await p.goto(B + '#admin-import'); await p.waitForSelector('input[type=file]', { state: 'attached', timeout: 10000 });
+  await p.goto(B + 'admin/import'); await p.waitForSelector('input[type=file]', { state: 'attached', timeout: 10000 });
   await p.locator('input[type=file]').setInputFiles(FICHIER); await p.waitForTimeout(800);
   const main = await p.locator('main').innerText();
   ok('bandeau reconnu (intitulés ligne 7, classe, année)', main.includes('intitulés lus en ligne 7') && main.includes('DCG 1ère année') && main.includes('2026 - 2027'));
@@ -42,7 +41,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
   const inv = await q("select count(*)::int n from ue13_comptes where etablissement_id=$1 and email like '%@a-completer.fr' and invitation_le is not null", [lycee]);
   ok('aucune invitation vers une adresse provisoire', inv[0].n === 0);
   // Administration : filtre + saisie d'une adresse
-  await p.goto(B + '#admin'); await p.waitForSelector('h1:has-text("Utilisateurs")');
+  await p.goto(B + 'admin'); await p.waitForSelector('h1:has-text("Utilisateurs")');
   await p.getByRole('button', { name: /E-mail à compléter/ }).click(); await p.waitForTimeout(300);
   ok('filtre « E-mail à compléter » : 3 lignes', await p.locator('tbody tr').count() === 3);
   await p.locator('tr', { hasText: 'Kawtar AIT MOHA' }).getByRole('button', { name: 'E-mail' }).click();
@@ -52,7 +51,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
   ok('adresse saisie enregistrée dans le compte', (await q("select count(*)::int n from ue13_comptes where etablissement_id=$1 and email='kawtar.test@lycee-test.fr'", [lycee]))[0].n === 1);
   // Second fichier Nom ; Prénom ; E-mail pour compléter
   fs.writeFileSync('/var/tmp/e2e/emails.csv', 'Nom;Prénom;E-mail\nBAUDE;' + (await q("select data->>'prenom' p from ue13_objets where etablissement_id=$1 and data->>'nom'='BAUDE'", [lycee]))[0].p + ';baude@lycee-test.fr\n');
-  await p.goto(B + '#admin-import'); await p.waitForSelector('input[type=file]', { state: 'attached' });
+  await p.goto(B + 'admin/import'); await p.waitForSelector('input[type=file]', { state: 'attached' });
   await p.locator('input[type=file]').setInputFiles('/var/tmp/e2e/emails.csv'); await p.waitForTimeout(600);
   ok('second fichier : e-mail reconnu comme complément', (await p.locator('main').innerText()).includes("E-mail ajouté à l'élève existant"));
   await p.getByRole('button', { name: /Compléter 1 e-mail/ }).click(); await settle(p);

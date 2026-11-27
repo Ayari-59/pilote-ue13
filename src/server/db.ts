@@ -1,7 +1,7 @@
 import "server-only";
 // Connexion à la base Neon (PostgreSQL) depuis les fonctions Vercel.
 // Chaque requête d'un utilisateur s'exécute dans une transaction, sous le rôle
-// « authenticated » et avec son adresse e-mail vérifiée : les règles RLS de la base
+// « ue13_app » et avec son adresse e-mail vérifiée : les règles RLS de la base
 // (deuxième verrou, voir neon/) s'appliquent alors exactement comme avec Supabase.
 import { Pool, type PoolClient } from "pg";
 
@@ -18,14 +18,14 @@ export function pool(): Pool {
 
 export interface Identite { email: string; ip?: string | null; userAgent?: string | null }
 
-/** Exécute fn sous l'identité de l'utilisateur (rôle authenticated + RLS). */
+/** Exécute fn sous l'identité de l'utilisateur (rôle ue13_app + RLS). */
 export async function sousIdentite<T>(id: Identite, fn: (c: PoolClient) => Promise<T>): Promise<T> {
   const c = await pool().connect();
   try {
     await c.query("begin");
-    await c.query("set local role authenticated");
+    await c.query("set local role ue13_app");
     await c.query("select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)", [
-      JSON.stringify({ email: id.email.toLowerCase(), role: "authenticated" }),
+      JSON.stringify({ email: id.email.toLowerCase(), role: "ue13_app" }),
       JSON.stringify({ "x-forwarded-for": id.ip ?? "", "user-agent": id.userAgent ?? "" }),
     ]);
     const r = await fn(c);

@@ -1,17 +1,15 @@
 process.env.DB = 'mt';
 const { chromium } = require('playwright');
-const { handle, jwt, pool } = require('./mock');
-const B = 'http://localhost:8080/';
+const { pool, connecter } = require('./reel');
+const B = require('./reel').B;
 const q = async (sql, p) => (await pool.query(sql, p)).rows;
 const ok = (l, c) => console.log((c ? 'OK  ' : 'FAIL') + ' ' + l);
 const pdf = (n) => Buffer.concat([Buffer.from('%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n'), Buffer.alloc(n, 32), Buffer.from('\n%%EOF')]);
 
 async function session(browser, email, etab) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
-  await ctx.route('https://sjnegwbknrmcdmkpsjhu.supabase.co/**', handle);
   await ctx.route('http://localhost:8080/object/**', (r) => r.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF ok' }));
-  await ctx.addInitScript(([k, v, e]) => { localStorage.setItem(k, v); if (e) localStorage.setItem('ue13-etablissement', e); }, ['sb-sjnegwbknrmcdmkpsjhu-auth-token', JSON.stringify({
-    access_token: jwt(email), token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'r', user: { id: 'u', email } }), etab]);
+  await connecter(ctx, email, etab);
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
   p.on('dialog', (d) => d.accept());
@@ -48,13 +46,13 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
 
   // 2. Administrateur : jauge, passage en « liens uniquement », ressource de cours
   { const { p, ctx, errs } = await session(browser, 'admin2@x.fr');
-    await p.goto(B + '#admin'); await p.waitForSelector('text=Documents de l\'établissement', { timeout: 10000 });
+    await p.goto(B + 'admin'); await p.waitForSelector('text=Documents de l\'établissement', { timeout: 10000 });
     await p.waitForTimeout(500);
     ok('jauge du quota affichée', /Mo \/ 200 Mo/.test(await p.locator('main').innerText()));
     await p.screenshot({ path: '/var/tmp/e2e/reglages-documents.png' });
     await p.getByRole('button', { name: /Liens de partage uniquement/ }).click(); await p.waitForTimeout(500);
     ok('mode « liens uniquement » enregistré', (await q("select stockage from ue13_etablissements where id=$1", [lycee]))[0].stockage === 'lien');
-    await p.goto(B + '#equipe-guides'); await p.waitForSelector('text=Mode édition');
+    await p.goto(B + 'equipe/guides'); await p.waitForSelector('text=Mode édition');
     await p.getByRole('button', { name: 'Mode édition' }).click();
     await p.getByPlaceholder('Titre (ex. Cours 3').fill('Cours 1 : méthodologie'); await p.getByPlaceholder('Lien https://').fill('https://drive.example.com/cours1');
     await p.getByPlaceholder('Lien https://').press('Enter'); await settle(p); console.log('     guides:', JSON.stringify((await q("select id, data->'ressources' r from ue13_objets where collection='guides' and etablissement_id=$1", [lycee])).map(x=>[x.id,x.r])));
@@ -74,7 +72,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
     await p.getByRole('button', { name: 'Enregistrer le lien' }).click(); await settle(p);
     const d = (await q("select data from ue13_objets where etablissement_id=$1 and id=$2", [lycee, lea]))[0].data;
     ok('lettre déposée par lien', d.lm.lien === 'https://drive.example.com/lm' && d.lm.fichier === 'LM Léa');
-    await p.goto(B + '#etudiant-guides'); await p.waitForTimeout(800);
+    await p.goto(B + 'etudiant/guides'); await p.waitForTimeout(800);
     ok('l\'élève voit la ressource de cours', await p.locator('a:has-text("Cours 1 : méthodologie")').count() >= 1);
     ok('pas d\'erreur console (élève, liens)', errs.length === 0); if (errs.length) console.log(errs);
     await ctx.close(); }

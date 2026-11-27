@@ -1,6 +1,6 @@
 // Maquette « Cours UE 13 » : vue équipe, édition, vue élève, QCM (démo)
 const { chromium } = require('playwright');
-const B = 'http://localhost:8080/'; const C = '/mnt/project-files/appli-ue13/captures/cours/';
+const B = require('./reel').B; const C = '/mnt/project-files/appli-ue13/captures/cours/';
 let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' : 'FAIL') + ' ' + l); };
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();

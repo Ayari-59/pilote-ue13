@@ -10,7 +10,12 @@ const ORDRE = [
   "neon/10-documents.sql",
   "neon/20-droits.sql",
 ];
-const morceaux = ORDRE.map((f) => `-- ▼▼▼ ${f} ▼▼▼\n${readFileSync(f, "utf8").trim()}\n`);
+// Les scripts écrits pour Supabase sont adaptés à la volée : sur Neon, le rôle applicatif
+// s'appelle ue13_app (et non authenticated) et l'identité se lit avec ue13_auth.jwt(), pour ne
+// jamais entrer en conflit avec les rôles ou le schéma « auth » que Neon peut créer lui-même.
+const adapter = (f, t) => !f.startsWith("supabase/") ? t : t
+  .replace(/\bauthenticated\b/g, "ue13_app").replace(/\banon\b/g, "ue13_anon").replace(/\bauth\.jwt\(\)/g, "ue13_auth.jwt()");
+const morceaux = ORDRE.map((f) => `-- ▼▼▼ ${f} ▼▼▼\n${adapter(f, readFileSync(f, "utf8")).trim()}\n`);
 writeFileSync("neon/installation-complete.sql",
   `-- Pilotage UE 13 — installation complète de la base Neon (fichier généré par neon/assembler.mjs).\n` +
   `-- À exécuter UNE fois, sur la base Neon vide (SQL Editor de Neon, ou psql).\n\n` + morceaux.join("\n"));

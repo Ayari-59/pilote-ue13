@@ -1,8 +1,8 @@
 // Sélecteurs Google Drive / OneDrive (scripts Google et Microsoft simulés)
 process.env.DB = 'mt';
 const { chromium } = require('playwright');
-const { handle, jwt, pool } = require('./mock');
-const B = 'http://localhost:8080/';
+const { pool, connecter } = require('./reel');
+const B = require('./reel').B;
 let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' : 'FAIL') + ' ' + l); };
 const FAUX_GAPI = `window.gapi={load:(n,o)=>setTimeout(o.callback||o,0)};`;
 const FAUX_GSI = `window.__jetons=0;window.google=window.google||{};google.accounts={oauth2:{initTokenClient:(c)=>({requestAccessToken:()=>{window.__jetons++;setTimeout(()=>c.callback({access_token:'tok',expires_in:3600}),10)}})}};
@@ -44,8 +44,7 @@ async function routes(ctx) {
   { const L = (await pool.query("select id from ue13_etablissements where nom='Lycée Test'")).rows[0].id;
     const email = 'lea.martin@etu.exemple.fr';
     const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } }); await routes(ctx);
-    await ctx.route('https://sjnegwbknrmcdmkpsjhu.supabase.co/**', handle);
-    await ctx.addInitScript(([k, v, e]) => { localStorage.setItem(k, v); localStorage.setItem('ue13-etablissement', e); }, ['sb-sjnegwbknrmcdmkpsjhu-auth-token', JSON.stringify({ access_token: jwt(email), token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'r', user: { id: 'u', email } }), L]);
+    await connecter(ctx, email, L);
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(B); await p.waitForSelector('text=CV & lettre de motivation', { timeout: 15000 });
     await p.getByRole('button', { name: /ou un lien|Déposer|lien/ }).first().click();
