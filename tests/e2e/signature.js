@@ -2,7 +2,7 @@
 process.env.DB = 'mt';
 const { chromium } = require('playwright');
 const { pool, connecter } = require('./reel');
-const { sha256, verifierConvention } = require('/tmp/claude-0/sig.cjs');
+const { sha256, verifierConvention } = require('./reel').chargerTs('src/lib/signature.ts');
 const B = require('./reel').B;
 const q = async (sql, p) => (await pool.query(sql, p)).rows;
 let fails = 0;
@@ -11,8 +11,8 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
 async function commeUtilisateur(email, sql, params) {
   const cl = await pool.connect();
   try {
-    await cl.query('begin'); await cl.query('set local role authenticated');
-    await cl.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ email, role: 'authenticated' })]);
+    await cl.query('begin'); await cl.query('set local role ue13_app');
+    await cl.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ email, role: 'ue13_app' })]);
     await cl.query("select set_config('request.headers', $1, true)", [JSON.stringify({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1', 'user-agent': 'test' })]);
     const r = await cl.query(sql, params); await cl.query('commit'); return { r };
   } catch (e) { await cl.query('rollback'); return { err: e.message }; } finally { cl.release(); }
@@ -33,7 +33,8 @@ async function signer(p, page = p) {
 }
 (async () => {
   const L = (await q("select id from ue13_etablissements where nom='Lycée Test'"))[0].id;
-  const ETU = 'e_qxi2ka51cu', ETU_MAIL = 'elise.leroy@exemple.fr', TUT_MAIL = 'tuteur.sig@x.fr';
+  const ETU_MAIL = 'elise.leroy@exemple.fr', TUT_MAIL = 'tuteur.sig@x.fr';
+  const ETU = (await q("select ref_id from ue13_comptes where etablissement_id=$1 and email=$2", [L, ETU_MAIL]))[0].ref_id;
   await pool.query("delete from ue13_objets where etablissement_id=$1 and ((collection='stages' and id='sig-1') or (collection='tuteurs' and id='ty-sig'))", [L]);
   await pool.query("delete from ue13_comptes where etablissement_id=$1 and ref_id='ty-sig'", [L]);
   await pool.query("delete from ue13_signatures where etablissement_id=$1 and stage_id='sig-1'", [L]);

@@ -79,7 +79,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
 
   // 4. Autre établissement : aucun accès aux fichiers du lycée
   const r = await pool.connect();
-  await r.query('begin'); await r.query('set local role authenticated'); await r.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ email: 'ayamdi@gmail.com' })]);
+  await r.query('begin'); await r.query('set local role ue13_app'); await r.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ email: 'ayamdi@gmail.com' })]);
   const vus = (await r.query('select count(*)::int n from storage.objects')).rows[0].n; await r.query('rollback'); r.release();
   ok('l\'établissement principal ne voit aucun fichier du lycée', vus === 0);
   await pool.query("update ue13_etablissements set stockage='supabase'");

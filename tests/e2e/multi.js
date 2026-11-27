@@ -77,10 +77,12 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
     await ctx.close(); }
 
   // 5. Suspension du lycée par la plateforme
-  await pool.query("update ue13_etablissements set actif=false where id=$1", [lycee]);
-  { const { p, ctx } = await session(browser, 'admin2@x.fr');
+  { const { p, ctx } = await session(browser, 'admin2@x.fr'); // session ouverte AVANT la suspension
+    await pool.query("update ue13_etablissements set actif=false where id=$1", [lycee]);
     await p.goto(B); await p.waitForSelector('text=Aucun accès pour cette adresse', { timeout: 10000 });
-    ok('établissement suspendu : accès bloqué', true); await ctx.close(); }
+    ok('établissement suspendu : session en cours bloquée', true); await ctx.close(); }
+  { const ctx = await browser.newContext();
+    ok('établissement suspendu : plus aucun code de connexion envoyé', !(await connecter(ctx, 'admin2@x.fr'))); await ctx.close(); }
 
   await browser.close(); await pool.end();
 })().catch((e) => { console.error(e); process.exit(1); });

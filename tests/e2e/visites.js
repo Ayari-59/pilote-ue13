@@ -81,7 +81,7 @@ async function session(browser, email, etab) {
     ok('élève : visite affichée', (await p.locator('main').innerText()).includes("Visite de l'établissement"));
     await ctx.close();
   } else console.log('     (élève 3 sans e-mail réel : vérification portail élève ignorée)');
-  const r = await pool.connect(); await r.query('begin'); await r.query('set local role authenticated');
+  const r = await pool.connect(); await r.query('begin'); await r.query('set local role ue13_app');
   await r.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ email: em || 'x' })]);
   try { await r.query(`update ue13_objets set data = jsonb_set(data,'{visite,compteRendu,alerte}','false') where etablissement_id=$1 and id='vst-3'`, [L]); } catch (e) {}
   await r.query('commit'); r.release();

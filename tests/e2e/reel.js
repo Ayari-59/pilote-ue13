@@ -1,5 +1,5 @@
 // Outils communs des tests de bout en bout sur la VRAIE pile : serveur Next.js (API + Better Auth)
-// et base PostgreSQL locale qui imite Neon (propriétaire non super-utilisateur, rôle authenticated).
+// et base PostgreSQL locale qui imite Neon (propriétaire non super-utilisateur, rôle ue13_app).
 // Lancer le serveur avec UE13_JOURNAL_CODES=<fichier> : les codes de connexion y sont écrits
 // au lieu d'être envoyés par e-mail (jamais en production).
 const { readFileSync, existsSync } = require('node:fs');
@@ -44,4 +44,12 @@ async function connecter(ctx, email, etab) {
 /** '#equipe-visites' (ancien site statique) → 'equipe/visites' */
 const chemin = (h) => h.replace(/^#/, '').replace(/-/g, '/');
 
-module.exports = { B, pool, connecter, demanderCode, chemin, lignesJournal };
+/** Charge un module TypeScript de l'application (ex. src/lib/signature.ts) pour les vérifications */
+function chargerTs(relatif) {
+  const { buildSync } = require('esbuild');
+  const sortie = require('node:path').join(require('node:os').tmpdir(), 'ue13-' + relatif.replace(/\W/g, '_') + '.cjs');
+  buildSync({ entryPoints: [require('node:path').join(__dirname, '../..', relatif)], bundle: true, platform: 'node', format: 'cjs', outfile: sortie, logLevel: 'silent' });
+  return require(sortie);
+}
+
+module.exports = { B, pool, connecter, demanderCode, chemin, lignesJournal, chargerTs };
