@@ -1,8 +1,25 @@
 # Tests de bout en bout
 
-Scripts Playwright qui rejouent les parcours (admin, élève, tuteur, multi-établissements, documents, calendrier)
-contre une base PostgreSQL 16 locale où les scripts `supabase/*.sql` ont été exécutés.
-`mock.js` imite l'API Supabase (PostgREST, GoTrue, Storage) en appliquant les vraies règles d'accès (rôle `authenticated` + claims JWT).
+Scripts Playwright qui rejouent les parcours réels (admin, élève, tuteur, multi-établissements, signature,
+visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile** : serveur Next.js
+(API `/api/db`, connexion Better Auth) + base PostgreSQL locale préparée comme Neon.
 
-Prérequis : PostgreSQL 16 sur le socket `/var/tmp/pgtest` port 5433 (bases `e2e` et `mt`), le site servi sur http://localhost:8080,
-`npm i pg playwright`. Lancer : `node e2e.js`, `node cal.js`, `node multi.js`, `node docs.js` (25, 10, 16 et 15 contrôles).
+## Préparer
+1. PostgreSQL 16 avec un propriétaire **non super-utilisateur** (comme `neondb_owner` sur Neon) :
+   base `neondb`, puis `psql -f neon/installation-complete.sql` (généré par `node neon/assembler.mjs`).
+2. Construire et lancer le site avec, en variables d'environnement :
+   `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=http://localhost:3013`,
+   `UE13_JOURNAL_CODES=/chemin/codes.jsonl` (les codes de connexion y sont écrits au lieu d'être envoyés ;
+   jamais en production), `NEXT_PUBLIC_MODE_CONNECTE=1` au moment du `next build`, puis `next start -p 3013`.
+   Pour `selecteurs.js`, construire aussi avec `NEXT_PUBLIC_GOOGLE_CLIENT_ID=x`, `NEXT_PUBLIC_GOOGLE_API_KEY=test-key`,
+   `NEXT_PUBLIC_GOOGLE_APP_ID=123`, `NEXT_PUBLIC_ONEDRIVE_CLIENT_ID=test-od`.
+
+## Lancer (base vierge à chaque série)
+- Série 1 : `node e2e.js` (26 contrôles), puis `node cal.js` (10).
+- Série 2 : `node multi.js` (17), `node import-ecoledirecte.js` (17), `node visites.js` (16), `node signature.js` (27), `node selecteurs.js` (9).
+- Site statique de démonstration (`node preview/build.mjs`, servi sur http://localhost:8080) : `node aide.js` (23), `node cours.js` (15).
+- `docs.js` (dépôt de PDF) nécessite un espace Vercel Blob : il se vérifie sur la version de test Vercel.
+
+`reel.js` ouvre de vraies sessions (demande de code + saisie du code). Chaque connexion de test utilise une
+adresse IP fictive différente : la limite anti-abus (5 demandes de code par IP et par 5 minutes) reste active.
+`mock.js` et `code-otp.js` sont les anciens tests de la version Supabase (conservés pour mémoire).

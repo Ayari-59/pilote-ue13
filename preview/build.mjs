@@ -15,8 +15,8 @@ const bundle = (apercu) => build({
   bundle: true, minify: true, write: false, format: "iife", target: "es2020",
   jsx: "automatic", tsconfig: path.join(root, "tsconfig.json"),
   define: { "process.env.NODE_ENV": '"production"', __APERCU__: String(apercu), "process.env.NEXT_PUBLIC_STATIC_SITE": '"1"', "process.env.NEXT_PUBLIC_VERSION": JSON.stringify(new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })),
-    "process.env.NEXT_PUBLIC_SUPABASE_URL": JSON.stringify(apercu ? "" : env.NEXT_PUBLIC_SUPABASE_URL ?? ""),
-    "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": JSON.stringify(apercu ? "" : env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""),
+    // Site statique (démonstration) : pas de serveur, donc jamais de mode connecté
+    "process.env.NEXT_PUBLIC_MODE_CONNECTE": '""',
     // Sélecteurs Google Drive / OneDrive : identifiants publics d'application (jamais de secret ici)
     ...Object.fromEntries(["NEXT_PUBLIC_GOOGLE_CLIENT_ID", "NEXT_PUBLIC_GOOGLE_API_KEY", "NEXT_PUBLIC_GOOGLE_APP_ID", "NEXT_PUBLIC_ONEDRIVE_CLIENT_ID"]
       .map((k) => [`process.env.${k}`, JSON.stringify(apercu ? "" : env[k] ?? process.env[k] ?? "")])) },

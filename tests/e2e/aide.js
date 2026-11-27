@@ -1,6 +1,6 @@
 // Aide contextuelle : présente sur chaque écran, au-dessus des fenêtres, recherche
 const { chromium } = require('playwright');
-const B = require('./reel').B;
+const B = process.env.BASE_STATIQUE || 'http://localhost:8080/'; // site statique de démonstration (preview/build.mjs)
 let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' : 'FAIL') + ' ' + l); };
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } }); const p = await ctx.newPage();
