@@ -1,0 +1,135 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock } from "lucide-react";
+import { actions, useAppState } from "@/lib/store";
+import { formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees } from "@/lib/rules";
+import type { Stage } from "@/lib/types";
+import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, StatutBadge, Textarea, toast, cx } from "@/components/ui";
+import { EvaluationEtoiles, JaugeSemaines, ProchainesEcheances, VisitePrevue } from "@/components/shared";
+import { BadgeConvention, ConventionPanel } from "@/components/Convention";
+
+export default function EspaceTuteur() {
+  const s = useAppState();
+  const t = s.tuteurs.find((x) => x.id === s.session.tuteurId);
+  const stages = s.stages.filter((x) => x.tuteurId === t?.id).sort((a, b) => b.dateDebut.localeCompare(a.dateDebut));
+  const [sel, setSel] = useState<string | null>(null);
+  if (!t) return <EmptyState title="Tuteur introuvable" />;
+  const stage = stages.find((x) => x.id === sel) ?? stages[0];
+
+  return (
+    <div>
+      <PageHeader icon={UserRound} title={`Espace tuteur — ${t.prenom} ${t.nom}`}
+        subtitle={`${t.fonction} · ${t.entreprise} · accès externe sécurisé par Magic Link`}
+        actions={<Link href="/tuteur/livret" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><BookOpen className="h-4 w-4" />Livret d&apos;accueil tuteur</Link>} />
+
+      <ProchainesEcheances s={s} guides={["TUTEUR"]} />
+
+      {stages.length === 0 ? <EmptyState title="Aucun stagiaire rattaché à votre compte" /> : (
+        <>
+          {stages.length > 1 && (
+            <div className="mb-5 flex flex-wrap gap-2">
+              {stages.map((st) => { const e = s.etudiants.find((x) => x.id === st.etudiantId); return (
+                <button key={st.id} type="button" onClick={() => setSel(st.id)}
+                  className={cx("rounded-lg px-3 py-2 text-left text-sm ring-1 ring-inset transition", st.id === stage.id ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")}>
+                  <span className="font-medium">{e?.prenom} {e?.nom}</span><span className={cx("block text-xs", st.id === stage.id ? "text-indigo-100" : "text-slate-400")}>Stage {promoLabel(st.niveau)} · {formatDate(st.dateDebut)}</span>
+                </button>
+              ); })}
+            </div>
+          )}
+          <StagiaireDetail key={stage.id} stage={stage} signataire={`${t.prenom} ${t.nom}, ${t.fonction}`} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: string }) {
+  const s = useAppState();
+  const e = s.etudiants.find((x) => x.id === stage.etudiantId);
+  const tp = s.enseignants.find((x) => x.id === e?.tuteurPedagogiqueId);
+  const [ev, setEv] = useState({
+    competencesTechniques: stage.evaluation?.competencesTechniques ?? 0,
+    postureCommunication: stage.evaluation?.postureCommunication ?? 0,
+    autonomie: stage.evaluation?.autonomie ?? 0,
+    appreciationGlobale: stage.evaluation?.appreciationGlobale ?? 0,
+    commentaire: stage.evaluation?.commentaire ?? "",
+  });
+  const [certif, setCertif] = useState(false);
+  if (!e) return null;
+  const pb = problematiqueRetenue(e);
+  const evalComplete = ev.competencesTechniques && ev.postureCommunication && ev.autonomie && ev.appreciationGlobale;
+  const signee = stage.attestation.statut !== "Manquante";
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-3">
+      <div className="space-y-5 lg:col-span-1">
+        <Card title="Fiche du stagiaire" icon={UserRound}>
+          <p className="text-lg font-semibold text-slate-900">{e.prenom} {e.nom}</p>
+          <div className="mt-1 flex flex-wrap gap-1.5"><Badge tone="indigo">{promoLabel(e.promo)}</Badge><Badge>Stage {promoLabel(stage.niveau)}</Badge></div>
+          <dl className="mt-4 space-y-2 text-sm">
+            <div className="flex gap-2"><Building2 className="h-4 w-4 shrink-0 text-slate-400" /><dd>{stage.entreprise}, {stage.ville}</dd></div>
+            <div className="flex gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-slate-400" /><dd>{formatDate(stage.dateDebut)} → {formatDate(stage.dateFin)} · {stage.semaines} semaines</dd></div>
+            <div className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-slate-400" /><dd>{e.email}</dd></div>
+          </dl>
+          {stage.visite?.enseignantId && stage.visite.statut !== "Annulée" && <div className="mt-3 rounded-lg bg-sky-50 p-3"><VisitePrevue s={s} st={stage} /></div>}
+          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
+            <p className="text-xs font-semibold uppercase text-slate-500">Missions confiées</p>
+            <p className="mt-1 text-slate-700">{stage.missions}</p>
+          </div>
+          <div className="mt-3 text-xs text-slate-500">
+            <p>Contact établissement : {tp ? `${tp.prenom} ${tp.nom} (tuteur pédagogique) — ${tp.email}` : "Coordination UE 13"}</p>
+            <p className="mt-1">Point mi-parcours : {stage.pointMiParcours.fait ? `réalisé le ${formatDate(stage.pointMiParcours.date)}` : "à planifier avec l'équipe"}</p>
+          </div>
+        </Card>
+        <Card title="Compteur réglementaire du stagiaire" icon={CheckCircle2}>
+          <JaugeSemaines s={s} e={e} />
+          <p className="mt-2 text-xs text-slate-500">{REGLES.semainesMinimum} semaines minimum requises sur le cursus DCG.</p>
+        </Card>
+      </div>
+
+      <div className="space-y-5 lg:col-span-2">
+        <Card title="Convention de stage" icon={FileSignature} actions={<BadgeConvention st={stage} />}>
+          <ConventionPanel s={s} st={stage} role="tuteur" signataire={{ nom: signataire.split(",")[0], qualite: `${signataire.split(", ").slice(1).join(", ")}, ${stage.entreprise}` }} />
+        </Card>
+
+        <Card title="Évaluation professionnelle de fin de stage" icon={Award} subtitle="Synchronisée immédiatement dans le dossier pluriannuel de l'étudiant"
+          actions={stage.evaluation ? <Badge tone="emerald" icon={CheckCircle2}>Transmise le {formatDate(stage.evaluation.date)}</Badge> : <Badge>À compléter</Badge>}>
+          <p className="mb-2 text-xs text-slate-500">1 = insuffisant · 3 = conforme aux attentes · 5 = excellent</p>
+          <EvaluationEtoiles label="Compétences techniques (comptabilité, gestion, outils)" value={ev.competencesTechniques} onChange={(n) => setEv({ ...ev, competencesTechniques: n })} />
+          <EvaluationEtoiles label="Posture professionnelle & communication" value={ev.postureCommunication} onChange={(n) => setEv({ ...ev, postureCommunication: n })} />
+          <EvaluationEtoiles label="Autonomie & prise d'initiative" value={ev.autonomie} onChange={(n) => setEv({ ...ev, autonomie: n })} />
+          <EvaluationEtoiles label="Appréciation globale" value={ev.appreciationGlobale} onChange={(n) => setEv({ ...ev, appreciationGlobale: n })} />
+          <div className="mt-3"><Field label="Commentaire libre"><Textarea rows={3} value={ev.commentaire} onChange={(x) => setEv({ ...ev, commentaire: x.target.value })} placeholder="Points forts, axes de progrès…" /></Field></div>
+          <div className="mt-3 flex justify-end">
+            <Button icon={Award} disabled={!evalComplete} onClick={() => { actions.enregistrerEvaluation(stage.id, ev); toast("Évaluation transmise au dossier de l'étudiant"); }}>{stage.evaluation ? "Mettre à jour l'évaluation" : "Transmettre l'évaluation"}</Button>
+          </div>
+        </Card>
+
+        <Card title="Attestation officielle de stage" icon={PenLine} actions={<StatutBadge statut={stage.attestation.statut} />}>
+          {signee ? (
+            <Callout tone="emerald" icon={CheckCircle2} title="Attestation signée">
+              Signée par {stage.attestation.signataire} le {formatDateHeure(stage.attestation.dateSignature)}. {stage.semaines} semaines créditées — compteur actuel : {semainesValidees(s, e)} / {REGLES.semainesMinimum} semaines.
+            </Callout>
+          ) : (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+                Je soussigné(e) <b>{signataire}</b>, représentant l&apos;organisation <b>{stage.entreprise}</b>, atteste que <b>{e.prenom} {e.nom}</b>, étudiant(e) en {promoLabel(e.promo)}, a effectué un stage du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit une durée effective de <b>{stage.semaines} semaines</b>.
+              </div>
+              <Checkbox checked={certif} onChange={setCertif} label="Je certifie l'exactitude des informations ci-dessus." />
+              <Button variant="success" icon={PenLine} disabled={!certif} onClick={() => { actions.signerAttestationTuteur(stage.id, signataire); toast(`Attestation signée : +${stage.semaines} semaines créditées`); }}>Signer électroniquement l&apos;attestation</Button>
+            </div>
+          )}
+        </Card>
+
+        <Card title="Visa de confidentialité" icon={ShieldCheck} actions={stage.visaConfidentialite ? <Badge tone="emerald" icon={Lock}>Visa donné</Badge> : <Badge tone="amber">En attente</Badge>}>
+          {pb ? <p className="mb-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" />Sujet du rapport : <b>{pb.intitule}</b> <span className="text-xs text-slate-500">({pb.ue} — {libelleUE(pb.ue)})</span></p>
+            : <p className="mb-3 text-sm text-slate-500">Le sujet du rapport n&apos;est pas encore arrêté ; le visa porte sur l&apos;utilisation des informations observées pendant le stage.</p>}
+          <Checkbox checked={stage.visaConfidentialite} onChange={(v) => { actions.setVisaConfidentialite(stage.id, v); toast(v ? "Visa de confidentialité enregistré" : "Visa retiré", v ? "success" : "info"); }}
+            label="Je confirme que le sujet du rapport et les informations utilisées respectent le secret professionnel et les intérêts de l'organisation." />
+          {stage.visaConfidentialiteDate && <p className="mt-2 text-xs text-slate-400">Horodatage : {formatDateHeure(stage.visaConfidentialiteDate)}</p>}
+        </Card>
+      </div>
+    </div>
+  );
+}

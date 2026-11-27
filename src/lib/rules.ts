@@ -1,0 +1,449 @@
+// Règles métier réglementaires — UE 13 Communication professionnelle (session 2027)
+// Les valeurs marquées HYPOTHÈSE sont des paramètres à confirmer dans le texte officiel
+// (arrêté du 4 août 2025 et circulaire nationale d'organisation).
+
+import type {
+  AppState, Parametres, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire,
+} from "./types";
+
+export const REGLES = {
+  semainesMinimum: 8,
+  semainesParStage: { DCG1: 3, DCG2: 5 } as Record<string, number>,
+  debutStage: "premier lundi de juin",
+  candidaturesMinDCG1: 5,
+  pagesMaxTotal: 40, // hors annexes et bibliographie
+  pagesMaxP1: 6,
+  pagesMaxP2: 4,
+  pagesMinP3: 20,
+  pagesMaxP3: 30,
+  dureeExposeMin: 15,
+  dureeEntretienMin: 45,
+  // HYPOTHÈSE : équivalence de stage accordée aux titulaires du BTS CG (stages BTS ≥ 8 sem.)
+  equivalenceBTSCG: 8,
+} as const;
+
+export const UES: { code: UE; libelle: string; technique: boolean }[] = [
+  { code: "UE 1", libelle: "Fondamentaux du droit", technique: true },
+  { code: "UE 2", libelle: "Droit des sociétés et des groupements d'affaires", technique: true },
+  { code: "UE 3", libelle: "Droit social", technique: true },
+  { code: "UE 4", libelle: "Droit fiscal", technique: true },
+  { code: "UE 5", libelle: "Économie contemporaine", technique: true },
+  { code: "UE 6", libelle: "Finance d'entreprise", technique: true },
+  { code: "UE 7", libelle: "Management", technique: true },
+  { code: "UE 8", libelle: "Systèmes d'information de gestion", technique: true },
+  { code: "UE 9", libelle: "Comptabilité", technique: true },
+  { code: "UE 10", libelle: "Comptabilité approfondie", technique: true },
+  { code: "UE 11", libelle: "Contrôle de gestion", technique: true },
+  { code: "UE 12", libelle: "Anglais des affaires", technique: true },
+  { code: "UE 13", libelle: "Communication professionnelle", technique: false },
+];
+
+export const libelleUE = (ue: UE) => UES.find((u) => u.code === ue)?.libelle ?? ue;
+
+export const RUBRIQUES_FICHE = [
+  { key: "cadreActeurs", titre: "1. Cadre & acteurs", aide: "Organisation, service, date, lieu ; qui communique avec qui (statuts, rôles, relations hiérarchiques ou fonctionnelles) ?" },
+  { key: "canalSupport", titre: "2. Canal & support", aide: "Oral / écrit / numérique ; réunion, mail, téléphone, visioconférence, note, outil collaboratif… Pourquoi ce canal ?" },
+  { key: "natureSituation", titre: "3. Nature de la situation", aide: "Informer, convaincre, négocier, gérer un conflit, animer, rendre compte… Enjeux et objectifs de chaque acteur." },
+  { key: "leviersFreins", titre: "4. Leviers & freins / bruits communicationnels", aide: "Ce qui a facilité ou perturbé l'échange : bruits techniques, sémantiques, psychologiques, culturels ; écoute, reformulation, non-verbal." },
+  { key: "bilanReflexif", titre: "5. Bilan réflexif", aide: "Ce que vous en retenez ; ce que vous auriez fait autrement ; lien possible avec la Partie 2 du rapport et les notions du cours." },
+] as const;
+
+export type RubriqueKey = (typeof RUBRIQUES_FICHE)[number]["key"];
+
+export const CRITERES_SOUTENANCE = [
+  { key: "structure", libelle: "Structure et clarté de l'exposé", bloc: "Exposé (15 min)", max: 4 },
+  { key: "oral", libelle: "Communication orale et non verbale", bloc: "Exposé (15 min)", max: 3 },
+  { key: "temps", libelle: "Gestion du temps et supports", bloc: "Exposé (15 min)", max: 2 },
+  { key: "problematique", libelle: "Maîtrise de la problématique et lien avec l'UE technique", bloc: "Entretien (45 min)", max: 4 },
+  { key: "analyse", libelle: "Analyse de la situation de communication (Partie 2)", bloc: "Entretien (45 min)", max: 3 },
+  { key: "argumentation", libelle: "Qualité de l'argumentation et des réponses", bloc: "Entretien (45 min)", max: 2 },
+  { key: "posture", libelle: "Posture professionnelle et réflexivité", bloc: "Entretien (45 min)", max: 2 },
+] as const;
+
+export const NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
+
+// --------------------------------------------------------------------------------------
+// Calculs étudiants
+// --------------------------------------------------------------------------------------
+
+export const stagesDe = (s: AppState, etudiantId: string) =>
+  s.stages.filter((st) => st.etudiantId === etudiantId).sort((a, b) => a.dateDebut.localeCompare(b.dateDebut));
+
+export const stageCredite = (st: Stage) => st.attestation.statut !== "Manquante";
+
+export function semainesValidees(s: AppState, e: Etudiant): number {
+  const credit = stagesDe(s, e.id).filter(stageCredite).reduce((n, st) => n + st.semaines, 0);
+  const equivalence = e.statutInscription === "Dispensé BTS CG" ? REGLES.equivalenceBTSCG : 0;
+  return Math.min(credit + equivalence, 52);
+}
+
+export const semainesPlanifiees = (s: AppState, e: Etudiant) =>
+  stagesDe(s, e.id).reduce((n, st) => n + st.semaines, 0);
+
+export const today = () => new Date().toISOString().slice(0, 10);
+
+export const stageTermine = (st: Stage) => st.dateFin <= today();
+
+export function pagination(e: Etudiant) {
+  const { partie1, partie2, partie3 } = e.rapport;
+  const derniere = e.rapport.versions[e.rapport.versions.length - 1];
+  const p1 = derniere ? derniere.pagesP1 : partie1.pages;
+  const p2 = derniere ? derniere.pagesP2 : partie2.pages;
+  const p3 = derniere ? derniere.pagesP3 : partie3.pages;
+  const total = p1 + p2 + p3;
+  return {
+    p1, p2, p3, total,
+    okP1: p1 <= REGLES.pagesMaxP1,
+    okP2: p2 <= REGLES.pagesMaxP2,
+    okP3: p3 === 0 || (p3 >= REGLES.pagesMinP3 && p3 <= REGLES.pagesMaxP3),
+    p3Plancher: p3 >= REGLES.pagesMinP3,
+    okTotal: total <= REGLES.pagesMaxTotal,
+  };
+}
+
+export function controlePagination(p1: number, p2: number, p3: number) {
+  const erreurs: string[] = [];
+  if (p1 > REGLES.pagesMaxP1) erreurs.push(`Partie 1 : ${p1} p. (maximum ${REGLES.pagesMaxP1} p.)`);
+  if (p2 > REGLES.pagesMaxP2) erreurs.push(`Partie 2 : ${p2} p. (maximum ${REGLES.pagesMaxP2} p.)`);
+  if (p3 < REGLES.pagesMinP3) erreurs.push(`Partie 3 : ${p3} p. (plancher réglementaire ${REGLES.pagesMinP3} p.)`);
+  if (p3 > REGLES.pagesMaxP3) erreurs.push(`Partie 3 : ${p3} p. (maximum ${REGLES.pagesMaxP3} p.)`);
+  if (p1 + p2 + p3 > REGLES.pagesMaxTotal) erreurs.push(`Total : ${p1 + p2 + p3} p. (maximum ${REGLES.pagesMaxTotal} p. hors annexes et bibliographie)`);
+  return erreurs;
+}
+
+export const problematiqueRetenue = (e: Etudiant) =>
+  e.rapport.problematiques.find((p) => p.statut === "Retenue") ??
+  e.rapport.problematiques.find((p) => p.statut === "Validée");
+
+export const ficheRequise = (e: Etudiant) => e.statutInscription === "Inscrit cursus complet";
+
+/** Contrôle de conformité pré-SIEC / Cyclades */
+export function conformiteSIEC(s: AppState, e: Etudiant) {
+  const pag = pagination(e);
+  const sem = semainesValidees(s, e);
+  const stages = stagesDe(s, e.id);
+  const attestationsOk = stages.length > 0 ? stages.filter(stageTermine).every(stageCredite) : e.statutInscription === "Dispensé BTS CG";
+  const derniere = e.rapport.versions[e.rapport.versions.length - 1];
+  const points = [
+    { id: "sem", libelle: `Cumul de stage ≥ ${REGLES.semainesMinimum} semaines (${sem} sem.)`, ok: sem >= REGLES.semainesMinimum },
+    { id: "att", libelle: "Attestations employeur collectées", ok: attestationsOk },
+    { id: "p1", libelle: `Partie 1 ≤ ${REGLES.pagesMaxP1} p. (${pag.p1} p.)`, ok: pag.p1 > 0 && pag.okP1 },
+    { id: "p2", libelle: `Partie 2 ≤ ${REGLES.pagesMaxP2} p. (${pag.p2} p.)`, ok: pag.p2 > 0 && pag.okP2 },
+    { id: "p3", libelle: `Partie 3 entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} p. (${pag.p3} p.)`, ok: pag.p3 >= REGLES.pagesMinP3 && pag.p3 <= REGLES.pagesMaxP3 },
+    { id: "tot", libelle: `Total ≤ ${REGLES.pagesMaxTotal} p. hors annexes (${pag.total} p.)`, ok: pag.total > 0 && pag.okTotal },
+    { id: "ia", libelle: "Tableau Charte des usages de l'IA en annexe 1", ok: e.rapport.annexeCharteIA },
+    { id: "ano", libelle: "Anonymisation de l'établissement de formation", ok: e.rapport.anonymisation },
+    { id: "pb", libelle: "Problématique reliée à une UE validée", ok: !!problematiqueRetenue(e) },
+    { id: "def", libelle: "Version définitive déposée", ok: derniere?.label === "Définitive" },
+  ];
+  return { points, pret: points.every((p) => p.ok), score: points.filter((p) => p.ok).length };
+}
+
+// --------------------------------------------------------------------------------------
+// Conventions de stage — circuit de signature : étudiant → tuteur entreprise → établissement
+// --------------------------------------------------------------------------------------
+
+export const ORDRE_SIGNATURE: RoleSignataire[] = ["etudiant", "tuteur", "etablissement"];
+export const LIBELLE_SIGNATAIRE: Record<RoleSignataire, string> = { etudiant: "Étudiant(e)", tuteur: "Organisme d'accueil (tuteur)", etablissement: "Établissement de formation" };
+
+export type EtatConvention = "Non créée" | "Attente étudiant" | "Attente tuteur" | "Attente établissement" | "Signée";
+
+export function prochainSignataire(st: Stage): RoleSignataire | null {
+  if (!st.conventionDoc) return null;
+  return ORDRE_SIGNATURE.find((r) => !st.conventionDoc?.signatures[r]) ?? null;
+}
+
+export function etatConvention(st: Stage): EtatConvention {
+  if (!st.conventionDoc) return "Non créée";
+  const r = prochainSignataire(st);
+  return r === null ? "Signée" : r === "etudiant" ? "Attente étudiant" : r === "tuteur" ? "Attente tuteur" : "Attente établissement";
+}
+
+export const joursAvantDebut = (st: Stage) => Math.round((new Date(st.dateDebut + "T12:00:00").getTime() - new Date(today() + "T12:00:00").getTime()) / 86400000);
+
+// HYPOTHÈSE : alerte « à surveiller » 15 jours avant le début du stage (réglable)
+export const DELAI_ALERTE_CONVENTION = 15;
+
+// --------------------------------------------------------------------------------------
+// Paramètres de calendrier (réglables dans « Calendrier & échéances »)
+// --------------------------------------------------------------------------------------
+export const PARAMETRES_DEFAUT: Parametres = {
+  delaiAlerteConvention: DELAI_ALERTE_CONVENTION,
+  delaiRappelEcheance: 14,
+  periodesStage: { DCG1: { debut: "2027-06-07", fin: "2027-06-25" }, DCG2: { debut: "2027-06-07", fin: "2027-07-09" } },
+  soutenances: { dateDebut: "2026-12-08", dateFin: "2026-12-10", heureDebut: "09:00", heureFin: "17:00", salle: "B204", dureeExposeMin: REGLES.dureeExposeMin, dureeEntretienMin: REGLES.dureeEntretienMin, pauseMin: 0 },
+  visites: { maxParEnseignant: 0, consignes: [] },
+};
+
+/**
+ * Consignes par défaut du professeur visiteur (HYPOTHÈSE H15 : trame de l'application, à adapter
+ * par chaque établissement dans la page « Visites de stage »).
+ */
+export const CONSIGNES_VISITE_DEFAUT: { titre: string; texte: string }[] = [
+  { titre: "Préparer la visite", texte: "Relire la convention (missions, horaires, durée, tuteur), la fiche signalétique et le dossier de l'étudiant : en DCG 1, la trame de la fiche d'observation ; en DCG 2, les pistes de problématique." },
+  { titre: "Prendre rendez-vous", texte: "Contacter le tuteur entreprise au moins 10 jours avant, de préférence à mi-parcours du stage, et prévenir l'étudiant de la date retenue. Enregistrer la date dans l'application." },
+  { titre: "Présenter l'objet de la visite", texte: "Se présenter comme représentant de l'établissement : la visite est un suivi pédagogique, pas un contrôle de l'entreprise. Remercier l'organisation d'accueil." },
+  { titre: "Entretien avec le tuteur", texte: "Faire le point sur l'intégration, les missions réellement confiées au regard de la convention, l'autonomie, l'assiduité, la posture et la communication professionnelle de l'étudiant." },
+  { titre: "Entretien avec l'étudiant seul", texte: "Recueillir son ressenti et ses difficultés. DCG 1 : vérifier qu'il a repéré une situation de communication à analyser dans sa fiche d'observation. DCG 2 : vérifier l'accès aux informations nécessaires au rapport et les règles de confidentialité." },
+  { titre: "Points de conformité", texte: "Vérifier que la convention est signée par toutes les parties, que les horaires et la durée sont respectés, que la gratification est versée si le stage dépasse deux mois, et que les tâches sont en lien avec la formation." },
+  { titre: "Confidentialité", texte: "Ne pas emporter ni photographier de document interne de l'entreprise. Les informations recueillies servent uniquement au suivi de l'étudiant." },
+  { titre: "En cas de difficulté", texte: "Missions non conformes, absence d'encadrement, comportement inapproprié ou mise en danger : prévenir la coordination UE 13 le jour même et cocher « Alerte » dans le compte rendu. Ne rien signer sur place." },
+  { titre: "Après la visite", texte: "Rédiger le compte rendu dans l'application sous 48 heures. Il rejoint le dossier pluriannuel de l'étudiant et sert à l'équipe pour l'évaluation et l'accompagnement." },
+];
+export function parametresDe(s: AppState): Parametres {
+  const p = s.parametres;
+  if (!p) return PARAMETRES_DEFAUT;
+  return {
+    ...PARAMETRES_DEFAUT, ...p,
+    periodesStage: { ...PARAMETRES_DEFAUT.periodesStage, ...p.periodesStage },
+    soutenances: { ...PARAMETRES_DEFAUT.soutenances, ...p.soutenances },
+    visites: { ...PARAMETRES_DEFAUT.visites, ...p.visites },
+  };
+}
+export const dureeCreneau = (p: Parametres) => p.soutenances.dureeExposeMin + p.soutenances.dureeEntretienMin + p.soutenances.pauseMin;
+
+/** Décale une date ISO (AAAA-MM-JJ) d'un nombre d'années, en gardant le 28/02 pour un 29/02 */
+export function decalerAnnee(iso: string, n = 1): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const [a, m, j] = iso.split("-").map(Number);
+  const jour = m === 2 && j === 29 ? 28 : j;
+  return `${a + n}-${String(m).padStart(2, "0")}-${String(jour).padStart(2, "0")}`;
+}
+export const anneeSuivanteLibelle = (a: string) => a.replace(/(\d{4})\s*[-–\/]\s*(\d{4})/, (_, x, y) => `${+x + 1}-${+y + 1}`);
+
+export const joursAvant = (iso: string) => Math.round((new Date(iso + "T12:00:00").getTime() - new Date(today() + "T12:00:00").getTime()) / 86400000);
+
+export interface EcheanceCalendrier { guideId: GuideId; id: string; libelle: string; date: string; jours: number }
+/** Toutes les échéances des guides, triées par date */
+export function echeances(s: AppState, guides?: GuideId[]): EcheanceCalendrier[] {
+  return s.guides.filter((g) => !guides || guides.includes(g.id))
+    .flatMap((g) => g.dates.map((d) => ({ guideId: g.id, id: d.id, libelle: d.libelle, date: d.date, jours: d.date ? joursAvant(d.date) : 9999 })))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// --------------------------------------------------------------------------------------
+// Alertes bloquantes
+// --------------------------------------------------------------------------------------
+
+export type Gravite = "bloquant" | "attention";
+export interface Alerte {
+  id: string;
+  etudiantId: string;
+  type: "convention" | "attestation" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation";
+  gravite: Gravite;
+  message: string;
+}
+
+export function calculerAlertes(s: AppState): Alerte[] {
+  const alertes: Alerte[] = [];
+  for (const e of s.etudiants) {
+    const nom = `${e.prenom} ${e.nom}`;
+    for (const st of stagesDe(s, e.id)) {
+      const etat = etatConvention(st);
+      const j = joursAvantDebut(st);
+      if (etat !== "Signée" && !stageTermine(st)) {
+        if (j <= 0) alertes.push({ id: `conv-${st.id}`, etudiantId: e.id, type: "convention", gravite: "bloquant", message: `${nom} : stage ${st.niveau} chez ${st.entreprise} commencé sans convention entièrement signée (${etat.toLowerCase()})` });
+        else if (j <= parametresDe(s).delaiAlerteConvention) alertes.push({ id: `conv-${st.id}`, etudiantId: e.id, type: "convention", gravite: "attention", message: `${nom} : convention non signée à J-${j} du stage chez ${st.entreprise} (${etat.toLowerCase()})` });
+      }
+      if (stageTermine(st) && st.attestation.statut === "Manquante") {
+        alertes.push({ id: `att-${st.id}`, etudiantId: e.id, type: "attestation", gravite: "bloquant", message: `${nom} : attestation employeur manquante (stage ${st.niveau} – ${st.entreprise}, terminé le ${formatDate(st.dateFin)})` });
+      }
+    }
+    if (e.promo === "DCG1") {
+      const n = s.candidatures.filter((c) => c.etudiantId === e.id).length;
+      const aStage = stagesDe(s, e.id).some((st) => st.niveau === "DCG1");
+      if (n < REGLES.candidaturesMinDCG1 && !aStage) {
+        alertes.push({ id: `cand-${e.id}`, etudiantId: e.id, type: "candidatures", gravite: "attention", message: `${nom} : seulement ${n} candidature(s) enregistrée(s) (minimum ${REGLES.candidaturesMinDCG1})` });
+      }
+      const st1 = stagesDe(s, e.id).find((st) => st.niveau === "DCG1");
+      if (st1 && stageTermine(st1) && e.ficheObservation.statut !== "Validé") {
+        alertes.push({ id: `fiche-${e.id}`, etudiantId: e.id, type: "fiche", gravite: "bloquant", message: `${nom} : fiche d'observation Com. Pro DCG 1 non validée après le stage` });
+      }
+    }
+    if ((e.promo === "DCG2" || e.promo === "DCG3") && ficheRequise(e) && e.ficheObservation.statut !== "Validé") {
+      alertes.push({ id: `fiche-${e.id}`, etudiantId: e.id, type: "fiche", gravite: "bloquant", message: `${nom} : fiche Com. Pro DCG 1 manquante ou non validée (passerelle Partie 2)` });
+    }
+    if (e.promo === "DCG2" || e.promo === "DCG3") {
+      const pag = pagination(e);
+      const depass: string[] = [];
+      if (!pag.okP1) depass.push(`P1 ${pag.p1}/${REGLES.pagesMaxP1} p.`);
+      if (!pag.okP2) depass.push(`P2 ${pag.p2}/${REGLES.pagesMaxP2} p.`);
+      if (pag.p3 > REGLES.pagesMaxP3) depass.push(`P3 ${pag.p3}/${REGLES.pagesMaxP3} p.`);
+      if (e.promo === "DCG3" && e.rapport.versions.length > 0 && pag.p3 < REGLES.pagesMinP3) depass.push(`P3 sous le plancher (${pag.p3}/${REGLES.pagesMinP3} p.)`);
+      if (!pag.okTotal) depass.push(`Total ${pag.total}/${REGLES.pagesMaxTotal} p.`);
+      if (depass.length) alertes.push({ id: `pag-${e.id}`, etudiantId: e.id, type: "pagination", gravite: "bloquant", message: `${nom} : non-conformité de pagination (${depass.join(", ")})` });
+    }
+    if (e.promo === "DCG3") {
+      if (e.rapport.versions.length > 0 && !e.rapport.annexeCharteIA) {
+        alertes.push({ id: `ia-${e.id}`, etudiantId: e.id, type: "charteIA", gravite: "bloquant", message: `${nom} : tableau Charte des usages de l'IA absent de l'annexe 1` });
+      }
+      if (e.rapport.versions.length > 0 && !e.rapport.anonymisation) {
+        alertes.push({ id: `ano-${e.id}`, etudiantId: e.id, type: "anonymisation", gravite: "attention", message: `${nom} : anonymisation de l'établissement de formation non confirmée` });
+      }
+      const sem = semainesValidees(s, e);
+      if (sem < REGLES.semainesMinimum) {
+        alertes.push({ id: `sem-${e.id}`, etudiantId: e.id, type: "semaines", gravite: "bloquant", message: `${nom} : ${sem}/${REGLES.semainesMinimum} semaines validées avant clôture des inscriptions (${formatDate(s.dateClotureInscriptionsDCG3)})` });
+      }
+    }
+  }
+  return alertes.sort((a, b) => (a.gravite === b.gravite ? 0 : a.gravite === "bloquant" ? -1 : 1));
+}
+
+// --------------------------------------------------------------------------------------
+// Tutorats & jurys
+// --------------------------------------------------------------------------------------
+
+export const chargeTutorat = (s: AppState, enseignantId: string) =>
+  s.etudiants.filter((e) => e.tuteurPedagogiqueId === enseignantId).length;
+
+export const estEnseignantUE13 = (t: Enseignant) => t.specialites.includes("UE 13");
+
+/** Attribution automatique équitable : UE de la problématique × spécialité × charge disponible. */
+export function attributionAutomatique(s: AppState): { etudiantId: string; enseignantId: string; raison: string }[] {
+  const charges = new Map(s.enseignants.map((t) => [t.id, chargeTutorat(s, t.id)]));
+  const result: { etudiantId: string; enseignantId: string; raison: string }[] = [];
+  const aAttribuer = s.etudiants
+    .filter((e) => (e.promo === "DCG2" || e.promo === "DCG3") && !e.tuteurPedagogiqueId)
+    .sort((a, b) => (a.promo === b.promo ? 0 : a.promo === "DCG3" ? -1 : 1));
+  for (const e of aAttribuer) {
+    const pb = problematiqueRetenue(e) ?? e.rapport.problematiques[0];
+    const ue = pb?.ue;
+    const ratio = (t: Enseignant) => (charges.get(t.id) ?? 0) / Math.max(1, t.capaciteTutorat);
+    const dispo = s.enseignants.filter((t) => (charges.get(t.id) ?? 0) < t.capaciteTutorat);
+    const specialistes = ue ? dispo.filter((t) => t.specialites.includes(ue)) : [];
+    const pool = specialistes.length ? specialistes : dispo;
+    if (!pool.length) continue;
+    const choisi = [...pool].sort((a, b) => ratio(a) - ratio(b) || a.nom.localeCompare(b.nom))[0];
+    charges.set(choisi.id, (charges.get(choisi.id) ?? 0) + 1);
+    result.push({
+      etudiantId: e.id,
+      enseignantId: choisi.id,
+      raison: specialistes.length ? `Spécialiste ${ue} – charge la plus faible` : ue ? `Aucun spécialiste ${ue} disponible – charge la plus faible` : "Pas de problématique – charge la plus faible",
+    });
+  }
+  return result;
+}
+
+export function controleJury(s: AppState, sout: Pick<Soutenance, "etudiantId" | "juryUE13Id" | "juryTechniqueId">): string[] {
+  const erreurs: string[] = [];
+  const e = s.etudiants.find((x) => x.id === sout.etudiantId);
+  const j1 = s.enseignants.find((t) => t.id === sout.juryUE13Id);
+  const j2 = s.enseignants.find((t) => t.id === sout.juryTechniqueId);
+  if (!j1 || !j2) return ["Le jury doit comporter deux membres."];
+  if (j1.id === j2.id) erreurs.push("Les deux membres du jury doivent être différents.");
+  if (!estEnseignantUE13(j1)) erreurs.push(`${j1.prenom} ${j1.nom} n'enseigne pas l'UE 13.`);
+  if (j2.fonction !== "Enseignant technique" && !j2.specialites.some((u) => u !== "UE 13")) erreurs.push(`${j2.prenom} ${j2.nom} n'est pas enseignant d'une UE technique.`);
+  if (e?.tuteurPedagogiqueId && (e.tuteurPedagogiqueId === j1.id || e.tuteurPedagogiqueId === j2.id)) erreurs.push("Un membre du jury est le tuteur pédagogique de l'étudiant (auto-évaluation interdite).");
+  return erreurs;
+}
+
+export function proposerJury(s: AppState, etudiantId: string, chargeJury: Map<string, number>) {
+  const e = s.etudiants.find((x) => x.id === etudiantId);
+  const exclu = e?.tuteurPedagogiqueId;
+  const ue = e ? problematiqueRetenue(e)?.ue : undefined;
+  const c = (id: string) => chargeJury.get(id) ?? 0;
+  const ue13 = s.enseignants.filter((t) => estEnseignantUE13(t) && t.id !== exclu).sort((a, b) => c(a.id) - c(b.id));
+  // tri : spécialistes de l'UE de la problématique d'abord, puis charge de jury
+  const tech = s.enseignants.filter((t) => t.fonction === "Enseignant technique" && t.id !== exclu);
+  tech.sort((a, b) => {
+    const sa = ue && a.specialites.includes(ue) ? 0 : 1;
+    const sb = ue && b.specialites.includes(ue) ? 0 : 1;
+    return sa - sb || c(a.id) - c(b.id);
+  });
+  return { juryUE13Id: ue13[0]?.id ?? "", juryTechniqueId: tech[0]?.id ?? "" };
+}
+
+export const noteSoutenance = (sout: Soutenance) =>
+  sout.grille ? Object.values(sout.grille.criteres).reduce((a, b) => a + b, 0) : null;
+
+// --------------------------------------------------------------------------------------
+// Utilitaires
+// --------------------------------------------------------------------------------------
+
+export function formatDate(iso?: string) {
+  if (!iso) return "—";
+  const d = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+export function formatDateHeure(iso?: string) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return d.toLocaleString("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+export const promoLabel = (p: Promo) => p.replace("DCG", "DCG ");
+
+export const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
+
+/** Comptage des pages d'un PDF (lecture des objets /Type /Page). */
+export async function compterPagesPdf(file: File): Promise<number | undefined> {
+  if (!file.name.toLowerCase().endsWith(".pdf")) return undefined;
+  const buf = await file.arrayBuffer();
+  const txt = new TextDecoder("latin1").decode(new Uint8Array(buf));
+  const m = txt.match(/\/Type\s*\/Page(?!s)/g);
+  return m ? m.length : undefined;
+}
+
+// --------------------------------------------------------------------------------------
+// Accès
+// --------------------------------------------------------------------------------------
+export const cleAcces = (type: "enseignant" | "etudiant" | "tuteur", id: string) => `${type}:${id}`;
+export const accesDe = (s: AppState, type: "enseignant" | "etudiant" | "tuteur", id: string) => s.acces[cleAcces(type, id)] ?? { actif: true };
+
+
+// ---------------------------------------------------------------------------
+// Visites de stage
+// ---------------------------------------------------------------------------
+export const consignesVisite = (s: AppState) => {
+  const c = parametresDe(s).visites.consignes;
+  return c.length ? c : CONSIGNES_VISITE_DEFAUT;
+};
+const visiteActive = (st: Stage) => st.visite?.statut !== "Annulée";
+/** Nombre de visites (non annulées) confiées à un enseignant */
+export const chargeVisites = (s: AppState, enseignantId: string) =>
+  s.stages.filter((st) => st.visite?.enseignantId === enseignantId && visiteActive(st)).length;
+/** Stages qui donnent lieu à une visite : DCG 1 et DCG 2, en cours ou à venir (ou déjà concernés par une visite) */
+export const stagesAVisiter = (s: AppState) => s.stages.filter((st) => st.entreprise && (st.niveau === "DCG1" || st.niveau === "DCG2") && (st.dateFin >= today() || !!st.visite?.enseignantId));
+
+/**
+ * Répartition équitable des visites sans enseignant.
+ * Pour chaque stage (par date de début) : 1) le tuteur pédagogique de l'étudiant s'il en a un et qu'il lui reste
+ * de la place ; 2) un enseignant qui visite déjà une entreprise de la même ville (déplacements regroupés), si sa
+ * charge ne dépasse pas la moyenne + 1 ; 3) sinon l'enseignant qui a le moins de visites.
+ */
+export function repartitionVisites(s: AppState): { stageId: string; enseignantId: string; raison: string }[] {
+  const max = parametresDe(s).visites.maxParEnseignant;
+  const charge = new Map(s.enseignants.map((t) => [t.id, chargeVisites(s, t.id)]));
+  const villes = new Map<string, Set<string>>(); // enseignant -> villes déjà visitées
+  s.stages.forEach((st) => { const id = st.visite?.enseignantId; if (id && visiteActive(st)) { if (!villes.has(id)) villes.set(id, new Set()); villes.get(id)!.add(normVille(st.ville)); } });
+  const libre = (id: string) => !max || (charge.get(id) ?? 0) < max;
+  const res: { stageId: string; enseignantId: string; raison: string }[] = [];
+  const aTraiter = stagesAVisiter(s).filter((st) => !st.visite?.enseignantId && st.visite?.statut !== "Annulée" && st.visite?.statut !== "Effectuée")
+    .sort((a, b) => a.dateDebut.localeCompare(b.dateDebut));
+  for (const st of aTraiter) {
+    const e = s.etudiants.find((x) => x.id === st.etudiantId);
+    const tp = e?.tuteurPedagogiqueId;
+    const moyenne = s.enseignants.length ? [...charge.values()].reduce((a, b) => a + b, 0) / s.enseignants.length : 0;
+    let choix: { id: string; raison: string } | undefined;
+    if (tp && s.enseignants.some((t) => t.id === tp) && libre(tp)) choix = { id: tp, raison: "Tuteur pédagogique de l'étudiant" };
+    if (!choix && st.ville) {
+      const v = normVille(st.ville);
+      const proches = s.enseignants.filter((t) => villes.get(t.id)?.has(v) && libre(t.id) && (charge.get(t.id) ?? 0) <= moyenne + 1)
+        .sort((a, b) => (charge.get(a.id) ?? 0) - (charge.get(b.id) ?? 0));
+      if (proches[0]) choix = { id: proches[0].id, raison: `Visite déjà prévue à ${st.ville} (déplacement regroupé)` };
+    }
+    if (!choix) {
+      const dispo = s.enseignants.filter((t) => libre(t.id)).sort((a, b) => (charge.get(a.id) ?? 0) - (charge.get(b.id) ?? 0) || a.nom.localeCompare(b.nom));
+      if (dispo[0]) choix = { id: dispo[0].id, raison: "Enseignant ayant le moins de visites" };
+    }
+    if (!choix) continue;
+    res.push({ stageId: st.id, enseignantId: choix.id, raison: choix.raison });
+    charge.set(choix.id, (charge.get(choix.id) ?? 0) + 1);
+    if (!villes.has(choix.id)) villes.set(choix.id, new Set());
+    if (st.ville) villes.get(choix.id)!.add(normVille(st.ville));
+  }
+  return res;
+}
+const normVille = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]+/g, " ").trim();

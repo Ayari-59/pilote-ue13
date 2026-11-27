@@ -1,0 +1,360 @@
+// Types métier — Suivi pluriannuel UE 13 DCG (référentiel session 2027)
+
+export type Promo = "DCG1" | "DCG2" | "DCG3";
+export type NiveauStage = "DCG1" | "DCG2" | "DCG3";
+export type Role = "plateforme" | "admin" | "equipe" | "etudiant" | "tuteur";
+
+export type StatutInscription =
+  | "Inscrit cursus complet"
+  | "Dispensé BTS CG"
+  | "Admis parallèle - Rattrapage P1/P2";
+
+export type StatutValidation = "Non déposé" | "Déposé" | "À revoir" | "Validé";
+
+export interface DocumentDepose {
+  statut: StatutValidation;
+  fichier?: string;
+  chemin?: string; // fichier dans le stockage intégré
+  lien?: string; // ou lien de partage externe
+  dateDepot?: string;
+  commentaire?: string;
+  valideLe?: string;
+}
+
+export type UE =
+  | "UE 1" | "UE 2" | "UE 3" | "UE 4" | "UE 5" | "UE 6" | "UE 7"
+  | "UE 8" | "UE 9" | "UE 10" | "UE 11" | "UE 12" | "UE 13";
+
+export interface Enseignant {
+  id: string;
+  prenom: string;
+  nom: string;
+  email: string;
+  fonction: "Coordination UE 13" | "Enseignant UE 13" | "Enseignant technique";
+  specialites: UE[];
+  heuresUE13: number; // heures d'enseignement face à face UE 13 (annuelles)
+  capaciteTutorat: number; // nombre max d'étudiants suivis en rapport
+}
+
+export interface TuteurEntreprise {
+  id: string;
+  prenom: string;
+  nom: string;
+  fonction: string;
+  entreprise: string;
+  email: string;
+  telephone: string;
+  magicToken: string;
+  dernierAcces?: string;
+}
+
+export type StatutAttestation = "Manquante" | "Signée tuteur" | "Validée équipe";
+
+export interface EvaluationStage {
+  competencesTechniques: number; // 1..5
+  postureCommunication: number;
+  autonomie: number;
+  appreciationGlobale: number;
+  commentaire: string;
+  date: string;
+}
+
+export type RoleSignataire = "etudiant" | "tuteur" | "etablissement";
+
+export interface SignatureElectronique {
+  nom: string;
+  qualite: string;
+  date: string; // horodatage ISO
+  empreinte: string; // SHA-256 de la signature, chaînée à la précédente (ou au document)
+  email?: string; // adresse authentifiée du signataire
+  empreinteDoc?: string; // SHA-256 du texte signé
+  ip?: string; // relevée par le serveur (mode connecté)
+  horodatageServeur?: boolean; // date fixée par la base, et non par le navigateur
+}
+
+export interface ConventionStage {
+  reference: string;
+  dateCreation: string;
+  horaires: string;
+  gratificationHoraire: number; // 0 = pas de gratification
+  avantages: string;
+  signatures: Partial<Record<RoleSignataire, SignatureElectronique>>;
+  contenuFige?: string; // texte figé à la première signature
+  empreinteDoc?: string; // SHA-256 de contenuFige
+}
+
+export interface Stage {
+  id: string;
+  etudiantId: string;
+  niveau: NiveauStage;
+  entreprise: string;
+  ville: string;
+  secteur: string;
+  missions: string;
+  tuteurId?: string;
+  dateDebut: string;
+  dateFin: string;
+  semaines: number;
+  convention: StatutValidation;
+  conventionDoc?: ConventionStage;
+  ficheSignaletique: StatutValidation;
+  attestation: {
+    statut: StatutAttestation;
+    dateSignature?: string;
+    signataire?: string;
+    fichier?: string;
+  };
+  pointMiParcours: { fait: boolean; date?: string; commentaire?: string };
+  evaluation?: EvaluationStage;
+  visaConfidentialite: boolean;
+  visaConfidentialiteDate?: string;
+  visite?: VisiteStage;
+}
+
+export type ModeVisite = "Sur place" | "Visioconférence" | "Téléphone";
+export type StatutVisite = "À planifier" | "Planifiée" | "Effectuée" | "Annulée";
+export type AppreciationVisite = "Très satisfaisant" | "Satisfaisant" | "À améliorer" | "Insuffisant";
+
+/** Compte rendu rédigé par le professeur après la visite de stage */
+export interface CompteRenduVisite {
+  date: string;
+  personnesRencontrees: string;
+  accueil: AppreciationVisite;
+  missionsConformes: boolean;
+  missionsObservees: string;
+  posture: string;
+  lienUE13: string;
+  pointsVigilance: string;
+  alerte: boolean;
+  suite: string;
+  redigePar: string;
+  redigeLe: string;
+}
+
+/** Visite de stage par un enseignant de l'établissement */
+export interface VisiteStage {
+  enseignantId?: string;
+  statut: StatutVisite;
+  mode: ModeVisite;
+  date?: string;
+  heure?: string;
+  compteRendu?: CompteRenduVisite;
+}
+
+export type TypeStructure = "Cabinet d'expertise comptable" | "Entreprise privée" | "Association" | "Secteur public" | "Banque / Assurance";
+export type CanalCandidature = "Candidature spontanée" | "Réponse à une offre" | "Réseau personnel" | "Forum / Salon" | "LinkedIn" | "Plateforme école";
+export type StatutCandidature = "Envoyée" | "Relancée" | "Entretien" | "Refusée" | "Acceptée";
+
+export interface Candidature {
+  id: string;
+  etudiantId: string;
+  entreprise: string;
+  ville: string;
+  typeStructure: TypeStructure;
+  canal: CanalCandidature;
+  statut: StatutCandidature;
+  date: string;
+  relances: number;
+  notes?: string;
+}
+
+export interface FicheObservation {
+  statut: StatutValidation;
+  dateDepot?: string;
+  commentaire?: string;
+  valideLe?: string;
+  cadreActeurs: string;
+  canalSupport: string;
+  natureSituation: string;
+  leviersFreins: string;
+  bilanReflexif: string;
+}
+
+export interface Problematique {
+  id: string;
+  intitule: string;
+  ue: UE;
+  statut: "Proposée" | "À revoir" | "Validée" | "Retenue";
+  commentaire?: string;
+}
+
+export interface VersionRapport {
+  id: string;
+  label: "V1" | "V2" | "Définitive";
+  date: string;
+  fichier: string;
+  chemin?: string;
+  lien?: string;
+  pagesPdf?: number; // pages détectées automatiquement dans le PDF
+  pagesP1: number;
+  pagesP2: number;
+  pagesP3: number;
+  pagesAnnexes: number;
+  checklist: { attestations: boolean; anonymisation: boolean; charteIA: boolean };
+}
+
+export interface Rapport {
+  partie1: { statut: StatutValidation; pages: number; commentaire?: string };
+  partie2: { statut: StatutValidation; pages: number; commentaire?: string };
+  partie3: { statut: StatutValidation; pages: number; commentaire?: string };
+  problematiques: Problematique[];
+  versions: VersionRapport[];
+  annexeCharteIA: boolean; // tableau officiel Charte IA vérifié en annexe 1
+  anonymisation: boolean; // établissement de formation anonymisé
+}
+
+export interface EntreeJournal {
+  id: string;
+  date: string;
+  texte: string;
+}
+
+export interface Etudiant {
+  id: string;
+  prenom: string;
+  nom: string;
+  email: string;
+  promo: Promo;
+  statutInscription: StatutInscription;
+  tuteurPedagogiqueId?: string;
+  cv: DocumentDepose;
+  lm: DocumentDepose;
+  ficheObservation: FicheObservation;
+  rapport: Rapport;
+  journal: EntreeJournal[];
+  checklistGuide: Record<string, boolean>;
+  suiviCours?: {
+    vues: string[];
+    qcm: Record<string, { score: number; total: number; date: string; ratees?: string[] }>; // ratees : id des questions manquées
+    rendus?: Record<string, RenduDevoir>; // clé : id de la séance
+  };
+}
+
+/* ---------- Module « Cours UE 13 » ---------- */
+export type TypeSupport = "Diaporama" | "Document" | "Vidéo" | "Exercice" | "Lien";
+export type LivrableLie = "cv-lm" | "candidatures" | "observation" | "problematiques" | "rapport" | "charte-ia" | "soutenance";
+export interface SupportCours { id: string; titre: string; url: string; type: TypeSupport }
+export interface QuestionQcm { id: string; enonce: string; choix: string[]; bonne: number; explication?: string; notion?: string }
+export interface DevoirSeance { consigne: string; dateLimite?: string; format: "lien" | "texte" | "lien-ou-texte" }
+export interface RenduDevoir { lien?: string; texte?: string; date: string; statut: "Rendu" | "Validé" | "À revoir"; commentaire?: string; corrigeLe?: string }
+export interface Seance {
+  id: string;
+  titre: string;
+  date?: string; // AAAA-MM-JJ
+  dureeMin: number;
+  objectifs: string[];
+  notions: string[];
+  aFaire?: string;
+  livrable?: LivrableLie;
+  supports: SupportCours[];
+  devoir?: DevoirSeance;
+  publiee: boolean;
+}
+export interface SequenceCours {
+  id: string;
+  promo: Promo;
+  titre: string;
+  objectif: string;
+  seances: Seance[];
+  qcm: QuestionQcm[];
+}
+
+export interface GrilleSoutenance {
+  criteres: Record<string, number>;
+  commentaire: string;
+  date: string;
+}
+
+export interface Soutenance {
+  id: string;
+  etudiantId: string;
+  date: string;
+  heure: string;
+  salle: string;
+  juryUE13Id: string;
+  juryTechniqueId: string;
+  grille?: GrilleSoutenance;
+}
+
+export type GuideId = "DCG1" | "DCG2" | "DCG3" | "TUTEUR";
+
+export interface GuideSection {
+  id: string;
+  titre: string;
+  contenu: string[];
+  hypothese?: boolean; // contenu à vérifier dans le texte officiel
+}
+
+export interface Guide {
+  id: GuideId;
+  titre: string;
+  sousTitre: string;
+  dates: { id: string; libelle: string; date: string }[];
+  sections: GuideSection[];
+  consignesLocales: string[];
+  checklist: { id: string; libelle: string }[];
+  trames: string[]; // identifiants de trames téléchargeables
+  ressources?: { id: string; titre: string; url: string }[]; // cours et supports (liens externes)
+  diffusions: { date: string; cible: string; auteur: string }[];
+}
+
+export type TypeCompte = "enseignant" | "etudiant" | "tuteur";
+
+export interface AccesUtilisateur {
+  actif: boolean;
+  admin?: boolean; // droits d'administration (enseignants uniquement)
+  invitationLe?: string;
+  derniereConnexion?: string;
+}
+
+export interface ImportJournal {
+  date: string;
+  type: "Élèves" | "Entreprises / tuteurs";
+  fichier: string;
+  crees: number;
+  ignores: number;
+  auteur: string;
+}
+
+export interface Session {
+  role: Role;
+  etudiantId: string;
+  tuteurId: string;
+}
+
+export interface PeriodeStage { debut: string; fin: string }
+
+/** Paramètres de calendrier réglables par l'équipe (page Calendrier & échéances) */
+export interface Parametres {
+  delaiAlerteConvention: number; // jours avant le début du stage
+  delaiRappelEcheance: number; // une échéance est « proche » à moins de N jours
+  periodesStage: Record<"DCG1" | "DCG2", PeriodeStage>;
+  soutenances: {
+    dateDebut: string; dateFin: string; heureDebut: string; heureFin: string; salle: string;
+    dureeExposeMin: number; dureeEntretienMin: number; pauseMin: number;
+  };
+  visites: {
+    /** nombre maximal de visites confiées à un même enseignant (0 = sans limite) */
+    maxParEnseignant: number;
+    /** consignes remises au professeur qui effectue la visite, une par ligne */
+    consignes: { titre: string; texte: string }[];
+  };
+}
+
+export interface AppState {
+  version: number;
+  parametres?: Parametres; // absent des anciennes sauvegardes : valeurs par défaut
+  session: Session;
+  acces: Record<string, AccesUtilisateur>; // clé : "<type>:<id>"
+  imports: ImportJournal[];
+  anneeUniversitaire: string;
+  dateClotureInscriptionsDCG3: string;
+  enseignants: Enseignant[];
+  tuteurs: TuteurEntreprise[];
+  etudiants: Etudiant[];
+  stages: Stage[];
+  candidatures: Candidature[];
+  soutenances: Soutenance[];
+  guides: Guide[];
+  cours?: SequenceCours[]; // module « Cours UE 13 » (maquette : données de démonstration)
+}

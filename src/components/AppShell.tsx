@@ -1,0 +1,245 @@
+"use client";
+import { AideContextuelle } from "./AideContextuelle";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  LayoutDashboard, Briefcase, FileText, Mic, Scale, Building2, BookOpen, GraduationCap, UserRound,
+  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library } from "lucide-react";
+import { actions, resetDemo, useAppState } from "@/lib/store";
+import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
+import type { Role } from "@/lib/types";
+import { cx, Toaster, useMounted } from "./ui";
+import { demarrerCloud, useStatutCloud, rolesAutorises, deconnexion, choisirDemo, supabaseConfigure, useEcrituresEnCours, choisirEtablissement } from "@/lib/cloud";
+import { EcranConnexion } from "./Connexion";
+
+const NAV: Record<Role, { href: string; label: string; icon: LucideIcon }[]> = {
+  plateforme: [
+    { href: "/plateforme", label: "Établissements", icon: Landmark },
+  ],
+  admin: [
+    { href: "/admin", label: "Utilisateurs & accès", icon: KeyRound },
+    { href: "/admin/import", label: "Import École Directe", icon: Upload },
+    { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
+    { href: "/equipe", label: "Espace équipe pédagogique", icon: LayoutDashboard },
+  ],
+  equipe: [
+    { href: "/equipe", label: "Vue d'ensemble & alertes", icon: LayoutDashboard },
+    { href: "/equipe/dcg1", label: "Parcours DCG 1", icon: Briefcase },
+    { href: "/equipe/conventions", label: "Conventions de stage", icon: FileSignature },
+    { href: "/equipe/dcg23", label: "Parcours DCG 2 & 3", icon: FileText },
+    { href: "/equipe/soutenances", label: "Soutenances blanches", icon: Mic },
+    { href: "/equipe/tutorats", label: "Équité des tutorats", icon: Scale },
+    { href: "/equipe/visites", label: "Visites de stage", icon: MapPin },
+    { href: "/equipe/tuteurs", label: "Tuteurs entreprise", icon: Building2 },
+    { href: "/equipe/cours", label: "Cours UE 13", icon: Library },
+    { href: "/equipe/guides", label: "Guides & circulaires", icon: BookOpen },
+    { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
+  ],
+  etudiant: [
+    { href: "/etudiant", label: "Mon parcours", icon: ClipboardList },
+    { href: "/etudiant/cours", label: "Mes cours UE 13", icon: Library },
+    { href: "/etudiant/guides", label: "Guides de ma promotion", icon: BookOpen },
+  ],
+  tuteur: [
+    { href: "/tuteur", label: "Mon stagiaire", icon: UserRound },
+    { href: "/tuteur/livret", label: "Livret d'accueil tuteur", icon: BookOpen },
+  ],
+};
+
+const ROLES: { id: Role; label: string; short: string; icon: LucideIcon }[] = [
+  { id: "plateforme", label: "Plateforme (tous les établissements)", short: "Plateforme", icon: Landmark },
+  { id: "admin", label: "Administration", short: "Admin", icon: KeyRound },
+  { id: "equipe", label: "Équipe pédagogique", short: "Équipe", icon: Users },
+  { id: "etudiant", label: "Portail étudiant", short: "Étudiant", icon: GraduationCap },
+  { id: "tuteur", label: "Espace tuteur entreprise", short: "Tuteur", icon: Building2 },
+];
+
+const HOME: Record<Role, string> = { plateforme: "/plateforme", admin: "/admin", equipe: "/equipe", etudiant: "/etudiant", tuteur: "/tuteur" };
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const s = useAppState();
+  const mounted = useMounted();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const role = s.session.role;
+  const cloud = useStatutCloud();
+  const ecritures = useEcrituresEnCours();
+  const autorises = rolesAutorises(); // null en démonstration
+  const connecte = cloud.etat === "pret";
+
+  useEffect(() => { demarrerCloud(); }, []);
+
+  // L'URL fait foi : on aligne le rôle actif sur l'espace consulté
+  useEffect(() => {
+    if (!mounted) return;
+    const seg = pathname.split("/")[1] as Role | "magic" | "";
+    if (autorises) {
+      // compte réel : seuls les espaces correspondant au compte sont accessibles
+      if (seg === "" || seg === "magic" || !autorises.includes(seg)) { router.replace(HOME[autorises.includes(role) ? role : autorises[0]]); return; }
+      if (seg !== role) actions.setRole(seg);
+      return;
+    }
+    if ((seg === "admin" || seg === "equipe" || seg === "etudiant" || seg === "tuteur" || seg === "plateforme") && seg !== role) actions.setRole(seg);
+  }, [pathname, mounted, role, autorises, router]);
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  const changerRole = (r: Role) => { actions.setRole(r); router.push(HOME[r]); };
+  const nbAlertes = mounted ? calculerAlertes(s).filter((a) => a.gravite === "bloquant").length : 0;
+  const etudiant = s.etudiants.find((e) => e.id === s.session.etudiantId);
+  const tuteur = s.tuteurs.find((t) => t.id === s.session.tuteurId);
+  const bloque = role === "etudiant" && etudiant && !accesDe(s, "etudiant", etudiant.id).actif ? `${etudiant.prenom} ${etudiant.nom}`
+    : role === "tuteur" && tuteur && !accesDe(s, "tuteur", tuteur.id).actif ? `${tuteur.prenom} ${tuteur.nom}` : null;
+
+  const sidebar = (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-2.5 px-5 py-5">
+        <div className="font-display flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-indigo-700 text-sm font-extrabold text-white shadow-lg shadow-indigo-900/40 ring-1 ring-white/10">13</div>
+        <div>
+          <p className="font-display text-[15px] font-bold tracking-[-0.01em] text-white">Pilotage UE 13</p>
+          <p className="text-[11px] text-slate-400">DCG · Com. pro · Session 2027</p>
+        </div>
+      </div>
+
+      {connecte && cloud.etab && (
+        <div className="mx-4 mb-3 rounded-xl bg-white/[0.06] px-3 py-2 ring-1 ring-white/[0.06]">
+          <p className="text-[10px] uppercase tracking-wider text-slate-500">Établissement</p>
+          <p className="truncate text-sm font-medium text-white" title={cloud.etab.nom}>{cloud.etab.nom}</p>
+        </div>
+      )}
+      {connecte && (new Set(cloud.etabs.map((x) => x.etablissement_id)).size > 1 || (cloud.superadmin && cloud.etabs.length > 0)) && (
+        <div className="mx-4 mb-3">
+          <label className="mb-1 flex items-center gap-1 px-1 text-[11px] text-slate-400"><ArrowLeftRight className="h-3 w-3" /> Changer d&apos;établissement</label>
+          <select value={cloud.etab?.id ?? ""} onChange={(e) => choisirEtablissement(e.target.value || null)}
+            className="w-full rounded-lg border-0 bg-white/[0.06] px-2 py-1.5 text-sm text-white ring-1 ring-white/10 focus:ring-indigo-400 [&>*]:text-slate-900">
+            {cloud.superadmin && <option value="">— Console plateforme —</option>}
+            {[...new Map(cloud.etabs.map((x) => [x.etablissement_id, x.etablissement_nom])).entries()].map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
+          </select>
+        </div>
+      )}
+
+      {/* Sélecteur de rôle global */}
+      <div className="px-4">
+        <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Espace</p>
+        <div className={cx("grid gap-1 rounded-xl bg-white/[0.06] p-1 ring-1 ring-white/[0.06]", autorises ? (autorises.length > 2 ? "grid-cols-3" : autorises.length > 1 ? "grid-cols-2" : "grid-cols-1") : "grid-cols-4")}>
+          {ROLES.filter((r) => (autorises ? autorises.includes(r.id) : r.id !== "plateforme")).map((r) => (
+            <button key={r.id} type="button" title={r.label} onClick={() => changerRole(r.id)}
+              className={cx("flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition", role === r.id ? "bg-indigo-600 text-white shadow-md shadow-indigo-950/50" : "text-slate-400 hover:bg-white/10 hover:text-white")}>
+              <r.icon className="h-4 w-4" />{r.short}
+            </button>
+          ))}
+        </div>
+
+        {role === "etudiant" && !autorises && (
+          <div className="mt-3">
+            <label className="mb-1 block px-1 text-[11px] text-slate-400">Simuler l&apos;étudiant</label>
+            <select value={s.session.etudiantId} onChange={(e) => actions.setEtudiantCourant(e.target.value)}
+              className="w-full rounded-lg border-0 bg-white/[0.06] px-2 py-1.5 text-sm text-white ring-1 ring-white/10 focus:ring-indigo-400 [&>*]:text-slate-900">
+              {(["DCG1", "DCG2", "DCG3"] as const).map((p) => (
+                <optgroup key={p} label={promoLabel(p)}>
+                  {s.etudiants.filter((e) => e.promo === p).map((e) => <option key={e.id} value={e.id}>{e.prenom} {e.nom}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+        )}
+        {role === "tuteur" && !autorises && (
+          <div className="mt-3">
+            <label className="mb-1 flex items-center gap-1 px-1 text-[11px] text-slate-400"><Link2 className="h-3 w-3" /> Connexion Magic Link simulée</label>
+            <select value={s.session.tuteurId} onChange={(e) => actions.setTuteurCourant(e.target.value)}
+              className="w-full rounded-lg border-0 bg-white/[0.06] px-2 py-1.5 text-sm text-white ring-1 ring-white/10 focus:ring-indigo-400 [&>*]:text-slate-900">
+              {s.tuteurs.map((t) => <option key={t.id} value={t.id}>{t.prenom} {t.nom} — {t.entreprise}</option>)}
+            </select>
+          </div>
+        )}
+      </div>
+
+      <nav className="mt-5 flex-1 space-y-0.5 px-3">
+        {NAV[role].map((item) => {
+          const active = item.href === HOME[role] ? pathname === item.href : pathname.startsWith(item.href);
+          return (
+            <Link key={item.href} href={item.href}
+              className={cx("relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition", active ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-indigo-400" : "text-slate-300 hover:bg-white/5 hover:text-white")}>
+              <item.icon className={cx("h-4 w-4", active ? "text-indigo-300" : "text-slate-500")} />
+              <span className="flex-1">{item.label}</span>
+              {item.href === "/equipe" && nbAlertes > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-[10px] font-semibold text-white">{nbAlertes}</span>}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="border-t border-white/[0.07] px-4 py-4">
+        <div className="mb-3 flex items-center gap-2 text-xs text-slate-400">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          {connecte && (role === "equipe" || role === "admin") && (() => { const e = s.enseignants.find((x) => x.id === cloud.compte?.ref_id); return `${e ? `${e.prenom} ${e.nom}` : cloud.email}${cloud.compte?.admin ? " (admin)" : ""}`; })()}
+          {connecte && role === "plateforme" && `${cloud.email} (plateforme)`}
+          {!connecte && role === "equipe" && "Connecté : Claire Morel (coordination)"}
+          {!connecte && role === "admin" && "Claire Morel (administratrice)"}
+          {role === "etudiant" && etudiant && `${etudiant.prenom} ${etudiant.nom} · ${promoLabel(etudiant.promo)}`}
+          {role === "tuteur" && tuteur && `${tuteur.prenom} ${tuteur.nom} (accès externe)`}
+        </div>
+        {connecte ? (
+          <button type="button" onClick={() => void deconnexion()}
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-300 ring-1 ring-white/10 hover:bg-white/10 hover:text-white">
+            <LogOut className="h-3.5 w-3.5" /> Se déconnecter
+          </button>
+        ) : (
+          <>
+            <button type="button" onClick={() => { if (window.confirm("Réinitialiser toutes les données de démonstration ?")) { resetDemo(); router.push("/equipe"); } }}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-300 ring-1 ring-white/10 hover:bg-white/10 hover:text-white">
+              <RotateCcw className="h-3.5 w-3.5" /> Réinitialiser la démo
+            </button>
+            {supabaseConfigure && (
+              <button type="button" onClick={() => choisirDemo(false)} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">
+                <LogOut className="h-3.5 w-3.5" /> Quitter la démo et se connecter
+              </button>
+            )}
+          </>
+        )}
+        <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-[10px] text-slate-500">
+          {connecte ? (ecritures > 0 ? <><CloudUpload className="h-3 w-3 animate-pulse" /> Enregistrement…</> : <>Année {s.anneeUniversitaire} · données enregistrées en ligne</>)
+            : <>Année {s.anneeUniversitaire} · démonstration (données fictives)</>}
+          {process.env.NEXT_PUBLIC_VERSION && <span className="ml-1 opacity-70">· version du {process.env.NEXT_PUBLIC_VERSION}</span>}
+        </p>
+      </div>
+    </div>
+  );
+
+  if (mounted && cloud.etat !== "demo" && cloud.etat !== "pret") return <><EcranConnexion statut={cloud} /><Toaster /></>;
+
+  return (
+    <div className="app-shell min-h-screen">
+      <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-72 overflow-y-auto bg-gradient-to-b from-nuit-900 via-nuit-900 to-nuit-950 lg:block">{sidebar}</aside>
+      {open && (
+        <div className="no-print fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-slate-900/60" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 overflow-y-auto bg-gradient-to-b from-nuit-900 to-nuit-950">
+            <button type="button" onClick={() => setOpen(false)} className="absolute right-3 top-5 text-slate-400" aria-label="Fermer le menu"><X className="h-5 w-5" /></button>
+            {sidebar}
+          </aside>
+        </div>
+      )}
+      <div className="app-content lg:ml-72">
+        <div className="no-print sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+          <button type="button" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu className="h-5 w-5 text-slate-600" /></button>
+          <span className="font-display flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-400 to-indigo-700 text-[11px] font-extrabold text-white">13</span>
+          <span className="font-display text-sm font-bold">Pilotage UE 13</span>
+        </div>
+        <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8">
+          {!mounted ? <p className="text-sm text-slate-500">Chargement des données…</p>
+            : bloque ? (
+              <div className="mx-auto mt-16 max-w-md rounded-xl border border-rose-200 bg-rose-50 p-6 text-center">
+                <Lock className="mx-auto h-8 w-8 text-rose-500" />
+                <p className="mt-2 font-semibold text-rose-900">Accès désactivé</p>
+                <p className="mt-1 text-sm text-rose-800">Le compte de {bloque} a été désactivé par l&apos;administration. Contactez l&apos;équipe pédagogique pour le réactiver.</p>
+              </div>
+            ) : children}
+        </main>
+      </div>
+      <Toaster />
+      {mounted && <AideContextuelle chemin={pathname} />}
+    </div>
+  );
+}

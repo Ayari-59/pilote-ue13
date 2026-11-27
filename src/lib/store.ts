@@ -1,0 +1,514 @@
+"use client";
+// Couche de données — persistance localStorage (mode démo) avec API d'actions métier.
+// En production, chaque action se mappe 1:1 sur une requête Supabase (voir supabase/schema.sql).
+
+import { useSyncExternalStore } from "react";
+import type {
+  AppState, Role, StatutValidation, Candidature, FicheObservation, EvaluationStage, VersionRapport,
+  Problematique, Soutenance, RoleSignataire, ConventionStage, GrilleSoutenance, GuideId, StatutInscription, Etudiant, Stage, Promo,
+} from "./types";
+import { creerEtatInitial } from "./seed";
+import { construireSignature, empreinteDocument } from "./signature";
+import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
+import { PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
+import type { Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm } from "./types";
+
+const STORAGE_KEY = "ue13-suivi-dcg-v5";
+const ANCIENNE_CLE = "ue13-suivi-dcg-v4";
+
+let state: AppState = creerEtatInitial();
+let hydrated = false;
+const listeners = new Set<() => void>();
+
+// --- Mode connecté (Supabase) : l'état vient de la base, chaque mutation y est synchronisée
+type SyncHook = (avant: AppState, apres: AppState) => void;
+let syncHook: SyncHook | null = null;
+let modeConnecte = false;
+/** Active le mode connecté : plus de localStorage, l'état initial est vide. */
+export function activerModeConnecte(etatVide: AppState, hook: SyncHook) {
+  modeConnecte = true;
+  hydrated = true;
+  syncHook = hook;
+  state = etatVide;
+  emit();
+}
+/** Remplace tout l'état (chargement depuis la base). */
+export function remplacerEtat(st: AppState) {
+  state = st;
+  emit();
+}
+export const estModeConnecte = () => modeConnecte;
+
+/** Démo : stages DCG 1 (3 sem.) et DCG 2 (5 sem.) à partir du premier lundi de juin (demande du 27/11/2026). */
+function migrerCalendrierJuin(neuf: AppState) {
+  if (!state.stages.some((st) => st.id === "s3" && st.dateDebut === "2026-11-02")) return;
+  const ids = new Set(neuf.stages.map((st) => st.id));
+  state = {
+    ...state,
+    stages: [...neuf.stages, ...state.stages.filter((st) => !ids.has(st.id))],
+    guides: state.guides.map((g) => { const n = neuf.guides.find((x) => x.id === g.id); return n && (g.id === "DCG1" || g.id === "DCG2" || g.id === "TUTEUR") ? { ...g, sousTitre: n.sousTitre, dates: n.dates, sections: n.sections } : g; }),
+    parametres: state.parametres ? { ...state.parametres, periodesStage: { ...PARAMETRES_DEFAUT.periodesStage } } : state.parametres,
+    etudiants: state.etudiants.map((e) => (e.id === "e8" ? { ...e, journal: neuf.etudiants.find((x) => x.id === "e8")?.journal ?? e.journal } : e)),
+  };
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function load() {
+  if (hydrated || typeof window === "undefined") return;
+  hydrated = true;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(ANCIENNE_CLE);
+    if (raw) {
+      const parsed = JSON.parse(raw) as AppState;
+      if (parsed && parsed.version === state.version) state = parsed.cours ? parsed : { ...parsed, cours: state.cours, etudiants: parsed.etudiants.map((e) => ({ ...e, suiviCours: e.suiviCours ?? state.etudiants.find((x) => x.id === e.id)?.suiviCours })) };
+      else if (parsed && parsed.version === 4) {
+        // migration v4 → v5 : ajout des accès et du journal d'import, données conservées
+        state = { ...parsed, version: 5, acces: state.acces, imports: state.imports };
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+    } else {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    migrerCalendrierJuin(creerEtatInitial());
+  } catch {
+    /* stockage indisponible : on reste en mémoire */
+  }
+}
+
+function persist() {
+  if (modeConnecte) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* ignore */
+  }
+}
+
+function emit() {
+  listeners.forEach((l) => l());
+}
+
+/** Mutation immuable : on clone, on applique, on persiste, on notifie. */
+export function update(fn: (draft: AppState) => void) {
+  load();
+  const avant = state;
+  const draft = structuredClone(state);
+  fn(draft);
+  state = draft;
+  persist();
+  emit();
+  if (modeConnecte && syncHook) syncHook(avant, draft);
+}
+
+export function subscribe(l: () => void) {
+  load();
+  listeners.add(l);
+  const onStorage = (ev: StorageEvent) => {
+    if (!modeConnecte && ev.key === STORAGE_KEY && ev.newValue) {
+      try {
+        state = JSON.parse(ev.newValue) as AppState;
+        l();
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(l);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export const getState = () => {
+  load();
+  return state;
+};
+
+const serverState = creerEtatInitial();
+
+export function useAppState(): AppState {
+  return useSyncExternalStore(subscribe, getState, () => serverState);
+}
+
+export function resetDemo() {
+  if (modeConnecte) return;
+  state = creerEtatInitial();
+  persist();
+  emit();
+}
+
+// ----------------------------------------------------------------------------------
+// Helpers
+// ----------------------------------------------------------------------------------
+const trouverSeq = (d: AppState, id: string) => {
+  const q = (d.cours ?? []).find((x) => x.id === id);
+  if (!q) throw new Error("Séquence introuvable");
+  return q;
+};
+const findEtu = (d: AppState, id: string) => {
+  const e = d.etudiants.find((x) => x.id === id);
+  if (!e) throw new Error(`Étudiant ${id} introuvable`);
+  return e;
+};
+const findStage = (d: AppState, id: string) => {
+  const s = d.stages.find((x) => x.id === id);
+  if (!s) throw new Error(`Stage ${id} introuvable`);
+  return s;
+};
+const now = () => new Date().toISOString();
+/** n-ième jour ouvré (lundi-vendredi) à partir de la date donnée */
+function jourOuvre(iso: string, n: number): string {
+  const d = new Date(iso + "T12:00:00");
+  let reste = n;
+  while (reste > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) reste--; }
+  return d.toISOString().slice(0, 10);
+}
+
+// ----------------------------------------------------------------------------------
+// Session / rôles
+// ----------------------------------------------------------------------------------
+export const actions = {
+  setRole: (role: Role) => update((d) => { d.session.role = role; }),
+  setEtudiantCourant: (id: string) => update((d) => { d.session.etudiantId = id; d.session.role = "etudiant"; }),
+  setTuteurCourant: (id: string) => update((d) => { d.session.tuteurId = id; d.session.role = "tuteur"; }),
+  connexionMagicLink: (token: string): boolean => {
+    const t = getState().tuteurs.find((x) => x.magicToken === token);
+    if (!t || getState().acces[`tuteur:${t.id}`]?.actif === false) return false;
+    update((d) => {
+      const tu = d.tuteurs.find((x) => x.id === t.id);
+      if (tu) tu.dernierAcces = now();
+      d.session.role = "tuteur";
+      d.session.tuteurId = t.id;
+    });
+    return true;
+  },
+  regenererMagicLink: (tuteurId: string) => update((d) => {
+    const t = d.tuteurs.find((x) => x.id === tuteurId);
+    if (t) t.magicToken = `mlk-${Math.random().toString(16).slice(2, 10)}`;
+  }),
+
+  // ---------------- Étudiants ----------------
+  setStatutInscription: (etudiantId: string, statut: StatutInscription) => update((d) => { findEtu(d, etudiantId).statutInscription = statut; }),
+  setPromo: (etudiantId: string, promo: Promo) => update((d) => { findEtu(d, etudiantId).promo = promo; }),
+  ajouterEtudiant: (e: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription">): string => { const id = uid("e"); update((d) => {
+    d.etudiants.push({
+      id, ...e, cv: { statut: "Non déposé" }, lm: { statut: "Non déposé" },
+      ficheObservation: { statut: "Non déposé", cadreActeurs: "", canalSupport: "", natureSituation: "", leviersFreins: "", bilanReflexif: "" },
+      rapport: { partie1: { statut: "Non déposé", pages: 0 }, partie2: { statut: "Non déposé", pages: 0 }, partie3: { statut: "Non déposé", pages: 0 }, problematiques: [], versions: [], annexeCharteIA: false, anonymisation: false },
+      journal: [], checklistGuide: {},
+    });
+  }); return id; },
+
+  // CV / LM
+  deposerDocument: (etudiantId: string, type: "cv" | "lm", fichier: string, ref: { chemin?: string; lien?: string } = {}) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    e[type] = { statut: "Déposé", fichier, ...ref, dateDepot: today(), commentaire: e[type].commentaire };
+  }),
+  validerDocument: (etudiantId: string, type: "cv" | "lm", statut: StatutValidation, commentaire?: string) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    e[type].statut = statut;
+    e[type].commentaire = commentaire;
+    e[type].valideLe = statut === "Validé" ? today() : undefined;
+  }),
+
+  // Mes candidatures (recherche de stage)
+  ajouterCandidature: (c: Omit<Candidature, "id">) => update((d) => { d.candidatures.push({ ...c, id: uid("c") }); }),
+  majCandidature: (id: string, patch: Partial<Candidature>) => update((d) => {
+    const c = d.candidatures.find((x) => x.id === id);
+    if (c) Object.assign(c, patch);
+  }),
+  relancerCandidature: (id: string) => update((d) => {
+    const c = d.candidatures.find((x) => x.id === id);
+    if (c) { c.relances += 1; if (c.statut === "Envoyée") c.statut = "Relancée"; }
+  }),
+  supprimerCandidature: (id: string) => update((d) => { d.candidatures = d.candidatures.filter((x) => x.id !== id); }),
+
+  // Fiche d'observation
+  enregistrerFiche: (etudiantId: string, contenu: Omit<FicheObservation, "statut" | "dateDepot" | "commentaire" | "valideLe">, deposer: boolean) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    e.ficheObservation = { ...e.ficheObservation, ...contenu, ...(deposer ? { statut: "Déposé" as const, dateDepot: today() } : {}) };
+  }),
+  validerFiche: (etudiantId: string, statut: StatutValidation, commentaire?: string) => update((d) => {
+    const f = findEtu(d, etudiantId).ficheObservation;
+    f.statut = statut;
+    f.commentaire = commentaire;
+    f.valideLe = statut === "Validé" ? today() : undefined;
+  }),
+
+  // Stages
+  ajouterStage: (s: Omit<Stage, "id" | "attestation" | "pointMiParcours" | "visaConfidentialite">) => update((d) => {
+    d.stages.push({ ...s, id: uid("s"), attestation: { statut: "Manquante" }, pointMiParcours: { fait: false }, visaConfidentialite: false });
+  }),
+  validerPieceStage: (stageId: string, piece: "convention" | "ficheSignaletique", statut: StatutValidation) => update((d) => { findStage(d, stageId)[piece] = statut; }),
+  validerAttestationEquipe: (stageId: string, valider: boolean, signataire = "Équipe pédagogique") => update((d) => {
+    const s = findStage(d, stageId);
+    s.attestation = valider ? { statut: "Validée équipe", dateSignature: today(), signataire, fichier: s.attestation.fichier } : { statut: "Manquante" };
+  }),
+  signerAttestationTuteur: (stageId: string, signataire: string) => update((d) => {
+    const s = findStage(d, stageId);
+    s.attestation = { statut: "Signée tuteur", dateSignature: now(), signataire };
+  }),
+  enregistrerEvaluation: (stageId: string, ev: Omit<EvaluationStage, "date">) => update((d) => { findStage(d, stageId).evaluation = { ...ev, date: today() }; }),
+  setVisaConfidentialite: (stageId: string, visa: boolean) => update((d) => {
+    const s = findStage(d, stageId);
+    s.visaConfidentialite = visa;
+    s.visaConfidentialiteDate = visa ? now() : undefined;
+  }),
+  enregistrerPointMiParcours: (stageId: string, commentaire: string) => update((d) => {
+    findStage(d, stageId).pointMiParcours = { fait: true, date: today(), commentaire };
+  }),
+
+  // Conventions de stage (circuit : étudiant → tuteur → établissement)
+  creerConvention: (stageId: string, p: Pick<ConventionStage, "horaires" | "gratificationHoraire" | "avantages">) => update((d) => {
+    const s = findStage(d, stageId);
+    s.conventionDoc = { ...p, reference: `CONV-${s.dateDebut.slice(0, 4)}-${stageId.toUpperCase()}`, dateCreation: now(), signatures: {} };
+    s.convention = "Déposé";
+  }),
+  /** Signature électronique simple : fige le texte à la 1re signature, puis chaîne les empreintes. */
+  signerConvention: (stageId: string, role: RoleSignataire, nom: string, qualite: string, email: string, texte: string): boolean => {
+    const s0 = getState().stages.find((x) => x.id === stageId);
+    if (!s0?.conventionDoc || prochainSignataire(s0) !== role) return false; // ordre du circuit imposé
+    if (s0.conventionDoc.empreinteDoc && empreinteDocument(s0.conventionDoc.contenuFige ?? "") !== s0.conventionDoc.empreinteDoc) return false; // document altéré
+    update((d) => {
+      const s = findStage(d, stageId);
+      const c = s.conventionDoc;
+      if (!c) return;
+      if (!c.contenuFige || Object.keys(c.signatures).length === 0) { c.contenuFige = texte; c.empreinteDoc = empreinteDocument(texte); }
+      c.signatures[role] = construireSignature(c, role, nom, qualite, email.trim().toLowerCase(), now());
+      if (prochainSignataire(s) === null) s.convention = "Validé";
+    });
+    return true;
+  },
+  annulerConvention: (stageId: string) => update((d) => {
+    const s = findStage(d, stageId);
+    s.conventionDoc = undefined;
+    s.convention = "Non déposé";
+  }),
+
+  // Cours UE 13
+  majSequence: (seqId: string, patch: Partial<Omit<SequenceCours, "id" | "seances">>) => update((d) => { Object.assign(trouverSeq(d, seqId), patch); }),
+  ajouterSequence: (promo: Promo, titre: string) => update((d) => { (d.cours ??= []).push({ id: uid("sq"), promo, titre, objectif: "", seances: [], qcm: [] }); }),
+  supprimerSequence: (seqId: string) => update((d) => { d.cours = (d.cours ?? []).filter((q) => q.id !== seqId); }),
+  enregistrerSeance: (seqId: string, seance: Seance) => update((d) => {
+    const q = trouverSeq(d, seqId);
+    const i = q.seances.findIndex((x) => x.id === seance.id);
+    if (i >= 0) q.seances[i] = seance; else q.seances.push(seance);
+    q.seances.sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
+  }),
+  supprimerSeance: (seqId: string, seanceId: string) => update((d) => { const q = trouverSeq(d, seqId); q.seances = q.seances.filter((x) => x.id !== seanceId); }),
+  enregistrerQcm: (seqId: string, qcm: QuestionQcm[]) => update((d) => { trouverSeq(d, seqId).qcm = qcm; }),
+  marquerSeanceVue: (etudiantId: string, seanceId: string, vue: boolean) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    const sc = (e.suiviCours ??= { vues: [], qcm: {} });
+    sc.vues = vue ? [...new Set([...sc.vues, seanceId])] : sc.vues.filter((x) => x !== seanceId);
+  }),
+  resultatQcm: (etudiantId: string, seqId: string, score: number, total: number, ratees: string[] = []) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    (e.suiviCours ??= { vues: [], qcm: {} }).qcm[seqId] = { score, total, date: today(), ratees };
+  }),
+  rendreDevoir: (etudiantId: string, seanceId: string, r: { lien?: string; texte?: string }) => update((d) => {
+    const sc = (findEtu(d, etudiantId).suiviCours ??= { vues: [], qcm: {} });
+    (sc.rendus ??= {})[seanceId] = { ...r, date: now(), statut: "Rendu" };
+  }),
+  corrigerDevoir: (etudiantId: string, seanceId: string, statut: "Validé" | "À revoir", commentaire?: string) => update((d) => {
+    const r = findEtu(d, etudiantId).suiviCours?.rendus?.[seanceId];
+    if (r) Object.assign(r, { statut, commentaire: commentaire?.trim() || undefined, corrigeLe: now() });
+  }),
+
+  // Journal
+  ajouterJournal: (etudiantId: string, texte: string) => update((d) => { findEtu(d, etudiantId).journal.unshift({ id: uid("j"), date: today(), texte }); }),
+  supprimerJournal: (etudiantId: string, id: string) => update((d) => { const e = findEtu(d, etudiantId); e.journal = e.journal.filter((j) => j.id !== id); }),
+
+  // Rapport
+  setPartie: (etudiantId: string, partie: "partie1" | "partie2" | "partie3", patch: Partial<Etudiant["rapport"]["partie1"]>) => update((d) => {
+    Object.assign(findEtu(d, etudiantId).rapport[partie], patch);
+  }),
+  setConformite: (etudiantId: string, patch: Partial<Pick<Etudiant["rapport"], "annexeCharteIA" | "anonymisation">>) => update((d) => {
+    Object.assign(findEtu(d, etudiantId).rapport, patch);
+  }),
+  ajouterProblematique: (etudiantId: string, p: Omit<Problematique, "id" | "statut">) => update((d) => {
+    findEtu(d, etudiantId).rapport.problematiques.push({ ...p, id: uid("pb"), statut: "Proposée" });
+  }),
+  setStatutProblematique: (etudiantId: string, pbId: string, statut: Problematique["statut"], commentaire?: string) => update((d) => {
+    const r = findEtu(d, etudiantId).rapport;
+    if (statut === "Retenue") r.problematiques.forEach((p) => { if (p.statut === "Retenue") p.statut = "Validée"; });
+    const p = r.problematiques.find((x) => x.id === pbId);
+    if (p) { p.statut = statut; if (commentaire !== undefined) p.commentaire = commentaire; }
+  }),
+  supprimerProblematique: (etudiantId: string, pbId: string) => update((d) => {
+    const r = findEtu(d, etudiantId).rapport;
+    r.problematiques = r.problematiques.filter((p) => p.id !== pbId);
+  }),
+  deposerVersion: (etudiantId: string, v: Omit<VersionRapport, "id" | "date">) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    // une seule version par libellé (V1, V2, Définitive) : un nouveau dépôt remplace l'ancien
+    e.rapport.versions = e.rapport.versions.filter((x) => x.label !== v.label);
+    e.rapport.versions.push({ ...v, id: uid("v"), date: today() });
+    const ordre = ["V1", "V2", "Définitive"];
+    e.rapport.versions.sort((a, b) => ordre.indexOf(a.label) - ordre.indexOf(b.label));
+    e.rapport.partie1.pages = v.pagesP1;
+    e.rapport.partie2.pages = v.pagesP2;
+    e.rapport.partie3.pages = v.pagesP3;
+    (["partie1", "partie2", "partie3"] as const).forEach((k) => { if (e.rapport[k].statut === "Non déposé") e.rapport[k].statut = "Déposé"; });
+    e.rapport.annexeCharteIA = v.checklist.charteIA;
+    e.rapport.anonymisation = v.checklist.anonymisation;
+  }),
+
+  // Checklist guide
+  toggleChecklist: (etudiantId: string, itemId: string) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    e.checklistGuide[itemId] = !e.checklistGuide[itemId];
+  }),
+
+  // ---------------- Administration des accès ----------------
+  majAcces: (type: TypeCompte, id: string, patch: Partial<AccesUtilisateur>) => update((d) => {
+    const k = `${type}:${id}`;
+    d.acces[k] = { ...(d.acces[k] ?? { actif: true }), ...patch };
+  }),
+  inviter: (cles: string[]) => update((d) => {
+    const t = now();
+    cles.forEach((k) => { d.acces[k] = { ...(d.acces[k] ?? { actif: true }), invitationLe: t }; });
+  }),
+  ajouterEnseignant: (e: Omit<Enseignant, "id">): string => { const id = uid("t"); update((d) => { d.enseignants.push({ ...e, id }); }); return id; },
+  majVisite: (stageId: string, patch: Partial<VisiteStage>) => update((d) => {
+    const st = d.stages.find((x) => x.id === stageId); if (!st) return;
+    st.visite = { statut: "À planifier", mode: "Sur place", ...st.visite, ...patch };
+    if (st.visite.statut === "À planifier" && st.visite.date && st.visite.enseignantId) st.visite.statut = "Planifiée";
+  }),
+  repartirVisites: () => {
+    const props = repartitionVisites(getState());
+    update((d) => props.forEach((p) => { const st = d.stages.find((x) => x.id === p.stageId); if (st) st.visite = { statut: "À planifier", mode: "Sur place", ...st.visite, enseignantId: p.enseignantId }; }));
+    return props;
+  },
+  enregistrerCompteRendu: (stageId: string, cr: CompteRenduVisite) => update((d) => {
+    const st = d.stages.find((x) => x.id === stageId); if (!st) return;
+    st.visite = { statut: "Effectuée", mode: "Sur place", ...st.visite, compteRendu: cr };
+    st.visite.statut = "Effectuée"; st.visite.date = cr.date;
+  }),
+  majEmail: (type: TypeCompte, id: string, email: string) => update((d) => {
+    const liste: { id: string; email: string }[] = type === "etudiant" ? d.etudiants : type === "tuteur" ? d.tuteurs : d.enseignants;
+    const p = liste.find((x) => x.id === id); if (p) p.email = email.trim().toLowerCase();
+  }),
+  majEnseignant: (id: string, patch: Partial<Enseignant>) => update((d) => { const e = d.enseignants.find((x) => x.id === id); if (e) Object.assign(e, patch); }),
+  ajouterTuteur: (t: Omit<TuteurEntreprise, "id" | "magicToken">): string => { const id = uid("ty"); update((d) => { d.tuteurs.push({ ...t, id, magicToken: `mlk-${Math.random().toString(16).slice(2, 10)}` }); }); return id; },
+  importerEtudiants: (rows: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription">[], journal: Omit<ImportJournal, "date">) => update((d) => {
+    rows.forEach((e) => d.etudiants.push({
+      id: uid("e"), ...e, cv: { statut: "Non déposé" }, lm: { statut: "Non déposé" },
+      ficheObservation: { statut: "Non déposé", cadreActeurs: "", canalSupport: "", natureSituation: "", leviersFreins: "", bilanReflexif: "" },
+      rapport: { partie1: { statut: "Non déposé", pages: 0 }, partie2: { statut: "Non déposé", pages: 0 }, partie3: { statut: "Non déposé", pages: 0 }, problematiques: [], versions: [], annexeCharteIA: false, anonymisation: false },
+      journal: [], checklistGuide: {},
+    }));
+    d.imports.unshift({ ...journal, date: now() });
+  }),
+  importerTuteurs: (rows: Omit<TuteurEntreprise, "id" | "magicToken">[], journal: Omit<ImportJournal, "date">) => update((d) => {
+    rows.forEach((t) => d.tuteurs.push({ ...t, id: uid("ty"), magicToken: `mlk-${Math.random().toString(16).slice(2, 10)}` }));
+    d.imports.unshift({ ...journal, date: now() });
+  }),
+
+  // ---------------- Tutorats ----------------
+  setTuteurPedagogique: (etudiantId: string, enseignantId?: string) => update((d) => { findEtu(d, etudiantId).tuteurPedagogiqueId = enseignantId || undefined; }),
+  attributionAutomatique: () => {
+    const props = attributionAutomatique(getState());
+    update((d) => { props.forEach((p) => { findEtu(d, p.etudiantId).tuteurPedagogiqueId = p.enseignantId; }); });
+    return props;
+  },
+
+  // ---------------- Soutenances ----------------
+  enregistrerSoutenance: (s: Omit<Soutenance, "id"> & { id?: string }) => update((d) => {
+    if (s.id) {
+      const ex = d.soutenances.find((x) => x.id === s.id);
+      if (ex) Object.assign(ex, s);
+    } else d.soutenances.push({ ...s, id: uid("so") });
+  }),
+  supprimerSoutenance: (id: string) => update((d) => { d.soutenances = d.soutenances.filter((x) => x.id !== id); }),
+  planifierAutomatiquement: (date: string, heureDebut: string, salle: string) => {
+    const s = getState();
+    const par = parametresDe(s);
+    const creneau = dureeCreneau(par);
+    const [hf, mf] = (par.soutenances.heureFin || "18:00").split(":").map(Number);
+    const deja = new Set(s.soutenances.map((x) => x.etudiantId));
+    const cibles = s.etudiants.filter((e) => e.promo === "DCG3" && !deja.has(e.id));
+    const charge = new Map<string, number>();
+    s.soutenances.forEach((so) => { [so.juryUE13Id, so.juryTechniqueId].forEach((id) => charge.set(id, (charge.get(id) ?? 0) + 1)); });
+    const [h, m] = heureDebut.split(":").map(Number);
+    const nouvelles: Soutenance[] = cibles.map((e, i) => {
+      const jury = proposerJury(s, e.id, charge);
+      charge.set(jury.juryUE13Id, (charge.get(jury.juryUE13Id) ?? 0) + 1);
+      charge.set(jury.juryTechniqueId, (charge.get(jury.juryTechniqueId) ?? 0) + 1);
+      // créneau = exposé + entretien + pause (paramètres) ; au-delà de l'heure de fin, on passe au jour ouvré suivant
+      const parJour = Math.max(1, Math.floor((hf * 60 + mf - (h * 60 + m)) / creneau));
+      const minutes = h * 60 + m + (i % parJour) * creneau;
+      const heure = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+      return { id: uid("so"), etudiantId: e.id, date: jourOuvre(date, Math.floor(i / parJour)), heure, salle, ...jury };
+    });
+    update((d) => { d.soutenances.push(...nouvelles); });
+    return nouvelles.length;
+  },
+  enregistrerGrille: (soutenanceId: string, g: Omit<GrilleSoutenance, "date">) => update((d) => {
+    const so = d.soutenances.find((x) => x.id === soutenanceId);
+    if (so) so.grille = { ...g, date: today() };
+  }),
+
+  // ---------------- Guides ----------------
+  majDateGuide: (guideId: GuideId, dateId: string, date: string) => update((d) => {
+    const g = d.guides.find((x) => x.id === guideId);
+    const dt = g?.dates.find((x) => x.id === dateId);
+    if (dt) dt.date = date;
+    if (guideId === "DCG3" && dateId === "d3-1") d.dateClotureInscriptionsDCG3 = date;
+  }),
+  // --- Calendrier & paramètres
+  majEcheance: (guideId: GuideId, dateId: string, patch: { libelle?: string; date?: string }) => update((d) => {
+    const dt = d.guides.find((x) => x.id === guideId)?.dates.find((x) => x.id === dateId);
+    if (!dt) return;
+    Object.assign(dt, patch);
+    if (guideId === "DCG3" && dateId === "d3-1" && patch.date) d.dateClotureInscriptionsDCG3 = patch.date;
+  }),
+  ajouterEcheance: (guideId: GuideId, libelle: string, date: string) => update((d) => {
+    d.guides.find((x) => x.id === guideId)?.dates.push({ id: uid("ech"), libelle, date });
+  }),
+  supprimerEcheance: (guideId: GuideId, dateId: string) => update((d) => {
+    const g = d.guides.find((x) => x.id === guideId);
+    if (g) g.dates = g.dates.filter((x) => x.id !== dateId);
+  }),
+  setClotureDCG3: (date: string) => update((d) => {
+    d.dateClotureInscriptionsDCG3 = date;
+    const dt = d.guides.find((x) => x.id === "DCG3")?.dates.find((x) => x.id === "d3-1");
+    if (dt) dt.date = date;
+  }),
+  setAnneeUniversitaire: (annee: string) => update((d) => { d.anneeUniversitaire = annee; }),
+  majParametres: (fn: (p: Parametres) => void) => update((d) => {
+    const p = structuredClone(parametresDe(d));
+    fn(p);
+    d.parametres = p;
+  }),
+  /** Prépare l'année suivante : toutes les dates du calendrier sont décalées d'un an */
+  passerAnneeSuivante: () => update((d) => {
+    d.anneeUniversitaire = anneeSuivanteLibelle(d.anneeUniversitaire);
+    d.dateClotureInscriptionsDCG3 = decalerAnnee(d.dateClotureInscriptionsDCG3);
+    d.guides.forEach((g) => g.dates.forEach((x) => { x.date = decalerAnnee(x.date); }));
+    const p = structuredClone(parametresDe(d));
+    (["DCG1", "DCG2"] as const).forEach((n) => { p.periodesStage[n] = { debut: decalerAnnee(p.periodesStage[n].debut), fin: decalerAnnee(p.periodesStage[n].fin) }; });
+    p.soutenances.dateDebut = decalerAnnee(p.soutenances.dateDebut);
+    p.soutenances.dateFin = decalerAnnee(p.soutenances.dateFin);
+    d.parametres = p;
+    // Cours : la progression est reconduite, dates décalées d'un an
+    (d.cours ?? []).forEach((q) => q.seances.forEach((x) => {
+      if (x.date) x.date = decalerAnnee(x.date);
+      if (x.devoir?.dateLimite) x.devoir.dateLimite = decalerAnnee(x.devoir.dateLimite);
+    }));
+  }),
+  ajouterRessource: (guideId: GuideId, titre: string, url: string) => update((d) => {
+    const g = d.guides.find((x) => x.id === guideId);
+    if (g) g.ressources = [...(g.ressources ?? []), { id: uid("res"), titre, url }];
+  }),
+  supprimerRessource: (guideId: GuideId, id: string) => update((d) => {
+    const g = d.guides.find((x) => x.id === guideId);
+    if (g) g.ressources = (g.ressources ?? []).filter((r) => r.id !== id);
+  }),
+  ajouterConsigneLocale: (guideId: GuideId, texte: string) => update((d) => { d.guides.find((x) => x.id === guideId)?.consignesLocales.push(texte); }),
+  supprimerConsigneLocale: (guideId: GuideId, index: number) => update((d) => { d.guides.find((x) => x.id === guideId)?.consignesLocales.splice(index, 1); }),
+  diffuserGuide: (guideId: GuideId, cible: string, auteur: string) => update((d) => {
+    d.guides.find((x) => x.id === guideId)?.diffusions.unshift({ date: now(), cible, auteur });
+  }),
+};

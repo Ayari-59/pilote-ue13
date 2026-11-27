@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html, body { background: #f5f7fb; }
+body {
+  @apply text-slate-800 antialiased;
+  font-feature-settings: "cv11", "ss01";
+  background-image: radial-gradient(1200px 420px at 70% -120px, rgba(39, 82, 227, 0.07), transparent 70%);
+  background-repeat: no-repeat;
+}
+h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; }
+::selection { background: rgba(39, 82, 227, 0.18); }
+/* Barres de défilement discrètes */
+* { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
+/* ------------------------------------------------------------------ Impression PDF */
+@media print {
+  @page { size: A4; margin: 15mm; }
+  html, body { background: #fff !important; }
+  .no-print, aside, nav { display: none !important; }
+  .print-only { display: block !important; }
+  main { padding: 0 !important; margin: 0 !important; }
+  .app-content { margin-left: 0 !important; }
+  section { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  /* Impression d'une modale : seule la modale est imprimée */
+  body.printing-modal .app-shell { display: none !important; }
+  body.printing-modal .modal-root { position: static !important; background: none !important; padding: 0 !important; backdrop-filter: none !important; }
+  body.printing-modal .modal-panel { box-shadow: none !important; max-width: none !important; }
+}
+.print-only { display: none; }

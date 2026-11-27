@@ -1,0 +1,47 @@
+import type React from "react";
+import { createRoot } from "react-dom/client";
+import { AppShell } from "@/components/AppShell";
+import { usePathname } from "./shims/router";
+import Home from "@/app/page";
+import Equipe from "@/app/equipe/page";
+import Dcg1 from "@/app/equipe/dcg1/page";
+import Admin from "@/app/admin/page";
+import Plateforme from "@/app/plateforme/page";
+import AdminImport from "@/app/admin/import/page";
+import Conventions from "@/app/equipe/conventions/page";
+import Dcg23 from "@/app/equipe/dcg23/page";
+import Soutenances from "@/app/equipe/soutenances/page";
+import Tutorats from "@/app/equipe/tutorats/page";
+import Visites from "@/app/equipe/visites/page";
+import Tuteurs from "@/app/equipe/tuteurs/page";
+import Guides from "@/app/equipe/guides/page";
+import Calendrier from "@/app/equipe/calendrier/page";
+import CoursEquipe from "@/app/equipe/cours/page";
+import CoursEtudiant from "@/app/etudiant/cours/page";
+import Etudiant from "@/app/etudiant/page";
+import EtudiantGuides from "@/app/etudiant/guides/page";
+import Tuteur from "@/app/tuteur/page";
+import Livret from "@/app/tuteur/livret/page";
+import Magic from "@/app/magic/[token]/page";
+import { toast } from "@/components/ui";
+
+// Le cadre de l'aperçu ne propose ni boîtes de dialogue ni impression : on les neutralise.
+declare const __APERCU__: boolean;
+if (__APERCU__) {
+  window.confirm = () => true;
+  window.prompt = (_m?: string, d?: string) => d ?? "";
+  window.print = () => toast("Impression disponible dans la version en ligne ou installée.", "info");
+}
+
+const PAGES: Record<string, React.ComponentType> = {
+  "/": Home, "/plateforme": Plateforme, "/admin": Admin, "/admin/import": AdminImport, "/equipe": Equipe, "/equipe/dcg1": Dcg1, "/equipe/dcg23": Dcg23, "/equipe/conventions": Conventions, "/equipe/soutenances": Soutenances,
+  "/equipe/tutorats": Tutorats, "/equipe/visites": Visites, "/equipe/tuteurs": Tuteurs, "/equipe/guides": Guides, "/equipe/calendrier": Calendrier, "/equipe/cours": CoursEquipe, "/etudiant/cours": CoursEtudiant, "/etudiant": Etudiant,
+  "/etudiant/guides": EtudiantGuides, "/tuteur": Tuteur, "/tuteur/livret": Livret,
+};
+
+function App() {
+  const p = usePathname();
+  const Page = p.startsWith("/magic/") ? Magic : PAGES[p] ?? Home;
+  return <AppShell><Page key={p} /></AppShell>;
+}
+createRoot(document.getElementById("root")!).render(<App />);

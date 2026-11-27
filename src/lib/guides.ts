@@ -1,0 +1,191 @@
+// Guides & circulaires par période — contenu initial (modifiable par l'équipe)
+// Les sections marquées `hypothese: true` reprennent des éléments à confirmer dans
+// l'arrêté du 4 août 2025, la circulaire nationale d'organisation de la session 2027
+// et le règlement intérieur de l'établissement.
+import type { Guide } from "./types";
+
+export const TRAMES: Record<string, { titre: string; description: string }> = {
+  "cv-lm": { titre: "Trame CV & lettre de motivation", description: "Modèle de CV une page et structure de LM (vous / moi / nous)." },
+  "fiche-signaletique": { titre: "Fiche signalétique de stage", description: "Coordonnées de l'organisation, du tuteur et descriptif des missions." },
+  "grille-observation": { titre: "Grille d'observation Com. Pro DCG 1", description: "Les 5 rubriques de la fiche d'observation d'une situation de communication." },
+  "trame-p1-p2": { titre: "Trame Partie 1 / Partie 2", description: "Plan type : présentation de l'organisation et des missions ; analyse d'une situation de communication." },
+  "charte-ia": { titre: "Tableau Charte des usages de l'IA (annexe 1)", description: "Tableau de traçabilité des usages d'outils d'IA générative à insérer en annexe 1." },
+  "attestation": { titre: "Modèle d'attestation de stage", description: "Attestation employeur mentionnant les dates et la durée effective du stage." },
+  "evaluation-tuteur": { titre: "Grille d'évaluation tuteur entreprise", description: "Évaluation des compétences techniques, de la posture et de l'autonomie." },
+};
+
+export const GUIDES_INITIAUX: Guide[] = [
+  {
+    id: "DCG1",
+    titre: "Guide DCG 1 — Employabilité, immersion & observation",
+    sousTitre: "Première année : construire son projet, décrocher un premier stage de 3 semaines et observer une situation de communication professionnelle.",
+    dates: [
+      { id: "d1-1", libelle: "Dépôt CV et lettre de motivation (V1)", date: "2026-10-16" },
+      { id: "d1-2", libelle: "5 candidatures minimum enregistrées dans « Mes candidatures »", date: "2026-12-18" },
+      { id: "d1-3", libelle: "Dépôt de la convention de stage signée", date: "2027-03-26" },
+      { id: "d1-4", libelle: "Stage DCG 1 (3 semaines, à partir du premier lundi de juin)", date: "2027-06-07" },
+      { id: "d1-5", libelle: "Dépôt attestation employeur + fiche d'observation Com. Pro", date: "2027-07-02" },
+    ],
+    sections: [
+      { id: "g1-a", titre: "Objectifs de la période", contenu: [
+        "Construire des outils de candidature professionnels (CV, lettre de motivation) validés par l'équipe UE 13.",
+        "Mener une démarche active de prospection : au moins 5 candidatures tracées dans « Mes candidatures » (entreprise, canal, relances, entretiens).",
+        "Réaliser un stage de 3 semaines en organisation, à partir du premier lundi de juin (cabinet, entreprise, association, secteur public), première brique des 8 semaines exigées sur le cursus.",
+        "Observer et documenter une situation de communication professionnelle à l'aide de la fiche structurée en 5 rubriques : elle servira de point de départ à la Partie 2 du rapport.",
+      ] },
+      { id: "g1-b", titre: "Quota réglementaire de stage", contenu: [
+        "8 semaines minimum cumulées sur le cursus (3 semaines en DCG 1 et 5 semaines en DCG 2, à partir du premier lundi de juin), à justifier avant la clôture des inscriptions en DCG 3.",
+        "Chaque stage doit faire l'objet d'une attestation employeur : sans attestation, les semaines ne sont pas créditées sur le compteur.",
+      ] },
+      { id: "g1-c", titre: "Gratification et cadre juridique", hypothese: true, contenu: [
+        "Un stage de 3 ou 5 semaines (moins de 2 mois) n'ouvre pas droit à gratification obligatoire ; l'organisme d'accueil peut en verser une à titre facultatif.",
+        "Au-delà de 2 mois (consécutifs ou non) dans le même organisme au cours d'une même année d'enseignement, la gratification minimale légale devient obligatoire (montant horaire fixé à 15 % du plafond horaire de la sécurité sociale — à vérifier pour l'année en cours).",
+        "La convention tripartite (étudiant, organisme d'accueil, établissement) doit être signée avant le premier jour du stage.",
+      ] },
+      { id: "g1-d", titre: "Grille d'observation Com. Pro DCG 1 — les 5 rubriques", contenu: [
+        "1. Cadre & acteurs : organisation, service, moment ; qui communique avec qui, quels statuts et quelles relations ?",
+        "2. Canal & support : oral, écrit, numérique ; pourquoi ce canal et ce support ont-ils été choisis ?",
+        "3. Nature de la situation : informer, convaincre, négocier, gérer un conflit, animer, rendre compte ; enjeux de chaque acteur.",
+        "4. Leviers & freins / bruits communicationnels : ce qui a facilité ou perturbé l'échange (bruits techniques, sémantiques, psychologiques, culturels).",
+        "5. Bilan réflexif : ce que vous en retenez et la piste d'analyse envisagée pour la Partie 2 en DCG 2.",
+        "Respect du secret professionnel : anonymisez les personnes et, si besoin, l'organisation.",
+      ] },
+    ],
+    consignesLocales: [],
+    checklist: [
+      { id: "c1-1", libelle: "J'ai déposé mon CV et ma LM sur le portail" },
+      { id: "c1-2", libelle: "J'ai enregistré au moins 5 candidatures dans « Mes candidatures »" },
+      { id: "c1-3", libelle: "Ma convention de stage est signée par les trois parties" },
+      { id: "c1-4", libelle: "J'ai transmis la fiche signalétique de stage" },
+      { id: "c1-5", libelle: "Mon tuteur a signé l'attestation de stage" },
+      { id: "c1-6", libelle: "J'ai déposé ma fiche d'observation Com. Pro (5 rubriques)" },
+    ],
+    trames: ["cv-lm", "fiche-signaletique", "grille-observation", "attestation"],
+    diffusions: [{ date: "2026-09-14T09:30:00.000Z", cible: "Étudiants DCG 1", auteur: "Claire Morel" }],
+  },
+  {
+    id: "DCG2",
+    titre: "Guide DCG 2 — Stage n°2, Parties 1 & 2 et choix de la problématique",
+    sousTitre: "Deuxième année : compléter le quota de stage, rédiger les Parties 1 et 2 et proposer trois pistes de problématique.",
+    dates: [
+      { id: "d2-1", libelle: "Stage DCG 2 (5 semaines, à partir du premier lundi de juin)", date: "2027-06-07" },
+      { id: "d2-2", libelle: "Dépôt des 3 pistes de problématique", date: "2027-03-12" },
+      { id: "d2-3", libelle: "Dépôt Partie 1 (≤ 6 p.)", date: "2027-04-09" },
+      { id: "d2-4", libelle: "Dépôt Partie 2 (≤ 4 p.)", date: "2027-05-21" },
+      { id: "d2-5", libelle: "Attestation employeur stage n°2", date: "2027-07-16" },
+    ],
+    sections: [
+      { id: "g2-a", titre: "Partie 1 — Présentation de l'organisation et missions (≤ 6 pages)", contenu: [
+        "Présenter l'organisation (activité, structure, environnement, organigramme simplifié) et le service d'accueil.",
+        "Décrire les missions réalisées lors des stages et les compétences mobilisées.",
+        "Objectif : Partie 1 finalisée à la fin du DCG 2.",
+      ] },
+      { id: "g2-b", titre: "Partie 2 — Analyse d'une situation de communication professionnelle (≤ 4 pages)", contenu: [
+        "S'appuyer sur la fiche d'observation validée en DCG 1 (rappel disponible dans votre portail) ou sur une nouvelle situation vécue ou observée.",
+        "Présenter la situation, puis l'analyser avec les outils de l'UE 13 (schéma de la communication, typologie des bruits, communication interpersonnelle, en groupe, managériale…).",
+        "Formuler des préconisations argumentées.",
+      ] },
+      { id: "g2-c", titre: "Choix de la problématique (Partie 3)", contenu: [
+        "Proposer 3 pistes de problématique reliées à au moins une UE du DCG (UE 2, 4, 6, 9, 10, 11…) et ancrées dans les observations de terrain.",
+        "L'équipe valide ou demande une reformulation ; la piste retenue détermine l'attribution du tuteur pédagogique.",
+      ] },
+      { id: "g2-d", titre: "Consignes rédactionnelles", hypothese: true, contenu: [
+        "Police lisible 12 pt, interligne 1,5, marges 2,5 cm, pagination continue.",
+        "Les annexes et la bibliographie ne sont pas comptées dans les 40 pages.",
+        "Toute utilisation d'outils d'IA générative est tracée dans le tableau de la Charte des usages de l'IA.",
+      ] },
+    ],
+    consignesLocales: [],
+    checklist: [
+      { id: "c2-1", libelle: "Convention du stage n°2 signée" },
+      { id: "c2-2", libelle: "Journal de bord tenu pendant le stage" },
+      { id: "c2-3", libelle: "Attestation employeur du stage n°2 transmise" },
+      { id: "c2-4", libelle: "3 pistes de problématique déposées" },
+      { id: "c2-5", libelle: "Partie 1 déposée (≤ 6 p.)" },
+      { id: "c2-6", libelle: "Partie 2 déposée (≤ 4 p.)" },
+    ],
+    trames: ["trame-p1-p2", "fiche-signaletique", "attestation", "charte-ia"],
+    diffusions: [],
+  },
+  {
+    id: "DCG3",
+    titre: "Guide DCG 3 — Partie 3, conformité et soutenance",
+    sousTitre: "Troisième année : rédiger la Partie 3, vérifier la conformité du dossier avant inscription SIEC / Cyclades et préparer la soutenance.",
+    dates: [
+      { id: "d3-1", libelle: "Justification des 8 semaines de stage", date: "2026-12-18" },
+      { id: "d3-2", libelle: "Dépôt V1 du rapport complet", date: "2026-10-16" },
+      { id: "d3-3", libelle: "Dépôt V2", date: "2026-11-20" },
+      { id: "d3-4", libelle: "Soutenances blanches", date: "2026-12-08" },
+      { id: "d3-5", libelle: "Dépôt version définitive", date: "2027-01-29" },
+    ],
+    sections: [
+      { id: "g3-a", titre: "Structure du rapport (40 pages maximum hors annexes et bibliographie)", contenu: [
+        "Partie 1 : présentation de l'organisation et des missions — 6 pages maximum.",
+        "Partie 2 : présentation et analyse d'une situation de communication professionnelle — 4 pages maximum.",
+        "Partie 3 : développement structuré sur une problématique reliée à au moins une UE du DCG et aux observations de terrain — de 20 à 30 pages (plancher réglementaire de 20 pages).",
+      ] },
+      { id: "g3-b", titre: "Traçabilité IA & anonymisation", contenu: [
+        "Le tableau officiel de la Charte des usages de l'IA figure obligatoirement en annexe 1.",
+        "L'établissement de formation est anonymisé dans l'ensemble du rapport (page de garde, en-têtes, remerciements).",
+      ] },
+      { id: "g3-c", titre: "Entrants directs en DCG 3", hypothese: true, contenu: [
+        "Inscrit cursus complet : quota de 8 semaines justifié par les stages DCG 1 et DCG 2.",
+        "Dispensé BTS CG : équivalence de stage retenue sur justificatif des stages du BTS (paramétrée à 8 semaines dans l'application — à confirmer).",
+        "Admis parallèle — Rattrapage P1/P2 : réalisation d'un stage de mise à niveau et production accélérée des Parties 1 et 2 (fiche d'observation réalisée pendant ce stage).",
+      ] },
+      { id: "g3-d", titre: "Soutenance", hypothese: true, contenu: [
+        "15 minutes d'exposé suivies de 45 minutes d'entretien avec le jury.",
+        "Soutenance blanche : jury binôme composé d'un enseignant d'UE 13 et d'un enseignant d'UE technique ; le tuteur pédagogique de l'étudiant ne siège pas dans son jury.",
+      ] },
+    ],
+    consignesLocales: [],
+    checklist: [
+      { id: "c3-1", libelle: "8 semaines de stage justifiées (attestations)" },
+      { id: "c3-2", libelle: "Partie 3 entre 20 et 30 pages" },
+      { id: "c3-3", libelle: "Total ≤ 40 pages hors annexes et bibliographie" },
+      { id: "c3-4", libelle: "Tableau Charte IA en annexe 1" },
+      { id: "c3-5", libelle: "Établissement de formation anonymisé" },
+      { id: "c3-6", libelle: "Soutenance blanche réalisée" },
+    ],
+    trames: ["charte-ia", "trame-p1-p2", "attestation"],
+    diffusions: [],
+  },
+  {
+    id: "TUTEUR",
+    titre: "Livret d'accueil — Tuteur entreprise",
+    sousTitre: "Votre rôle dans l'accompagnement du stagiaire DCG et dans l'évaluation de son stage.",
+    dates: [
+      { id: "dt-1", libelle: "Point mi-parcours avec l'équipe pédagogique", date: "2027-06-18" },
+      { id: "dt-2", libelle: "Évaluation de fin de stage et signature de l'attestation (DCG 1 : 25 juin, DCG 2 : 9 juillet)", date: "2027-06-25" },
+    ],
+    sections: [
+      { id: "gt-a", titre: "Votre rôle", contenu: [
+        "Accueillir et intégrer le stagiaire, lui confier des missions en lien avec la formation (comptabilité, gestion, droit, finance, contrôle de gestion).",
+        "Faciliter l'observation d'au moins une situation de communication professionnelle (réunion, entretien client, échange inter-services).",
+        "Participer au point de mi-parcours avec le tuteur pédagogique.",
+      ] },
+      { id: "gt-b", titre: "Évaluation et attestation", contenu: [
+        "À la fin du stage, complétez l'évaluation professionnelle (compétences techniques, posture et communication, autonomie, appréciation globale).",
+        "Signez électroniquement l'attestation de stage : elle crédite automatiquement les semaines sur le compteur réglementaire de l'étudiant (8 semaines exigées sur le cursus).",
+      ] },
+      { id: "gt-c", titre: "Confidentialité", contenu: [
+        "L'étudiant est tenu au secret professionnel. Le visa de confidentialité confirme que le sujet du rapport et les informations utilisées ne portent pas atteinte aux intérêts de l'organisation.",
+        "Vous pouvez demander l'anonymisation de l'organisation ou de certaines données.",
+      ] },
+      { id: "gt-d", titre: "Accès à l'espace tuteur", hypothese: true, contenu: [
+        "Accès sans mot de passe via un lien sécurisé personnel (Magic Link) transmis par l'équipe pédagogique.",
+        "Le lien est strictement personnel ; contactez l'équipe en cas de perte ou de changement de tuteur.",
+      ] },
+    ],
+    consignesLocales: [],
+    checklist: [
+      { id: "ct-1", libelle: "Convention signée" },
+      { id: "ct-2", libelle: "Point mi-parcours réalisé" },
+      { id: "ct-3", libelle: "Évaluation de fin de stage complétée" },
+      { id: "ct-4", libelle: "Attestation signée" },
+      { id: "ct-5", libelle: "Visa de confidentialité donné" },
+    ],
+    trames: ["evaluation-tuteur", "attestation"],
+    diffusions: [],
+  },
+];
