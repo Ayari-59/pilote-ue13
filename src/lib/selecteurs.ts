@@ -92,7 +92,7 @@ export async function choisirDansOneDrive(): Promise<FichierChoisi | null> {
       action: "share", // crée un lien de partage en lecture
       multiSelect: false,
       viewType: "files",
-      advanced: { redirectUri: `${window.location.origin}/?onedrive=1` },
+      advanced: { redirectUri: process.env.NEXT_PUBLIC_STATIC_SITE ? `${window.location.origin}/?onedrive=1` : `${window.location.origin}/onedrive-retour.html` },
       success: (r: any) => {
         const f = r?.value?.[0];
         if (!f) return ok(null);

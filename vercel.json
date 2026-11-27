@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["fra1"],
+  "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"production\" ] && [ \"$UE13_BASCULE\" != \"1\" ]; then echo 'Production bloquée tant que la bascule n est pas validée (UE13_BASCULE=1)'; exit 0; else exit 1; fi"
+}

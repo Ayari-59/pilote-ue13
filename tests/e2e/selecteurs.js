@@ -25,7 +25,7 @@ async function routes(ctx) {
     await p.goto(B); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ue13-demo', '1'); }); await p.reload(); await p.waitForTimeout(800);
     await p.getByRole('button', { name: /Voir la démonstration/ }).click().catch(() => {});
     await p.getByRole('button', { name: 'Équipe', exact: true }).first().click();
-    await p.evaluate(() => { location.hash = 'equipe-guides'; }); await p.waitForTimeout(500);
+    await p.goto(B + 'equipe/guides'); await p.waitForTimeout(500);
     const modif = p.getByRole('button', { name: 'Mode édition' }).first();
     if (await modif.count()) await modif.click().catch(() => {});
     await p.waitForTimeout(300);
@@ -47,19 +47,19 @@ async function routes(ctx) {
     await connecter(ctx, email, L);
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(B); await p.waitForSelector('text=CV & lettre de motivation', { timeout: 15000 });
-    await p.getByRole('button', { name: /ou un lien|Déposer|lien/ }).first().click();
+    await p.getByRole('button', { name: /ou un lien/ }).first().click();
     const dlg = p.getByRole('dialog');
     ok('élève : boutons Drive et OneDrive dans la fenêtre de dépôt par lien', await dlg.getByRole('button', { name: 'Choisir dans OneDrive' }).isVisible() && await dlg.getByRole('button', { name: 'Choisir dans Google Drive' }).isVisible());
     await dlg.getByRole('button', { name: 'Choisir dans OneDrive' }).click(); await p.waitForTimeout(400);
     ok('OneDrive : lien de partage (et non le lien brut) récupéré', (await dlg.getByPlaceholder('https://').inputValue()) === 'https://1drv.ms/b/s!PARTAGE');
     ok('OneDrive : nom du document repris', (await dlg.getByPlaceholder(/CV_Dupont/).inputValue()) === 'CV_Lea.pdf');
-    ok('OneDrive : action « share », adresse de retour ?onedrive=1', await p.evaluate(() => window.__od.action === 'share' && window.__od.advanced.redirectUri.endsWith('/?onedrive=1') && window.__od.clientId === 'test-od'));
+    ok('OneDrive : action « share », adresse de retour /onedrive-retour.html', await p.evaluate(() => window.__od.action === 'share' && window.__od.advanced.redirectUri.endsWith('/onedrive-retour.html') && window.__od.clientId === 'test-od'));
     ok("pas d'erreur JavaScript (élève)", errs.length === 0); if (errs.length) console.log(errs);
     await ctx.close(); }
   // 3. Page de retour OneDrive : l'application ne démarre pas
   { const ctx = await b.newContext(); await routes(ctx); const p = await ctx.newPage();
-    await p.goto(B + '?onedrive=1#access_token=abc'); await p.waitForTimeout(500);
-    ok("page de retour OneDrive : l'application ne s'exécute pas et garde le jeton dans l'adresse", (await p.locator('#root').innerHTML()) === '' && p.url().includes('access_token=abc'));
+    await p.goto(B + 'onedrive-retour.html#access_token=abc'); await p.waitForTimeout(500);
+    ok("page de retour OneDrive : l'application ne s'exécute pas et garde le jeton dans l'adresse", (await p.locator('aside').count()) === 0 && (await p.evaluate(() => !!window.OneDrive)) && p.url().includes('access_token=abc'));
     await ctx.close(); }
   await b.close(); await pool.end(); console.log(fails ? `${fails} échec(s)` : 'TOUT EST OK');
 })().catch((e) => { console.error(e); process.exit(1); });

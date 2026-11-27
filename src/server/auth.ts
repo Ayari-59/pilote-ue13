@@ -12,7 +12,12 @@ import { waitUntil } from "@vercel/functions";
 const hote = (h?: string) => (h ? (h.startsWith("http") ? h : `https://${h}`) : undefined);
 
 export function urlSite(): string {
-  return hote(process.env.BETTER_AUTH_URL) ?? hote(process.env.VERCEL_PROJECT_PRODUCTION_URL) ?? hote(process.env.VERCEL_URL) ?? "http://localhost:3000";
+  if (process.env.BETTER_AUTH_URL) return hote(process.env.BETTER_AUTH_URL)!;
+  // Version de test (preview) : les liens des e-mails pointent vers la version de test elle-même
+  const vercel = process.env.VERCEL_ENV === "production"
+    ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+    : process.env.VERCEL_BRANCH_URL ?? process.env.VERCEL_URL;
+  return hote(vercel) ?? "http://localhost:3000";
 }
 
 export async function adresseConnue(email: string): Promise<boolean> {
