@@ -43,7 +43,7 @@ export default function Plateforme() {
   if (cloud.etat !== "pret" || !cloud.superadmin || !sb) {
     return (
       <div>
-        <PageHeader icon={Landmark} title="Console plateforme" subtitle="Gestion des établissements utilisant la plateforme de suivi UE 13." />
+        <PageHeader icon={Landmark} title="Console plateforme" subtitle="Gestion des établissements utilisant SupStage." />
         <Callout tone="amber" title="Réservé à l'administrateur de la plateforme">Cette console est disponible sur le site en ligne, pour un compte déclaré comme administrateur de la plateforme. En démonstration, chaque espace correspond à un seul établissement fictif.</Callout>
       </div>
     );

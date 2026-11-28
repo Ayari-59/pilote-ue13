@@ -3,7 +3,7 @@ import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "Pilotage UE 13 — DCG Communication professionnelle",
+  title: "SupStage — suivi de stage DCG (UE 13)",
   description: "Suivi et pilotage pluriannuel de l'UE 13 du DCG (référentiel session 2027) : équipe pédagogique, étudiants et tuteurs d'entreprise.",
 };
 

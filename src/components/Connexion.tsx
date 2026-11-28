@@ -25,7 +25,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
         <div className="relative flex items-center gap-3">
           <Logo grand />
           <div>
-            <p className="font-display text-lg font-bold tracking-[-0.01em]">Pilotage UE 13</p>
+            <p className="font-display text-lg font-bold tracking-[-0.01em]">SupStage</p>
             <p className="text-xs text-slate-400">DCG · Communication professionnelle · Session 2027</p>
           </div>
         </div>
@@ -47,7 +47,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
           <div className="mb-6 flex items-center gap-3 lg:hidden">
             <Logo />
             <div>
-              <p className="font-display font-bold text-slate-900">Pilotage UE 13</p>
+              <p className="font-display font-bold text-slate-900">SupStage</p>
               <p className="text-xs text-slate-500">DCG · Communication professionnelle · Session 2027</p>
             </div>
           </div>

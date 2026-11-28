@@ -1,4 +1,4 @@
-# Pilotage UE 13 — DCG Communication professionnelle (session 2027)
+# SupStage — suivi de stage DCG, UE 13 Communication professionnelle (session 2027)
 
 Application web de suivi et de pilotage pluriannuel de l'UE 13 du DCG (référentiel réforme session 2027, arrêté du 4 août 2025), pour l'équipe pédagogique, les étudiants (DCG 1, 2, 3) et les tuteurs d'entreprise.
 

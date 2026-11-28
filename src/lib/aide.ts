@@ -15,7 +15,7 @@ export const AIDES: Record<string, Aide> = {
   "/plateforme": {
     titre: "Console plateforme",
     pour: "Administrateur de la plateforme",
-    objectif: "Créer et gérer les établissements qui utilisent Pilotage UE 13, et désigner leur premier administrateur. La console ne donne jamais accès aux données des élèves.",
+    objectif: "Créer et gérer les établissements qui utilisent SupStage, et désigner leur premier administrateur. La console ne donne jamais accès aux données des élèves.",
     etapes: [
       "Cliquez sur « Nouvel établissement », saisissez son nom, sa ville et son quota de stockage (en Mo).",
       "Dans la carte de l'établissement, cliquez sur « Ajouter un administrateur » : prénom, nom, e-mail.",

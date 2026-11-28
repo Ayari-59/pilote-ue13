@@ -29,10 +29,11 @@ export async function adresseConnue(email: string): Promise<boolean> {
 }
 
 function creer() {
-  const origines = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL, ...(process.env.UE13_ORIGINES ?? "").split(",")]
+  // Domaine du projet (production, www et version de test), puis adresses Vercel et UE13_ORIGINES
+  const origines = ["supstage.fr", "www.supstage.fr", "test.supstage.fr", process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL, ...(process.env.UE13_ORIGINES ?? "").split(",")]
     .map((x) => hote(x?.trim())).filter((x): x is string => Boolean(x));
   return betterAuth({
-    appName: "Pilotage UE 13",
+    appName: "SupStage",
     baseURL: urlSite(),
     basePath: "/api/auth",
     secret: process.env.BETTER_AUTH_SECRET,

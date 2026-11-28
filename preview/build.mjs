@@ -27,7 +27,7 @@ const esc = (r) => r.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 const js = esc(await bundle(true));
 const jsSite = esc(await bundle(false));
 const css = readFileSync(path.join(root, "preview/dist/app.css"), "utf8");
-const html = `<title>Pilotage UE 13</title>
+const html = `<title>SupStage</title>
 <style>${css}</style>
 <div id="root"></div>
 <script>${js}</script>
@@ -37,7 +37,7 @@ writeFileSync(path.join(root, "preview/dist/appli-ue13.html"), html);
 mkdirSync(path.join(root, "preview/dist/site"), { recursive: true });
 writeFileSync(path.join(root, "preview/dist/site/index.html"), `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-<title>Pilotage UE 13 — DCG Communication professionnelle</title>
+<title>SupStage — suivi de stage DCG (UE 13)</title>
 <meta name="robots" content="noindex">
 <style>${css}</style></head>
 <body><div id="root"></div><script>if(!/[?&]onedrive=1/.test(location.search)){${jsSite}}else{document.title="OneDrive";var s=document.createElement("script");s.src="https://js.live.net/v7.2/OneDrive.js";document.head.appendChild(s);}</script></body></html>

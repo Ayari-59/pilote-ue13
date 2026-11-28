@@ -6,11 +6,11 @@ import { appendFile } from "node:fs/promises";
 const echapper = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function contenuConnexion(lien: string, code: string) {
-  const objet = `Votre code de connexion Pilotage UE 13 : ${code}`;
+  const objet = `Votre code de connexion SupStage : ${code}`;
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f5f7fb;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:520px;background:#fff;border-radius:16px;padding:32px" cellpadding="0" cellspacing="0"><tr><td>
-<p style="margin:0 0 4px;font-size:13px;color:#64748b">Pilotage UE 13 · DCG</p>
+<p style="margin:0 0 4px;font-size:13px;color:#64748b">SupStage · DCG · UE 13</p>
 <h1 style="margin:0 0 16px;font-size:20px">Connexion à votre espace</h1>
 <p style="margin:0 0 20px;font-size:14px;line-height:1.5">Cliquez sur le bouton pour vous connecter :</p>
 <p style="margin:0 0 24px"><a href="${echapper(lien)}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px">Me connecter</a></p>
@@ -18,7 +18,7 @@ export function contenuConnexion(lien: string, code: string) {
 <p style="margin:0 0 24px;font-size:30px;font-weight:bold;letter-spacing:8px;font-family:Consolas,monospace">${echapper(code)}</p>
 <p style="margin:0;font-size:12px;color:#64748b;line-height:1.5">Le lien et le code sont valables 15 minutes et ne servent qu'une fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>
 </td></tr></table></td></tr></table></body></html>`;
-  const texte = `Connexion à Pilotage UE 13\n\nLien de connexion : ${lien}\n\nOu saisissez ce code : ${code}\n\nValable 15 minutes, une seule fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`;
+  const texte = `Connexion à SupStage\n\nLien de connexion : ${lien}\n\nOu saisissez ce code : ${code}\n\nValable 15 minutes, une seule fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`;
   return { objet, html, texte };
 }
 
@@ -39,7 +39,7 @@ export async function envoyerEmailConnexion(email: string, lien: string, code: s
     method: "POST",
     headers: { "api-key": cle, "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({
-      sender: { email: exp, name: process.env.BREVO_NOM_EXPEDITEUR || "Pilotage UE 13" },
+      sender: { email: exp, name: process.env.BREVO_NOM_EXPEDITEUR || "SupStage" },
       to: [{ email }], subject: objet, htmlContent: html, textContent: texte,
       tags: ["connexion"],
     }),

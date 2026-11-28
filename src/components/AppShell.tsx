@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex items-center gap-2.5 px-5 py-5">
         <div className="font-display flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-indigo-700 text-sm font-extrabold text-white shadow-lg shadow-indigo-900/40 ring-1 ring-white/10">13</div>
         <div>
-          <p className="font-display text-[15px] font-bold tracking-[-0.01em] text-white">Pilotage UE 13</p>
+          <p className="font-display text-[15px] font-bold tracking-[-0.01em] text-white">SupStage</p>
           <p className="text-[11px] text-slate-400">DCG · Com. pro · Session 2027</p>
         </div>
       </div>
@@ -225,7 +225,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="no-print sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
           <button type="button" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu className="h-5 w-5 text-slate-600" /></button>
           <span className="font-display flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-400 to-indigo-700 text-[11px] font-extrabold text-white">13</span>
-          <span className="font-display text-sm font-bold">Pilotage UE 13</span>
+          <span className="font-display text-sm font-bold">SupStage</span>
         </div>
         <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8">
           {!mounted ? <p className="text-sm text-slate-500">Chargement des données…</p>

@@ -398,8 +398,8 @@ export function preparerEmailInvitation(emails: string[]): "mail" | "copie" | "a
   const dest = [...new Set(emails.map((e) => e.trim()).filter(Boolean))];
   if (!dest.length) return "aucun";
   const site = window.location.origin;
-  const objet = "Votre accès à la plateforme de suivi UE 13 (DCG)";
-  const corps = `Bonjour,\n\nVotre accès à la plateforme de suivi de l'UE 13 (DCG – Communication professionnelle) est ouvert.\n\n` +
+  const objet = "Votre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG)";
+  const corps = `Bonjour,\n\nVotre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG – Communication professionnelle), est ouvert.\n\n` +
     `1. Rendez-vous sur ${site}\n2. Saisissez votre adresse e-mail (celle à laquelle vous recevez ce message)\n` +
     `3. Cliquez sur le lien de connexion que vous recevrez, ou saisissez le code à 6 chiffres indiqué dans le même e-mail : aucun mot de passe n'est nécessaire.\n\nCordialement,\nL'équipe pédagogique`;
   const url = `mailto:?bcc=${encodeURIComponent(dest.join(","))}&subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
