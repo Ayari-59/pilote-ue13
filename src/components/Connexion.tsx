@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Mail, LogOut, Loader2, AlertTriangle, PlayCircle, CheckCircle2, UserX, Landmark, School, KeyRound } from "lucide-react";
 import { envoyerLien, verifierCode, deconnexion, choisirDemo, choisirEtablissement, type StatutCloud } from "@/lib/cloud";
 import { Button, cx } from "./ui";
+import { Pictogramme, NomMarque } from "./Logo";
 
 const ATOUTS = [
   { titre: "Suivi pluriannuel", texte: "Du DCG 1 au DCG 3 : candidatures, stages, 8 semaines, rapport et soutenance." },
@@ -10,22 +11,17 @@ const ATOUTS = [
   { titre: "Visites et tutorats", texte: "Répartition équitable entre professeurs, consignes et comptes rendus." },
 ];
 
-function Logo({ grand }: { grand?: boolean }) {
-  return (
-    <div className={cx("font-display flex items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-indigo-700 font-extrabold text-white shadow-lg shadow-indigo-900/30 ring-1 ring-white/10", grand ? "h-12 w-12 text-base" : "h-10 w-10 text-sm")}>13</div>
-  );
-}
 
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-[#f5f7fb]">
       <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-gradient-to-br from-nuit-900 via-nuit-850 to-indigo-950 p-12 text-white lg:flex">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-sky-400/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-indigo-500/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-jalon-400/10 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <Logo grand />
+          <Pictogramme taille={48} sombre />
           <div>
-            <p className="font-display text-lg font-bold tracking-[-0.01em]">SupStage</p>
+            <p className="text-lg"><NomMarque sombre /></p>
             <p className="text-xs text-slate-400">DCG · Communication professionnelle · Session 2027</p>
           </div>
         </div>
@@ -34,7 +30,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
           <ul className="mt-8 space-y-5">
             {ATOUTS.map((a) => (
               <li key={a.titre} className="flex gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-indigo-300" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-jalon-300" />
                 <div><p className="font-semibold">{a.titre}</p><p className="text-sm text-slate-400">{a.texte}</p></div>
               </li>
             ))}
@@ -45,9 +41,9 @@ function Cadre({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
           <div className="mb-6 flex items-center gap-3 lg:hidden">
-            <Logo />
+            <Pictogramme taille={40} />
             <div>
-              <p className="font-display font-bold text-slate-900">SupStage</p>
+              <p><NomMarque /></p>
               <p className="text-xs text-slate-500">DCG · Communication professionnelle · Session 2027</p>
             </div>
           </div>
