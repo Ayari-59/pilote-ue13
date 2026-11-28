@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root { color-scheme: light; }
-html, body { background: #f5f7fb; }
+html, body { background: #f6f8fb; }
 body {
   @apply text-slate-800 antialiased;
   font-feature-settings: "cv11", "ss01";
-  background-image: radial-gradient(1200px 420px at 70% -120px, rgba(39, 82, 227, 0.07), transparent 70%);
+  background-image: radial-gradient(1200px 420px at 70% -120px, rgba(29, 79, 145, 0.07), transparent 70%);
   background-repeat: no-repeat;
 }
-h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; }
-::selection { background: rgba(39, 82, 227, 0.18); }
+h1, h2, h3, .font-display { font-family: Manrope, Inter, system-ui, sans-serif; }
+::selection { background: rgba(19, 163, 143, 0.22); }
 /* Barres de défilement discrètes */
 * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 
