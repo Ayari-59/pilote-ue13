@@ -64,8 +64,8 @@ export default function Administration() {
   return (
     <div>
       <PageHeader icon={KeyRound} title="Utilisateurs & accès"
-        subtitle="Administration des comptes : enseignants (dont droits d'administration), élèves et tuteurs d'entreprise. Activez, désactivez et invitez les utilisateurs ; importez les listes depuis École Directe."
-        actions={<Link href="/admin/import" className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"><Upload className="h-4 w-4" />Importer depuis École Directe</Link>} />
+        subtitle="Administration des comptes : enseignants (dont droits d'administration), élèves et tuteurs d'entreprise. Activez, désactivez et invitez les utilisateurs ; importez les listes depuis École Directe ou Pronote."
+        actions={<Link href="/admin/import" className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"><Upload className="h-4 w-4" />Importer (École Directe / Pronote)</Link>} />
 
       <ReglagesDocuments />
 

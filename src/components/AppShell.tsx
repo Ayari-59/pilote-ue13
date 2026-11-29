@@ -20,7 +20,7 @@ const NAV: Record<Role, { href: string; label: string; icon: LucideIcon }[]> = {
   ],
   admin: [
     { href: "/admin", label: "Utilisateurs & accès", icon: KeyRound },
-    { href: "/admin/import", label: "Import École Directe", icon: Upload },
+    { href: "/admin/import", label: "Import ÉD / Pronote", icon: Upload },
     { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
     { href: "/equipe", label: "Espace équipe pédagogique", icon: LayoutDashboard },
   ],

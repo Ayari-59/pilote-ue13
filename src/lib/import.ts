@@ -1,7 +1,7 @@
 "use client";
-// Import des listes exportées d'École Directe (CSV ou Excel)
-// HYPOTHÈSE : les intitulés de colonnes varient selon l'export ; ils sont détectés automatiquement
-// et peuvent être corrigés à la main avant l'import.
+// Import des listes exportées d'École Directe ou de Pronote (CSV, TXT, Excel, ou liste collée)
+// HYPOTHÈSE : les intitulés de colonnes varient selon le logiciel et l'export ; ils sont détectés
+// automatiquement et peuvent être corrigés à la main avant l'import.
 import * as XLSX from "xlsx";
 import type { AppState, Promo } from "./types";
 
@@ -9,10 +9,10 @@ export type TypeImport = "eleves" | "entreprises";
 
 export const CHAMPS: Record<TypeImport, { key: string; libelle: string; requis: boolean; alias: string[] }[]> = {
   eleves: [
-    { key: "nom", libelle: "Nom", requis: true, alias: ["nom", "nom eleve", "nom de l eleve", "nom de famille", "nom usage", "nom d usage", "nom prenom", "nom et prenom", "eleve", "eleves", "identite"] },
-    { key: "prenom", libelle: "Prénom", requis: true, alias: ["prenom", "prenom eleve", "prenom de l eleve", "prenoms"] },
-    { key: "email", libelle: "E-mail", requis: false, alias: ["email", "e mail", "mail", "courriel", "adresse mail", "adresse email", "email eleve", "mail eleve"] },
-    { key: "classe", libelle: "Classe", requis: false, alias: ["classe", "division", "groupe", "formation", "niveau", "libelle classe", "code classe"] },
+    { key: "nom", libelle: "Nom", requis: true, alias: ["nom", "nom eleve", "nom de l eleve", "nom de famille", "nom usage", "nom d usage", "nom prenom", "nom et prenom", "nom prenom eleve", "eleve", "eleves", "identite", "apprenant", "etudiant"] },
+    { key: "prenom", libelle: "Prénom", requis: true, alias: ["prenom", "prenom eleve", "prenom de l eleve", "prenoms", "prenom s"] },
+    { key: "email", libelle: "E-mail", requis: false, alias: ["email", "e mail", "mail", "courriel", "adresse mail", "adresse email", "adresse e mail", "adresse electronique", "email eleve", "e mail eleve", "mail eleve", "email de l eleve", "e mail de l eleve", "adresse e mail de l eleve", "e mail personnel", "email personnel"] },
+    { key: "classe", libelle: "Classe", requis: false, alias: ["classe", "classes", "classe s", "division", "groupe", "formation", "niveau", "libelle classe", "code classe", "classe de rattachement"] },
   ],
   entreprises: [
     { key: "entreprise", libelle: "Entreprise", requis: true, alias: ["entreprise", "raison sociale", "societe", "organisme", "structure", "etablissement", "nom entreprise", "employeur"] },
@@ -59,25 +59,38 @@ export function emailDepuisDomaine(prenom: string, nom: string, domaine: string)
 }
 
 /** Colonnes présentes dans les exports mais non importées (données non nécessaires au suivi : minimisation RGPD) */
-const COLONNES_IGNOREES = ["date de naissance", "date naissance", "ne e le", "ne le", "sexe", "genre", "regime", "option", "options", "lv1", "lv2"];
+const COLONNES_IGNOREES = ["date de naissance", "date naissance", "date de naiss", "ne e le", "ne le", "sexe", "genre", "regime", "option", "options", "lv1", "lv2",
+  // colonnes habituelles des listes Pronote
+  "groupes", "groupe s", "ine", "numero national", "identifiant national", "projets d accompagnement", "entree", "sortie", "majeur", "redoublant", "age", "telephone portable", "portable eleve"];
+/** Colonnes des responsables légaux (Pronote) : jamais confondues avec les nom, prénom ou e-mail de l'élève */
+const COLONNE_RESPONSABLE = /\b(responsable|responsables|resp|parent|parents|pere|mere|legal|legaux|representant)\b/;
 const tousLesAlias = () => new Set([...Object.values(CHAMPS).flat().flatMap((c) => c.alias), ...COLONNES_IGNOREES]);
 
 /** Lecture d'un fichier CSV (UTF-8 ou Windows-1252, séparateur ; ou ,) ou Excel. */
 export async function lireFichier(file: File): Promise<Feuille> {
   const buf = new Uint8Array(await file.arrayBuffer());
-  let wb: XLSX.WorkBook;
-  if (/\.(csv|txt|tsv)$/i.test(file.name)) {
+  // Pronote nomme parfois .xls un simple fichier texte : on regarde le contenu, pas seulement l'extension
+  const binaire = (buf[0] === 0x50 && buf[1] === 0x4b) || (buf[0] === 0xd0 && buf[1] === 0xcf);
+  const texte = /\.(csv|txt|tsv)$/i.test(file.name) || (!binaire && !/^\s*</.test(new TextDecoder("utf-8").decode(buf.slice(0, 64))));
+  if (texte) {
     let txt = new TextDecoder("utf-8").decode(buf);
-    if (txt.includes("�")) txt = new TextDecoder("windows-1252").decode(buf); // exports Excel FR
-    txt = txt.replace(/^﻿/, "");
-    // le séparateur est déduit des 20 premières lignes (les exports commencent parfois par un bandeau sans séparateur)
-    const debut = txt.split(/\r?\n/).slice(0, 20).join("\n");
-    const compte = (c: string) => debut.split(c).length - 1;
-    const sep = compte("\t") > compte(";") && compte("\t") > compte(",") ? "\t" : compte(";") >= compte(",") ? ";" : ",";
-    wb = XLSX.read(txt, { type: "string", FS: sep, raw: true });
-  } else {
-    wb = XLSX.read(buf, { type: "array" });
+    if (txt.includes("\uFFFD")) txt = new TextDecoder("windows-1252").decode(buf); // exports Excel FR, Pronote
+    return lireTexte(txt);
   }
+  return lireClasseur(XLSX.read(buf, { type: "array" }));
+}
+
+/** Lecture d'une liste collée (copiée depuis Pronote, École Directe ou un tableur) ou d'un fichier texte décodé. */
+export function lireTexte(texte: string): Feuille {
+  const txt = texte.replace(/^\uFEFF/, "");
+  // le séparateur est déduit des 20 premières lignes (les exports commencent parfois par un bandeau sans séparateur)
+  const debut = txt.split(/\r?\n/).slice(0, 20).join("\n");
+  const compte = (c: string) => debut.split(c).length - 1;
+  const sep = compte("\t") > compte(";") && compte("\t") > compte(",") ? "\t" : compte(";") >= compte(",") ? ";" : ",";
+  return lireClasseur(XLSX.read(txt, { type: "string", FS: sep, raw: true }));
+}
+
+function lireClasseur(wb: XLSX.WorkBook): Feuille {
   // Les exports École Directe commencent par un bandeau (date d'édition, classe, professeur principal, effectif) :
   // on cherche, dans chaque feuille, la ligne d'intitulés qui reconnaît le plus de colonnes connues.
   const alias = tousLesAlias();
@@ -115,11 +128,12 @@ export function detecterColonnes(type: TypeImport, colonnes: string[], lignes: R
   const prises = new Set<string>();
   for (const champ of CHAMPS[type]) {
     // correspondance exacte d'abord, puis inclusion
-    const exacte = colonnes.find((c) => !prises.has(c) && champ.alias.includes(normaliser(c)));
-    const partielle = exacte ?? colonnes.find((c) => !prises.has(c) && champ.alias.some((a) => a.length > 3 && ` ${normaliser(c)} `.includes(` ${a} `)));
+    const libres = colonnes.filter((c) => !prises.has(c) && !(type === "eleves" && COLONNE_RESPONSABLE.test(normaliser(c))));
+    const exacte = libres.find((c) => champ.alias.includes(normaliser(c)));
+    const partielle = exacte ?? libres.find((c) => champ.alias.some((a) => a.length > 3 && ` ${normaliser(c)} `.includes(` ${a} `)));
     if (partielle) { res[champ.key] = partielle; prises.add(partielle); }
   }
-  // Export École Directe : une seule colonne « Nom » au format « NOM Prénom »
+  // Exports École Directe et Pronote : une seule colonne « Nom » ou « Élève » au format « NOM Prénom »
   if (type === "eleves" && res.nom && !res.prenom) {
     const valeurs = lignes.map((l) => l[res.nom]).filter(Boolean);
     if (valeurs.length && valeurs.filter((v) => separerNomPrenom(v)).length >= valeurs.length * 0.6) res.prenom = PRENOM_DANS_NOM;
