@@ -180,7 +180,7 @@ function FormulaireAdmin({ titre, avecEtablissement, etablissement, onClose, onD
         <Field label="Nom"><Input value={f.nomA} onChange={(e) => setF({ ...f, nomA: e.target.value })} /></Field>
         <div className="sm:col-span-2"><Field label="E-mail" error={f.email && !emailOk(f.email) ? "Adresse invalide" : undefined}><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field></div>
       </div>
-      <p className="mt-3 text-xs text-slate-500">L&apos;administrateur se connecte avec cette adresse (lien e-mail) ; il gère ensuite lui-même ses enseignants, élèves, tuteurs et imports École Directe.</p>
+      <p className="mt-3 text-xs text-slate-500">L&apos;administrateur se connecte avec cette adresse (lien e-mail) ; il gère ensuite lui-même ses enseignants, élèves, tuteurs et imports École Directe ou Pronote.</p>
     </Modal>
   );
 }

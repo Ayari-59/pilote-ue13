@@ -1,15 +1,23 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Upload, FileSpreadsheet, GraduationCap, Building2, Download, CheckCircle2, AlertTriangle, Copy, History, RotateCcw } from "lucide-react";
 import { actions, getState, useAppState, estModeConnecte } from "@/lib/store";
 import { preparerEmailInvitation } from "@/lib/cloud";
-import { CHAMPS, MODELES, PRENOM_DANS_NOM, DOMAINE_PROVISOIRE, analyser, detecterColonnes, emailProvisoire, lireFichier, type Feuille, type TypeImport } from "@/lib/import";
+import { CHAMPS, MODELES, PRENOM_DANS_NOM, DOMAINE_PROVISOIRE, analyser, detecterColonnes, emailProvisoire, lireFichier, lireTexte, type Feuille, type TypeImport } from "@/lib/import";
 import { formatDateHeure, promoLabel } from "@/lib/rules";
 import type { Promo } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, Field, FilterChips, Input, PageHeader, Select, toast, cx, Hypothese } from "@/components/ui";
 
-export default function ImportEcoleDirecte() {
+type Source = "ecoledirecte" | "pronote";
+const NOMS: Record<Source, string> = { ecoledirecte: "École Directe", pronote: "Pronote" };
+const lireSource = (): Source => { try { return localStorage.getItem("ue13-import-source") === "pronote" ? "pronote" : "ecoledirecte"; } catch { return "ecoledirecte"; } };
+
+export default function ImportListes() {
   const s = useAppState();
+  const [source, setSourceEtat] = useState<Source>("ecoledirecte");
+  useEffect(() => setSourceEtat(lireSource()), []); // dernier logiciel utilisé
+  const setSource = (x: Source) => { setSourceEtat(x); try { localStorage.setItem("ue13-import-source", x); } catch { /* navigateur sans stockage */ } };
+  const [colle, setColle] = useState("");
   const [type, setType] = useState<TypeImport>("eleves");
   const [fichier, setFichier] = useState("");
   const [feuille, setFeuille] = useState<Feuille | null>(null);
@@ -26,18 +34,27 @@ export default function ImportEcoleDirecte() {
   const majs = analyse.filter((l) => l.statut === "maj");
   const sansEmail = nouveaux.filter((l) => !l.valeurs.email).length;
 
-  const reset = () => { setFeuille(null); setFichier(""); setMapping({}); setErreur(""); setVue("tous"); };
+  const reset = () => { setFeuille(null); setFichier(""); setMapping({}); setErreur(""); setVue("tous"); setColle(""); };
+  const charger = (fe: Feuille, nom: string) => {
+    if (!fe.lignes.length) { setErreur("Le fichier ne contient aucune ligne de données."); return; }
+    const m = detecterColonnes(type, fe.colonnes, fe.lignes);
+    setFeuille(fe); setFichier(nom); setMapping(m);
+    // pas de colonne e-mail de l'élève (liste de classe sans e-mail) : pas d'invitation par défaut
+    if (type === "eleves") setInviter(!!m.email);
+  };
   const onFile = async (f?: File) => {
     if (!f) return;
     setErreur("");
     try {
-      const fe = await lireFichier(f);
-      if (!fe.lignes.length) { setErreur("Le fichier ne contient aucune ligne de données."); return; }
-      setFeuille(fe); setFichier(f.name); setMapping(detecterColonnes(type, fe.colonnes, fe.lignes));
-      if (type === "eleves" && !fe.colonnes.some((c) => /mail|courriel/i.test(c))) setInviter(false); // liste de classe sans e-mail
+      charger(await lireFichier(f), f.name);
     } catch {
-      setErreur("Lecture impossible : vérifiez qu'il s'agit d'un fichier CSV ou Excel (.xlsx, .xls) exporté d'École Directe.");
+      setErreur(`Lecture impossible : vérifiez qu'il s'agit d'un fichier CSV, TXT ou Excel (.xlsx, .xls) exporté de ${NOMS[source]}.`);
     }
+  };
+  const onColler = () => {
+    setErreur("");
+    if (!colle.trim()) return;
+    try { charger(lireTexte(colle), `Liste collée depuis ${NOMS[source]}`); } catch { setErreur("Lecture impossible : collez la liste avec sa ligne d'intitulés (Nom, Prénom, Classe…)."); }
   };
 
   const importer = () => {
@@ -89,12 +106,19 @@ export default function ImportEcoleDirecte() {
 
   return (
     <div>
-      <PageHeader icon={Upload} title="Import École Directe"
-        subtitle="Importez la liste des élèves ou des entreprises et tuteurs à partir d'un export École Directe (CSV ou Excel). Les colonnes sont reconnues automatiquement, les doublons et erreurs sont écartés avant l'import." />
+      <PageHeader icon={Upload} title="Import École Directe ou Pronote"
+        subtitle="Importez la liste des élèves ou des entreprises et tuteurs à partir d'un export École Directe ou Pronote (CSV, TXT ou Excel), ou en collant la liste. Les colonnes sont reconnues automatiquement, les doublons et erreurs sont écartés avant l'import." />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          <Card title="1. Type de liste" icon={FileSpreadsheet}>
+          <Card title="1. Logiciel et type de liste" icon={FileSpreadsheet}>
+            <div className="mb-3 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Logiciel de vie scolaire">
+              <span className="text-sm text-slate-600">Liste exportée de</span>
+              {(["ecoledirecte", "pronote"] as const).map((x) => (
+                <button key={x} type="button" role="radio" aria-checked={source === x} onClick={() => setSource(x)}
+                  className={cx("rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset transition", source === x ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")}>{NOMS[x]}</button>
+              ))}
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {([["eleves", "Élèves", "Nom, prénom, classe, e-mail", GraduationCap], ["entreprises", "Entreprises & tuteurs", "Entreprise, tuteur, fonction, contact", Building2]] as const).map(([id, titre, desc, Icon]) => (
                 <button key={id} type="button" onClick={() => { setType(id); reset(); }}
@@ -106,19 +130,30 @@ export default function ImportEcoleDirecte() {
             </div>
           </Card>
 
-          <Card title="2. Fichier exporté d'École Directe" icon={Upload} actions={feuille && <Button size="sm" variant="ghost" icon={RotateCcw} onClick={reset}>Changer de fichier</Button>}>
+          <Card title={`2. Fichier exporté de ${NOMS[source]}`} icon={Upload} actions={feuille && <Button size="sm" variant="ghost" icon={RotateCcw} onClick={reset}>Changer de fichier</Button>}>
             {!feuille ? (
               <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files[0]); }}
                 className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 px-6 py-10 text-center hover:border-indigo-400 hover:bg-indigo-50/30">
                 <FileSpreadsheet className="h-9 w-9 text-indigo-500" />
                 <span className="mt-2 text-sm font-medium text-slate-700">Glissez le fichier ici ou cliquez pour le choisir</span>
-                <span className="mt-1 text-xs text-slate-500">Liste de classe École Directe (.xlsx, .xls) ou CSV : le bandeau du haut (classe, professeur principal, effectif) est reconnu automatiquement</span>
-                <input type="file" accept=".csv,.txt,.xlsx,.xls" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+                <span className="mt-1 text-xs text-slate-500">{source === "pronote"
+                  ? "Liste d'élèves Pronote (.csv, .txt, .xlsx, .xls) : la colonne « Élève » (NOM Prénom), la classe et l'e-mail sont reconnus ; les colonnes des responsables sont ignorées"
+                  : "Liste de classe École Directe (.xlsx, .xls) ou CSV : le bandeau du haut (classe, professeur principal, effectif) est reconnu automatiquement"}</span>
+                <input type="file" accept=".csv,.txt,.tsv,.xlsx,.xls" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
             ) : (
               <div className="space-y-1 text-sm text-slate-700">
                 <p><b>{fichier}</b> — {feuille.lignes.length} ligne(s), {feuille.colonnes.length} colonne(s){feuille.meta.ligneEntete > 1 ? `, intitulés lus en ligne ${feuille.meta.ligneEntete}` : ""}</p>
                 {(feuille.meta.classe || feuille.meta.annee) && <p className="text-xs text-slate-500">{feuille.meta.classe && <>Classe : <b>{feuille.meta.classe}</b></>}{feuille.meta.classe && feuille.meta.annee && " · "}{feuille.meta.annee && <>Année scolaire {feuille.meta.annee}</>}</p>}
+              </div>
+            )}
+            {!feuille && (
+              <div className="mt-4">
+                <label htmlFor="liste-collee" className="text-sm font-medium text-slate-700">… ou collez la liste</label>
+                <p className="text-xs text-slate-500">{source === "pronote" ? "Dans Pronote, sélectionnez toute la liste (Ctrl+A), copiez-la (Ctrl+C) et collez-la ici (Ctrl+V), avec la ligne d'intitulés." : "Copiez les lignes depuis votre tableur, avec la ligne d'intitulés, et collez-les ici."}</p>
+                <textarea id="liste-collee" value={colle} onChange={(e) => setColle(e.target.value)} rows={4} placeholder={"Élève\tClasse\tE-mail\nDUPONT Marie\tDCG 1\tmarie.dupont@exemple.fr"}
+                  className="mt-1.5 block w-full rounded-lg border-0 px-3 py-2 font-mono text-xs text-slate-800 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-indigo-500" />
+                <Button size="sm" variant="secondary" className="mt-2" disabled={!colle.trim()} onClick={onColler}>Lire la liste collée</Button>
               </div>
             )}
             {erreur && <div className="mt-3"><Callout tone="rose" icon={AlertTriangle}>{erreur}</Callout></div>}
@@ -185,21 +220,34 @@ export default function ImportEcoleDirecte() {
                 <Checkbox checked={inviter} onChange={setInviter} label={`Envoyer une invitation d'accès aux ${type === "eleves" ? "élèves" : "tuteurs"} importés`} />
                 <Button icon={Upload} disabled={!nouveaux.length && !majs.length} onClick={importer}>{nouveaux.length || !majs.length ? `Importer ${nouveaux.length} ${type === "eleves" ? "élève(s)" : "tuteur(s)"}` : `Compléter ${majs.length} e-mail(s)`}</Button>
               </div>
-              {type === "eleves" && sansEmail > 0 && <div className="px-5 pb-4"><Callout tone="amber" title={`${sansEmail} élève(s) sans adresse e-mail`}>Les listes de classe École Directe ne contiennent pas les e-mails. Ces élèves sont créés avec une adresse provisoire et ne reçoivent pas d&apos;invitation. Complétez-les ensuite dans Administration (bouton « E-mail » sur chaque ligne), ou importez un second fichier Nom ; Prénom ; E-mail : les adresses seront ajoutées aux élèves existants.</Callout></div>}
+              {type === "eleves" && sansEmail > 0 && <div className="px-5 pb-4"><Callout tone="amber" title={`${sansEmail} élève(s) sans adresse e-mail`}>{source === "pronote" ? "Cette liste ne contient pas l'e-mail des élèves." : "Les listes de classe École Directe ne contiennent pas les e-mails."} Ces élèves sont créés avec une adresse provisoire et ne reçoivent pas d&apos;invitation. Complétez-les ensuite dans Administration (bouton « E-mail » sur chaque ligne), ou importez un second fichier Nom ; Prénom ; E-mail : les adresses seront ajoutées aux élèves existants.</Callout></div>}
             </Card>
           )}
         </div>
 
         <div className="space-y-5">
-          <Card title="Comment exporter depuis École Directe" icon={FileSpreadsheet}>
-            <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
-              <li>Dans École Directe, ouvrez la liste des élèves de la classe et exportez-la au format Excel.</li>
-              <li>Déposez le fichier ici, sans le modifier : le bandeau, la colonne « Nom » (NOM Prénom) et la classe sont reconnus automatiquement.</li>
-              <li>La date de naissance et le sexe ne sont pas importés : ils ne servent pas au suivi (minimisation des données, RGPD).</li>
-              <li>Ajoutez les e-mails (domaine de l&apos;établissement, second fichier ou saisie) avant d&apos;envoyer les invitations.</li>
-            </ol>
-            <div className="mt-3"><Hypothese texte="Format vérifié sur une liste de classe École Directe (export Excel, nov. 2026) ; l'export des entreprises reste à confirmer" /></div>
-          </Card>
+          {source === "pronote" ? (
+            <Card title="Comment exporter depuis Pronote" icon={FileSpreadsheet}>
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+                <li>Dans Pronote, onglet <b>Ressources › Élèves › Liste</b>, choisissez la ou les classes DCG.</li>
+                <li>Affichez au besoin les colonnes utiles (Classe, Adresse e-mail) avec le bouton de personnalisation de la liste.</li>
+                <li>Cliquez sur l&apos;icône d&apos;export de la liste (format CSV ou tableur), ou sélectionnez toute la liste (Ctrl+A), copiez-la et collez-la dans la zone prévue.</li>
+                <li>Déposez le fichier ici sans le modifier : la colonne « Élève » (NOM Prénom), la classe et l&apos;e-mail sont reconnus. Les colonnes des responsables légaux sont ignorées.</li>
+                <li>Date de naissance, sexe, régime, INE et groupes ne sont pas importés (minimisation des données, RGPD).</li>
+              </ol>
+              <div className="mt-3 space-y-1"><Hypothese texte="Format Pronote à confirmer" /><p className="text-xs text-slate-500">Intitulés Pronote courants pris en charge (Élève, Nom, Prénom, Classe(s), Adresse e-mail…). En cas d&apos;écart, corrigez la correspondance à l&apos;étape 3.</p></div>
+            </Card>
+          ) : (
+            <Card title="Comment exporter depuis École Directe" icon={FileSpreadsheet}>
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+                <li>Dans École Directe, ouvrez la liste des élèves de la classe et exportez-la au format Excel.</li>
+                <li>Déposez le fichier ici, sans le modifier : le bandeau, la colonne « Nom » (NOM Prénom) et la classe sont reconnus automatiquement.</li>
+                <li>La date de naissance et le sexe ne sont pas importés : ils ne servent pas au suivi (minimisation des données, RGPD).</li>
+                <li>Ajoutez les e-mails (domaine de l&apos;établissement, second fichier ou saisie) avant d&apos;envoyer les invitations.</li>
+              </ol>
+              <div className="mt-3 space-y-1"><Hypothese texte="Export entreprises à confirmer" /><p className="text-xs text-slate-500">Format vérifié sur une liste de classe École Directe (export Excel, nov. 2026).</p></div>
+            </Card>
+          )}
           <Card title="Modèle de fichier" icon={Download}>
             <p className="text-sm text-slate-600">À utiliser si votre export ne contient pas les bonnes colonnes.</p>
             <pre className="mt-2 overflow-x-auto rounded-md bg-slate-50 p-2 text-[11px] text-slate-600">{MODELES[type]}</pre>

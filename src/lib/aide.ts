@@ -32,7 +32,7 @@ export const AIDES: Record<string, Aide> = {
     etapes: [
       "Choisissez l'onglet : Élèves, Enseignants ou Tuteurs entreprise.",
       "Filtrez (Actifs, Désactivés, Jamais invités, E-mail à compléter) ou cherchez un nom.",
-      "Pour ajouter quelqu'un : « Ajouter », ou mieux, « Importer depuis École Directe » pour toute une classe.",
+      "Pour ajouter quelqu'un : « Ajouter », ou mieux, « Importer (École Directe / Pronote) » pour toute une classe.",
       "Cochez des personnes puis « Envoyer les invitations » : chacune reçoit un lien de connexion par e-mail, sans mot de passe.",
       "« E-mail » corrige une adresse ; « Désactiver » coupe l'accès sans rien effacer.",
     ],
@@ -47,17 +47,17 @@ export const AIDES: Record<string, Aide> = {
     ],
   },
   "/admin/import": {
-    titre: "Import École Directe",
+    titre: "Import École Directe ou Pronote",
     pour: "Administrateur de l'établissement",
-    objectif: "Créer en une fois les comptes d'une classe (élèves) ou de l'équipe (enseignants) à partir d'un export École Directe (Excel ou CSV).",
+    objectif: "Créer en une fois les comptes d'une classe (élèves) ou de l'équipe (enseignants) à partir d'un export École Directe ou Pronote (Excel, CSV ou TXT), ou d'une liste collée.",
     etapes: [
-      "1. Choisissez le type de liste : élèves ou enseignants.",
-      "2. Déposez le fichier exporté d'École Directe (.xlsx, .xls ou .csv). La ligne d'en-tête et la classe sont détectées automatiquement.",
-      "3. Vérifiez la correspondance des colonnes. Si le nom et le prénom sont dans la même colonne (« NOM Prénom »), choisissez « Dans la colonne Nom ».",
+      "1. Choisissez le logiciel (École Directe ou Pronote) et le type de liste : élèves ou entreprises et tuteurs.",
+      "2. Déposez le fichier exporté (.xlsx, .xls, .csv ou .txt), ou collez la liste copiée depuis Pronote (Ctrl+A puis Ctrl+C). La ligne d'en-tête et la classe sont détectées automatiquement.",
+      "3. Vérifiez la correspondance des colonnes. Si le nom et le prénom sont dans la même colonne (« NOM Prénom », colonne « Élève » de Pronote), choisissez « Dans la colonne Nom ».",
       "Sans colonne e-mail : saisissez le domaine de messagerie des élèves (ex. lycee-exemple.fr) pour générer prenom.nom@domaine, ou laissez vide pour des adresses provisoires à compléter.",
       "4. Contrôlez l'aperçu (nouveaux, déjà présents, e-mails complétés, erreurs), puis importez.",
     ],
-    astuces: ["Réimporter le même fichier ne crée pas de doublons : les élèves existants sont reconnus.", "Si l'application vous dit que le fichier ressemble à une autre liste, cliquez sur « Importer comme … ».", "« Modèle de fichier » fournit un CSV vierge au bon format."],
+    astuces: ["Réimporter le même fichier ne crée pas de doublons : les élèves existants sont reconnus.", "Si l'application vous dit que le fichier ressemble à une autre liste, cliquez sur « Importer comme … ».", "« Modèle de fichier » fournit un CSV vierge au bon format.", "Pronote : les colonnes des responsables légaux (e-mail, nom) ne sont jamais prises pour celles de l'élève."],
     faq: [{ q: "Les colonnes ne sont pas reconnues.", r: "Rechargez la page (Ctrl+Maj+R) pour être sûr d'avoir la dernière version, puis associez les colonnes à la main dans l'étape 3." }],
   },
   "/equipe": {
