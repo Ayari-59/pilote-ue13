@@ -33,8 +33,8 @@ export function ReglagesDocuments() {
   return (
     <Card title="Documents de l'établissement" icon={HardDrive} className="mb-5"
       actions={<Badge tone={pct >= 100 ? "rose" : pct >= 80 ? "amber" : "emerald"}>{usage === null ? "…" : `${(usage / 1024 / 1024).toFixed(1)} Mo / ${etab.quota_mo} Mo`}</Badge>}>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        {OPTIONS.map((o) => (
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {OPTIONS.filter((o) => o.id !== "dropbox" || o.dispo).map((o) => (
           <button key={o.id} type="button" disabled={!o.dispo} onClick={() => void choisir(o.id)}
             className={cx("rounded-lg p-3 text-left ring-1 transition disabled:cursor-not-allowed disabled:opacity-60",
               etab.stockage === o.id ? "bg-indigo-50 ring-2 ring-indigo-500" : "ring-slate-200 hover:bg-slate-50")}>
