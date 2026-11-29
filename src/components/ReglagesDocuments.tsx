@@ -3,14 +3,16 @@ import { useEffect, useState } from "react";
 import { HardDrive, Link2, Cloud } from "lucide-react";
 import { clientBase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
 import { usageStockage } from "@/lib/documents";
+import { servicesDisponibles, type ServiceCloud } from "@/lib/selecteurs";
 import { Badge, Card, ProgressBar, toast, cx } from "./ui";
 
+const declares = servicesDisponibles();
 const OPTIONS: { id: string; titre: string; detail: string; dispo: boolean }[] = [
   { id: "supabase", titre: "Stockage intégré", detail: "Fichiers déposés dans l'application : PDF, JPEG ou PNG, 5 Mo max., dans la limite du quota. Un lien de partage reste possible.", dispo: true },
   { id: "lien", titre: "Liens de partage uniquement", detail: "Aucun fichier stocké : chacun colle le lien de son document (Drive, OneDrive, Dropbox, Moodle…).", dispo: true },
-  { id: "google_drive", titre: "Google Drive", detail: "Dépôt direct dans le Drive de l'établissement.", dispo: false },
-  { id: "onedrive", titre: "OneDrive / Teams", detail: "Dépôt direct dans le OneDrive ou l'équipe Teams de l'établissement.", dispo: false },
-  { id: "dropbox", titre: "Dropbox", detail: "Dépôt direct dans le Dropbox de l'établissement.", dispo: false },
+  { id: "google_drive", titre: "Google Drive", detail: "Aucun fichier stocké : chacun choisit son document dans son Google Drive, le lien de partage est récupéré automatiquement.", dispo: declares.includes("google_drive" as ServiceCloud) },
+  { id: "onedrive", titre: "OneDrive / Teams", detail: "Aucun fichier stocké : choix du document dans OneDrive ou SharePoint/Teams (compte de l'établissement), lien de partage créé automatiquement.", dispo: declares.includes("onedrive" as ServiceCloud) },
+  { id: "dropbox", titre: "Dropbox", detail: "Aucun fichier stocké : choix du document dans Dropbox, lien de partage récupéré automatiquement.", dispo: declares.includes("dropbox" as ServiceCloud) },
 ];
 
 /** Réglage du mode de dépôt des documents et jauge du quota (administrateur d'établissement) */
@@ -44,6 +46,9 @@ export function ReglagesDocuments() {
           </button>
         ))}
       </div>
+      {["google_drive", "onedrive", "dropbox"].includes(etab.stockage) && (
+        <p className="mt-4 text-xs text-slate-600">Les documents restent dans l&apos;espace de chacun : l&apos;application ne garde que le lien. Demandez aux élèves de partager leurs fichiers avec l&apos;équipe pédagogique (ou « toute personne disposant du lien » au sein de l&apos;établissement). Un lien collé à la main reste possible.</p>
+      )}
       {etab.stockage === "supabase" && (
         <div className="mt-4">
           <ProgressBar value={Math.min(pct, 100)} max={100} tone={pct >= 100 ? "rose" : pct >= 80 ? "amber" : "emerald"} label={`Espace utilisé : ${pct} % du quota`} />

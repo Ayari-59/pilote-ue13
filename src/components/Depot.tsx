@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FileUp, Link2, Loader2, ExternalLink, FileText } from "lucide-react";
 import { ACCEPT, lienValide, modeDepot, ouvrirDocument, televerser, type RefDocument } from "@/lib/documents";
 import { Button, Field, Input, Modal, toast, cx } from "./ui";
-import { choisirDansGoogleDrive, choisirDansOneDrive, googleDisponible, oneDriveDisponible, prechargerGoogle, prechargerOneDrive, type FichierChoisi } from "@/lib/selecteurs";
+import { choisirDansDropbox, choisirDansGoogleDrive, choisirDansOneDrive, prechargerDropbox, prechargerGoogle, prechargerOneDrive, servicesDisponibles, type FichierChoisi, type ServiceCloud } from "@/lib/selecteurs";
+import { getStatutCloud } from "@/lib/cloud";
 
 /**
  * Bouton de dépôt : fichier (stockage intégré, PDF ≤ 5 Mo) et/ou lien de partage selon le
@@ -81,28 +82,45 @@ const LogoOneDrive = () => (
   <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path fill="#0364b8" d="M14.5 15.5 9.9 10.9l4.5-3.3a6 6 0 0 1 9.2 4.3z"/><path fill="#0078d4" d="M9.9 10.9a7.4 7.4 0 0 0-6.6-1.7A5 5 0 0 0 4.9 19h1.2l8.4-3.5z"/><path fill="#1490df" d="M23.6 11.9A4.3 4.3 0 0 1 19.6 19H4.9a5 5 0 0 1-1.6-.3l11.2-5.4 2.9-1.4z"/><path fill="#28a8ea" d="M14.5 15.5 9.9 10.9 3.3 9.2l11.2 6.3z" opacity=".5"/></svg>
 );
 
-/** Boutons « Choisir dans Google Drive / OneDrive » : remplissent le lien de partage automatiquement. */
+const LogoDropbox = () => (
+  <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path fill="#0061ff" d="M6 2 0 5.8l6 3.8 6-3.8zm12 0-6 3.8 6 3.8 6-3.8zM0 13.4l6 3.8 6-3.8-6-3.8zm18-3.8-6 3.8 6 3.8 6-3.8zM6 18.5l6 3.8 6-3.8-6-3.8z"/></svg>
+);
+
+const SERVICES: Record<ServiceCloud, { libelle: string; logo: () => ReactNode; choisir: () => Promise<FichierChoisi | null>; precharger: () => Promise<void>; ok: string }> = {
+  google_drive: { libelle: "Choisir dans Google Drive", logo: LogoDrive, choisir: choisirDansGoogleDrive, precharger: prechargerGoogle, ok: "Lien récupéré. Vérifiez dans Drive que le fichier est partagé avec l'équipe pédagogique." },
+  onedrive: { libelle: "Choisir dans OneDrive", logo: LogoOneDrive, choisir: choisirDansOneDrive, precharger: prechargerOneDrive, ok: "Lien de partage OneDrive créé." },
+  dropbox: { libelle: "Choisir dans Dropbox", logo: LogoDropbox, choisir: choisirDansDropbox, precharger: prechargerDropbox, ok: "Lien de partage Dropbox récupéré." },
+};
+
+/** Services proposés : celui choisi par l'établissement en premier (ou seul), sinon tous ceux déclarés. */
+function servicesProposes(): ServiceCloud[] {
+  const dispo = servicesDisponibles();
+  const st = getStatutCloud();
+  const choix = st.etat === "pret" ? st.etab?.stockage : undefined;
+  return dispo.includes(choix as ServiceCloud) ? [choix as ServiceCloud] : dispo;
+}
+
+/** Boutons « Choisir dans Google Drive / OneDrive / Dropbox » : remplissent le lien de partage automatiquement. */
 export function SelecteursCloud({ onChoisi, className }: { onChoisi: (f: FichierChoisi) => void; className?: string }) {
-  const g = googleDisponible(), o = oneDriveDisponible();
-  const [enCours, setEnCours] = useState<"g" | "o" | null>(null);
-  useEffect(() => { if (g) void prechargerGoogle().catch(() => {}); if (o) void prechargerOneDrive().catch(() => {}); }, [g, o]);
-  if (!g && !o) return null;
-  const lancer = async (q: "g" | "o") => {
+  const [services] = useState(servicesProposes);
+  const [enCours, setEnCours] = useState<ServiceCloud | null>(null);
+  useEffect(() => { for (const q of services) void SERVICES[q].precharger().catch(() => {}); }, [services]);
+  if (!services.length) return null;
+  const lancer = async (q: ServiceCloud) => {
     setEnCours(q);
     try {
-      const f = q === "g" ? await choisirDansGoogleDrive() : await choisirDansOneDrive();
-      if (f) {
-        onChoisi(f);
-        toast(q === "g" ? "Lien récupéré. Vérifiez dans Drive que le fichier est partagé avec l'équipe pédagogique." : "Lien de partage OneDrive créé.");
-      }
+      const f = await SERVICES[q].choisir();
+      if (f) { onChoisi(f); toast(SERVICES[q].ok); }
     } catch (e) { toast(e instanceof Error ? e.message : "Sélecteur indisponible", "error"); }
     finally { setEnCours(null); }
   };
   const cls = "inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 disabled:opacity-60";
   return (
     <div className={cx("flex flex-wrap gap-2", className)}>
-      {g && <button type="button" className={cls} disabled={!!enCours} onClick={() => void lancer("g")}>{enCours === "g" ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogoDrive />}Choisir dans Google Drive</button>}
-      {o && <button type="button" className={cls} disabled={!!enCours} onClick={() => void lancer("o")}>{enCours === "o" ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogoOneDrive />}Choisir dans OneDrive</button>}
+      {services.map((q) => {
+        const Logo = SERVICES[q].logo;
+        return <button key={q} type="button" className={cls} disabled={!!enCours} onClick={() => void lancer(q)}>{enCours === q ? <Loader2 className="h-4 w-4 animate-spin" /> : <Logo />}{SERVICES[q].libelle}</button>;
+      })}
     </div>
   );
 }
