@@ -149,11 +149,12 @@ export const LIBELLE_SIGNATAIRE: Record<RoleSignataire, string> = { etudiant: "�
 export type EtatConvention = "Non créée" | "Attente étudiant" | "Attente tuteur" | "Attente établissement" | "Signée";
 
 export function prochainSignataire(st: Stage): RoleSignataire | null {
-  if (!st.conventionDoc) return null;
+  if (!st.conventionDoc || st.conventionManuelle) return null; // signée à la main : circuit électronique clos
   return ORDRE_SIGNATURE.find((r) => !st.conventionDoc?.signatures[r]) ?? null;
 }
 
 export function etatConvention(st: Stage): EtatConvention {
+  if (st.conventionManuelle) return "Signée"; // signature manuscrite validée : même valeur qu'une signature électronique
   if (!st.conventionDoc) return "Non créée";
   const r = prochainSignataire(st);
   return r === null ? "Signée" : r === "etudiant" ? "Attente étudiant" : r === "tuteur" ? "Attente tuteur" : "Attente établissement";

@@ -63,11 +63,11 @@ export default function PortailEtudiant() {
         </Card>
       </div>
 
-      {stages.some((st) => st.conventionDoc) && (
+      {stages.some((st) => st.conventionDoc || st.conventionManuelle) && (
         <div className="mt-5">
           <Card title="Mes conventions de stage" icon={FileSignature} subtitle="Signature électronique dans l'ordre : vous, puis le tuteur entreprise, puis l'établissement">
             <div className="space-y-6">
-              {stages.filter((st) => st.conventionDoc).map((st) => (
+              {stages.filter((st) => st.conventionDoc || st.conventionManuelle).map((st) => (
                 <div key={st.id}>
                   <p className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">Stage {promoLabel(st.niveau)} — {st.entreprise} <BadgeConvention st={st} /></p>
                   <ConventionPanel key={`${e.id}-${st.id}`} s={s} st={st} role="etudiant" signataire={{ nom: `${e.prenom} ${e.nom}`, qualite: `Étudiant(e) ${promoLabel(e.promo)}` }} />

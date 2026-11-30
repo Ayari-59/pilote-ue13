@@ -1,18 +1,21 @@
 "use client";
 import { useMemo, useState } from "react";
-import { PenLine, CheckCircle2, Clock, Lock, Download, FileSignature, ShieldCheck, Circle, AlertTriangle } from "lucide-react";
+import { PenLine, CheckCircle2, Clock, Lock, Download, FileSignature, ShieldCheck, Circle, AlertTriangle, Stamp, History, Undo2 } from "lucide-react";
 import type { AppState, ConventionStage, RoleSignataire, Stage } from "@/lib/types";
 import { useStatutCloud } from "@/lib/cloud";
 import { texteConvention, verifierConvention, nomConcorde, type VerificationConvention } from "@/lib/signature";
 import { actions } from "@/lib/store";
-import { ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, prochainSignataire, etatConvention, formatDateHeure, type EtatConvention } from "@/lib/rules";
-import { Badge, Button, Callout, Checkbox, cx, toast, type Tone } from "./ui";
+import { ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, prochainSignataire, etatConvention, formatDate, formatDateHeure, type EtatConvention } from "@/lib/rules";
+import { Badge, Button, Callout, Checkbox, Field, Input, cx, toast, type Tone } from "./ui";
+import { BoutonDepot, LienDocument } from "./Depot";
+import { modeDepot, supprimerFichier, type RefDocument } from "@/lib/documents";
 
 export const TONE_CONVENTION: Record<EtatConvention, Tone> = {
   "Non créée": "slate", "Attente étudiant": "amber", "Attente tuteur": "amber", "Attente établissement": "sky", "Signée": "emerald",
 };
 export const BadgeConvention = ({ st }: { st: Stage }) => {
   const e = etatConvention(st);
+  if (st.conventionManuelle) return <Badge tone="emerald" icon={Stamp}>Signée (manuscrite)</Badge>;
   return <Badge tone={TONE_CONVENTION[e]} icon={e === "Signée" ? CheckCircle2 : e === "Non créée" ? undefined : Clock}>{e === "Non créée" ? "Convention non créée" : e}</Badge>;
 };
 
@@ -25,9 +28,9 @@ export function CircuitSignature({ st }: { st: Stage }) {
         const sig = st.conventionDoc?.signatures[r];
         const actif = prochain === r;
         return (
-          <li key={r} className={cx("rounded-lg border p-3 text-sm", sig ? "border-emerald-200 bg-emerald-50/60" : actif ? "border-indigo-300 bg-indigo-50/60" : "border-slate-200")}>
+          <li key={r} className={cx("rounded-lg border p-3 text-sm", sig || st.conventionManuelle ? "border-emerald-200 bg-emerald-50/60" : actif ? "border-indigo-300 bg-indigo-50/60" : "border-slate-200")}>
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {sig ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : actif ? <PenLine className="h-4 w-4 text-indigo-600" /> : <Circle className="h-4 w-4 text-slate-300" />}
+              {sig || st.conventionManuelle ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : actif ? <PenLine className="h-4 w-4 text-indigo-600" /> : <Circle className="h-4 w-4 text-slate-300" />}
               {i + 1}. {LIBELLE_SIGNATAIRE[r]}
             </p>
             {sig ? (
@@ -36,7 +39,8 @@ export function CircuitSignature({ st }: { st: Stage }) {
                 <p className="text-xs text-slate-500">{sig.qualite}</p>
                 <p className="mt-1 text-xs text-emerald-700">Signé le {formatDateHeure(sig.date)}</p>
               </div>
-            ) : <p className="mt-1.5 text-xs text-slate-500">{actif ? "En attente de signature" : "Signera après l'étape précédente"}</p>}
+            ) : st.conventionManuelle ? <p className="mt-1.5 text-xs text-emerald-700">Signé à la main (convention papier)</p>
+              : <p className="mt-1.5 text-xs text-slate-500">{actif ? "En attente de signature" : "Signera après l'étape précédente"}</p>}
           </li>
         );
       })}
@@ -96,7 +100,7 @@ body{font-family:Calibri,Arial,sans-serif;font-size:10.5pt;line-height:1.45;marg
 }
 
 /** Bloc complet : document + circuit + action de signature pour le rôle connecté */
-export function ConventionPanel({ s, st, role, signataire }: { s: AppState; st: Stage; role: RoleSignataire; signataire: { nom: string; qualite: string; email?: string } }) {
+export function ConventionPanel({ s, st, role, signataire, sansEncartManuelle = false }: { s: AppState; st: Stage; role: RoleSignataire; signataire: { nom: string; qualite: string; email?: string }; sansEncartManuelle?: boolean }) {
   const [lu, setLu] = useState(false);
   const [nomSaisi, setNomSaisi] = useState("");
   const [voir, setVoir] = useState(role !== "etablissement");
@@ -104,7 +108,8 @@ export function ConventionPanel({ s, st, role, signataire }: { s: AppState; st: 
   const c = st.conventionDoc;
   const texte = useMemo(() => c?.contenuFige ?? texteConvention(s, st), [c?.contenuFige, s, st]);
   const verif = useMemo(() => verifierConvention(c), [c]);
-  if (!c) return <Callout tone="amber">La convention de ce stage n&apos;a pas encore été créée par l&apos;équipe pédagogique.</Callout>;
+  if (!c) return st.conventionManuelle ? <EncartManuelle st={st} />
+    : <Callout tone="amber">La convention de ce stage n&apos;a pas encore été créée par l&apos;équipe pédagogique.</Callout>;
 
   // Identité du signataire : celle du compte connecté (mode Supabase), sinon celle de la fiche
   const etu = s.etudiants.find((x) => x.id === st.etudiantId);
@@ -132,7 +137,9 @@ export function ConventionPanel({ s, st, role, signataire }: { s: AppState; st: 
           : <Badge tone="slate" icon={ShieldCheck}>Signature électronique simple (eIDAS)</Badge>}
       </div>
       {voir && <CorpsConvention texte={texte} c={c} />}
-      {prochain === null ? (
+      {st.conventionManuelle ? (
+        sansEncartManuelle ? null : <EncartManuelle st={st} />
+      ) : prochain === null ? (
         <Callout tone="emerald" icon={ShieldCheck} title="Convention entièrement signée">Le texte signé, les empreintes et le certificat de signature sont conservés dans le dossier de l&apos;étudiant. Téléchargez le dossier de preuve pour l&apos;archiver.</Callout>
       ) : dejaSigne ? (
         <Callout icon={Clock}>Vous avez signé. En attente : {LIBELLE_SIGNATAIRE[prochain].toLowerCase()}.</Callout>
@@ -154,6 +161,108 @@ export function ConventionPanel({ s, st, role, signataire }: { s: AppState; st: 
         </div>
       ) : (
         <Callout icon={Lock}>Votre signature sera possible après celle de : {LIBELLE_SIGNATAIRE[ORDRE_SIGNATURE[idx - 1]].toLowerCase()}.</Callout>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Signature manuscrite (convention papier) ---------- */
+
+/** Encart en lecture : convention signée à la main et validée par l'équipe */
+export function EncartManuelle({ st }: { st: Stage }) {
+  const m = st.conventionManuelle;
+  if (!m) return null;
+  return (
+    <Callout tone="emerald" icon={Stamp} title="Convention signée à la main">
+      Signature manuscrite des parties{m.dateSignature ? ` le ${formatDate(m.dateSignature)}` : ""}, validée par {m.validePar} le {formatDateHeure(m.valideLe)}. Elle vaut validation au même titre qu&apos;une signature électronique.
+      <span className="mt-1 block">{m.scan ? <>Copie numérisée : <LienDocument doc={m.scan} /></> : "Copie numérisée non déposée."}</span>
+    </Callout>
+  );
+}
+
+/** Identité de la personne de l'équipe qui valide : le compte connecté, sinon celle fournie (démonstration). */
+function useValideur(s: AppState, defaut: { nom: string; email?: string }) {
+  const cloud = useStatutCloud();
+  if (cloud.etat === "pret") {
+    const ens = cloud.compte?.type === "enseignant" ? s.enseignants.find((x) => x.id === cloud.compte?.ref_id) : undefined;
+    return { nom: ens ? `${ens.prenom} ${ens.nom}` : cloud.email, email: cloud.email };
+  }
+  return { nom: defaut.nom, email: defaut.email ?? s.enseignants.find((x) => `${x.prenom} ${x.nom}` === defaut.nom)?.email };
+}
+
+/**
+ * Espace équipe : case « Convention signée manuellement », date de signature, copie numérisée facultative
+ * (stockage choisi par l'établissement : intégré, lien, Google Drive ou OneDrive), trace de la validation.
+ */
+export function ValidationManuellePanel({ s, st, valideurDefaut }: { s: AppState; st: Stage; valideurDefaut: { nom: string; email?: string } }) {
+  const moi = useValideur(s, valideurDefaut);
+  const [coche, setCoche] = useState(false);
+  const [dateSig, setDateSig] = useState("");
+  const [scan, setScan] = useState<RefDocument | null>(null);
+  const [retrait, setRetrait] = useState(false);
+  const m = st.conventionManuelle;
+  const journal = st.journalConvention ?? [];
+  const aide = modeDepot() === "lien"
+    ? "Déposez la convention scannée dans l'espace de stockage de l'établissement, puis collez ou choisissez son lien de partage."
+    : "PDF de préférence (5 Mo maximum).";
+
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Stamp className="h-4 w-4 text-slate-500" />Signature manuscrite (convention papier)</p>
+      {m ? (
+        <>
+          <EncartManuelle st={st} />
+          <div className="flex flex-wrap items-center gap-2">
+            <BoutonDepot eleveId={st.etudiantId} categorie="convention" variante="secondaire"
+              libelle={m.scan ? "Remplacer la copie numérisée" : "Ajouter la copie numérisée"}
+              onDepose={(r) => {
+                const ancien = m.scan?.chemin;
+                actions.deposerScanConvention(st.id, r, moi.nom, moi.email);
+                if (ancien && ancien !== r.chemin) void supprimerFichier(ancien);
+                toast("Copie numérisée enregistrée dans le dossier de l'étudiant");
+              }} />
+            {!retrait
+              ? <Button size="sm" variant="ghost" icon={Undo2} onClick={() => setRetrait(true)}>Retirer la validation</Button>
+              : <span className="inline-flex items-center gap-2 text-xs text-slate-600">Confirmer le retrait ?
+                  <Button size="sm" variant="danger" onClick={() => { actions.retirerConventionManuelle(st.id, moi.nom, moi.email); setRetrait(false); toast("Validation manuelle retirée (la trace est conservée)", "info"); }}>Oui, retirer</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setRetrait(false)}>Non</Button>
+                </span>}
+          </div>
+        </>
+      ) : (
+        <>
+          <Checkbox checked={coche} onChange={setCoche} label={<><b>Convention signée manuellement</b> par l&apos;étudiant, l&apos;organisme d&apos;accueil et l&apos;établissement. Je l&apos;ai vérifiée : elle vaut validation au même titre qu&apos;une signature électronique.</>} />
+          {coche && (
+            <div className="space-y-3 pl-6">
+              <Field label="Date de la dernière signature (facultatif)">
+                <Input type="date" value={dateSig} onChange={(ev) => setDateSig(ev.target.value)} className="max-w-[12rem]" />
+              </Field>
+              <div>
+                <p className="mb-1 text-xs font-medium text-slate-700">Copie numérisée (facultatif)</p>
+                {scan ? (
+                  <p className="flex flex-wrap items-center gap-2 text-sm"><LienDocument doc={scan} /><button type="button" className="text-xs text-slate-500 hover:underline" onClick={() => { void supprimerFichier(scan.chemin); setScan(null); }}>retirer</button></p>
+                ) : (
+                  <BoutonDepot eleveId={st.etudiantId} categorie="convention" variante="secondaire" libelle="Joindre la convention scannée" onDepose={setScan} />
+                )}
+                <p className="mt-1 text-xs text-slate-500">{aide} Elle sera rangée dans le dossier de l&apos;étudiant.</p>
+              </div>
+              <Button variant="success" icon={CheckCircle2} disabled={!moi.nom} onClick={() => {
+                actions.validerConventionManuelle(st.id, { validePar: moi.nom, email: moi.email, dateSignature: dateSig || undefined, scan: scan ?? undefined });
+                toast("Convention validée (signature manuscrite)");
+                setCoche(false); setScan(null); setDateSig("");
+              }}>Valider la convention</Button>
+              <p className="text-xs text-slate-500">Validation enregistrée au nom de <b>{moi.nom || "—"}</b>{moi.email ? ` (${moi.email})` : ""}, avec la date et l&apos;heure.</p>
+            </div>
+          )}
+        </>
+      )}
+      {journal.length > 0 && (
+        <details className="text-xs text-slate-600">
+          <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-slate-700"><History className="h-3.5 w-3.5" />Historique ({journal.length})</summary>
+          <ul className="mt-2 space-y-1 pl-5">
+            {[...journal].reverse().map((ev, i) => <li key={i} className="list-disc">{formatDateHeure(ev.date)} · {ev.par}{ev.email && ev.email !== ev.par ? ` (${ev.email})` : ""} · {ev.action}</li>)}
+          </ul>
+        </details>
       )}
     </div>
   );

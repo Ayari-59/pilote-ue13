@@ -83,6 +83,18 @@ export interface ConventionStage {
   empreinteDoc?: string; // SHA-256 de contenuFige
 }
 
+/** Convention signée à la main (papier), validée par l'équipe pédagogique */
+export interface ConventionManuelle {
+  dateSignature?: string; // date portée sur la convention papier (facultative)
+  valideLe: string; // horodatage ISO de la validation dans l'application
+  validePar: string; // nom de la personne de l'équipe qui a validé
+  email?: string; // adresse du compte connecté qui a validé
+  scan?: { fichier: string; chemin?: string; lien?: string; deposeLe: string; deposePar: string };
+}
+
+/** Trace des actions manuelles sur la convention (validation, scan, retrait) */
+export interface EvenementConvention { date: string; par: string; email?: string; action: string }
+
 export interface Stage {
   id: string;
   etudiantId: string;
@@ -97,6 +109,8 @@ export interface Stage {
   semaines: number;
   convention: StatutValidation;
   conventionDoc?: ConventionStage;
+  conventionManuelle?: ConventionManuelle; // signature manuscrite validée par l'équipe
+  journalConvention?: EvenementConvention[];
   ficheSignaletique: StatutValidation;
   attestation: {
     statut: StatutAttestation;

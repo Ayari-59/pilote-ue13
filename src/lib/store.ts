@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import type {
   AppState, Role, StatutValidation, Candidature, FicheObservation, EvaluationStage, VersionRapport,
-  Problematique, Soutenance, RoleSignataire, ConventionStage, GrilleSoutenance, GuideId, StatutInscription, Etudiant, Stage, Promo,
+  Problematique, Soutenance, RoleSignataire, ConventionStage, ConventionManuelle, GrilleSoutenance, GuideId, StatutInscription, Etudiant, Stage, Promo,
 } from "./types";
 import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
@@ -280,6 +280,33 @@ export const actions = {
     });
     return true;
   },
+  /** Signature manuscrite : l'équipe coche « convention signée » ; vaut validation au même titre que la signature électronique. */
+  validerConventionManuelle: (stageId: string, p: { validePar: string; email?: string; dateSignature?: string; scan?: { fichier: string; chemin?: string; lien?: string } }) => update((d) => {
+    const s = findStage(d, stageId);
+    const quand = now();
+    const m: ConventionManuelle = { valideLe: quand, validePar: p.validePar, email: p.email || undefined, dateSignature: p.dateSignature || undefined };
+    if (p.scan) m.scan = { ...p.scan, deposeLe: quand, deposePar: p.validePar };
+    s.conventionManuelle = m;
+    s.convention = "Validé";
+    (s.journalConvention ??= []).push({ date: quand, par: p.validePar, email: p.email || undefined,
+      action: `Convention validée : signée à la main${p.dateSignature ? ` le ${p.dateSignature.split("-").reverse().join("/")}` : ""}${p.scan ? ` (copie numérisée : ${p.scan.fichier})` : " (sans copie numérisée)"}` });
+  }),
+  /** Ajoute ou remplace la copie numérisée d'une convention signée à la main. */
+  deposerScanConvention: (stageId: string, scan: { fichier: string; chemin?: string; lien?: string }, par: string, email?: string) => update((d) => {
+    const s = findStage(d, stageId);
+    if (!s.conventionManuelle) return;
+    const remplace = !!s.conventionManuelle.scan;
+    s.conventionManuelle.scan = { ...scan, deposeLe: now(), deposePar: par };
+    (s.journalConvention ??= []).push({ date: now(), par, email: email || undefined, action: `${remplace ? "Copie numérisée remplacée" : "Copie numérisée ajoutée"} : ${scan.fichier}` });
+  }),
+  /** Retire la validation manuelle (erreur de saisie) ; la trace est conservée dans le journal. */
+  retirerConventionManuelle: (stageId: string, par: string, email?: string) => update((d) => {
+    const s = findStage(d, stageId);
+    if (!s.conventionManuelle) return;
+    s.conventionManuelle = undefined;
+    s.convention = !s.conventionDoc ? "Non déposé" : prochainSignataire(s) === null ? "Validé" : "Déposé";
+    (s.journalConvention ??= []).push({ date: now(), par, email: email || undefined, action: "Validation manuelle retirée" });
+  }),
   annulerConvention: (stageId: string) => update((d) => {
     const s = findStage(d, stageId);
     s.conventionDoc = undefined;
