@@ -1,0 +1,77 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb } from "lucide-react";
+import { useAppState } from "@/lib/store";
+import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
+import { REGLES, libelleUE, pagination, promoLabel } from "@/lib/rules";
+import { telechargerDoc } from "@/lib/trames";
+import { Button, Callout, Card, PageHeader, ProgressBar, toast } from "@/components/ui";
+import { FicheObservationView } from "@/components/shared";
+import { PartieDetail, SommairePlan } from "@/components/PlanRapport";
+
+const MESSAGE_ANNEE = {
+  DCG1: "En DCG 1, vous n'écrivez pas encore le rapport : votre fiche d'observation Com. Pro prépare la Partie 2. Parcourez le plan pour savoir où vous allez.",
+  DCG2: "En DCG 2, vous rédigez les Parties 1 et 2 et vous choisissez la problématique de la Partie 3.",
+  DCG3: "En DCG 3, vous rédigez la Partie 3, puis vous assemblez et vérifiez le rapport complet avant le dépôt.",
+} as const;
+
+export default function RapportEtudiant() {
+  const s = useAppState();
+  const e = s.etudiants.find((x) => x.id === s.session.etudiantId) ?? s.etudiants[0];
+  const trame = trameDe(s);
+  const annee = partiesDeLAnnee(trame, e.promo);
+  // partie affichée : par défaut, la première partie de l'année de l'étudiant (remise à zéro si l'étudiant change)
+  const [choix, setChoix] = useState<{ etu: string; id: string } | null>(null);
+  const setActif = (id: string) => setChoix({ etu: e.id, id });
+  const actif = choix?.etu === e.id ? choix.id : (annee[0] ?? trame.parties[0])?.id;
+  const partie = trame.parties.find((p) => p.id === actif) ?? trame.parties[0];
+  const av = avancement(e, annee);
+  const pag = pagination(e);
+  const retenue = e.rapport.problematiques.find((p) => p.statut === "Retenue") ?? e.rapport.problematiques.find((p) => p.statut === "Validée");
+  const ficheRemplie = !!(e.ficheObservation.cadreActeurs || e.ficheObservation.natureSituation);
+
+  return (
+    <div>
+      <PageHeader icon={FileText} title="Mon rapport de stage"
+        subtitle={`Plan balisé du rapport UE 13, consignes et exemples partie par partie, et auto-vérification avant chaque dépôt · ${promoLabel(e.promo)}`}
+        actions={<>
+          <Button variant="secondary" icon={Download} onClick={() => { telechargerDoc("trame-rapport-balisee.doc", "Rapport de stage UE 13 — trame balisée", trameWord(trame)); toast("Trame balisée téléchargée (.doc)"); }}>Trame balisée (.doc)</Button>
+          <Button variant="secondary" icon={Printer} onClick={() => window.print()}>Imprimer</Button>
+        </>} />
+
+      <div className="mb-5 grid gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2" title="Ce que vous faites cette année" icon={Route}>
+          <p className="text-sm text-slate-700">{MESSAGE_ANNEE[e.promo]}</p>
+          {annee.length > 0 && <div className="mt-3"><ProgressBar value={av.faits} max={av.total} tone={av.pct === 100 ? "emerald" : "indigo"} label={`Auto-vérification : ${av.faits} / ${av.total} points`} /></div>}
+          <p className="mt-3 text-xs text-slate-500">Rapport : {REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie · Partie 1 ≤ {REGLES.pagesMaxP1} p. · Partie 2 ≤ {REGLES.pagesMaxP2} p. · Partie 3 de {REGLES.pagesMinP3} à {REGLES.pagesMaxP3} p.
+            {e.rapport.versions.length > 0 && <> · Dernier dépôt : {pag.total} p.</>}</p>
+        </Card>
+        <Card title="Vos points d'appui" icon={Lightbulb}>
+          <ul className="space-y-2 text-sm text-slate-700">
+            <li><span className="font-medium">Fiche d&apos;observation :</span> {ficheRemplie ? "remplie, elle nourrit la Partie 2." : "à compléter dans « Mon parcours »."}</li>
+            <li><span className="font-medium">Problématique :</span> {retenue ? `« ${retenue.intitule} » (${libelleUE(retenue.ue)})` : e.promo === "DCG1" ? "à proposer en DCG 2." : "pas encore validée."}</li>
+            <li><Link href="/etudiant" className="font-medium text-indigo-700 hover:underline">Déposer une version du rapport</Link></li>
+          </ul>
+        </Card>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+        <Card title="Plan du rapport" icon={FileText} padded={false} className="self-start lg:sticky lg:top-4">
+          <div className="p-2"><SommairePlan parties={trame.parties} actif={partie?.id ?? ""} onChoisir={setActif} etudiant={e} annee={new Set(annee.map((p) => p.id))} /></div>
+        </Card>
+        <div className="min-w-0 space-y-4">
+          {partie ? <PartieDetail key={`${e.id}-${partie.id}`} partie={partie} etudiant={e} /> : <Callout icon={Info}>Aucun plan n&apos;est défini pour le moment.</Callout>}
+          {partie?.id === "partie2" && ficheRemplie && (
+            <Card title="Rappel : ma fiche d'observation (DCG 1)" icon={MessagesSquare} subtitle="Point de départ de la Partie 2">
+              <FicheObservationView fiche={e.ficheObservation} />
+            </Card>
+          )}
+          {partie?.id === "partie3" && retenue && (
+            <Callout icon={Lightbulb} title="Ma problématique">« {retenue.intitule} » — {libelleUE(retenue.ue)} ({retenue.statut.toLowerCase()})</Callout>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
