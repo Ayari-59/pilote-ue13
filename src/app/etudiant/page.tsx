@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import {
+import { Repeat,
   ClipboardList, Upload, Target, MessagesSquare, NotebookPen, FileStack, Lightbulb, Briefcase, Plus, PhoneCall, Trash2,
   Save, Send, Lock, FileSignature, AlertTriangle, CheckCircle2, BookOpen, FileUp, GraduationCap,
   Loader2,
@@ -9,7 +9,7 @@ import {
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, controlePagination, compterPagesPdf, UES, libelleUE, ficheRequise,
-  pagination, type RubriqueKey,
+  pagination, contratDe, type RubriqueKey,
 } from "@/lib/rules";
 import type { Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE, VersionRapport } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -17,6 +17,7 @@ import { BoutonDepot, LienDocument, SelecteursCloud } from "@/components/Depot";
 import { lienValide, modeDepot, supprimerFichier, televerser, verifierFichier, type RefDocument } from "@/lib/documents";
 import { FicheObservationView, JaugeSemaines, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
+import { EncartAlternance } from "@/components/Alternance";
 
 export default function PortailEtudiant() {
   const s = useAppState();
@@ -42,7 +43,7 @@ export default function PortailEtudiant() {
   return (
     <div>
       <PageHeader icon={ClipboardList} title={`Bonjour ${e.prenom} — ${promoLabel(e.promo)}`}
-        subtitle={`Portail étudiant UE 13 · ${e.statutInscription}${tp ? ` · Tuteur pédagogique : ${tp.prenom} ${tp.nom}` : ""}`}
+        subtitle={`Portail étudiant UE 13 · ${e.statutInscription}${contratDe(s, e.id) ? ` · Alternant (${contratDe(s, e.id)!.contrat!.type.toLowerCase()})` : ""}${tp ? ` · Tuteur pédagogique : ${tp.prenom} ${tp.nom}` : ""}`}
         actions={<Link href="/etudiant/guides" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><BookOpen className="h-4 w-4" />Guides de ma promotion</Link>} />
 
       <ProchainesEcheances s={s} guides={[e.promo]} />
@@ -63,11 +64,19 @@ export default function PortailEtudiant() {
         </Card>
       </div>
 
-      {stages.some((st) => st.conventionDoc || st.conventionManuelle) && (
+      {stages.filter((st) => st.contrat).map((st) => (
+        <div key={`alt-${st.id}`} className="mt-5">
+          <Card title="Mon contrat d'alternance" icon={Repeat} subtitle="Le contrat signé tient lieu de convention de stage ; votre suivi se fait par des entretiens répartis sur l'année" actions={<BadgeConvention st={st} />}>
+            <EncartAlternance s={s} st={st} pour="etudiant" />
+          </Card>
+        </div>
+      ))}
+
+      {stages.some((st) => !st.contrat && (st.conventionDoc || st.conventionManuelle)) && (
         <div className="mt-5">
           <Card title="Mes conventions de stage" icon={FileSignature} subtitle="Signature électronique dans l'ordre : vous, puis le tuteur entreprise, puis l'établissement">
             <div className="space-y-6">
-              {stages.filter((st) => st.conventionDoc || st.conventionManuelle).map((st) => (
+              {stages.filter((st) => !st.contrat && (st.conventionDoc || st.conventionManuelle)).map((st) => (
                 <div key={st.id}>
                   <p className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">Stage {promoLabel(st.niveau)} — {st.entreprise} <BadgeConvention st={st} /></p>
                   <ConventionPanel key={`${e.id}-${st.id}`} s={s} st={st} role="etudiant" signataire={{ nom: `${e.prenom} ${e.nom}`, qualite: `Étudiant(e) ${promoLabel(e.promo)}` }} />

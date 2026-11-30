@@ -260,6 +260,22 @@ const stages: Stage[] = [
   st("s10a", "e10", "DCG1", "Fiduciaire Marchand", "Villefranche-sur-Saône", "Expertise comptable", "ty7", "2026-06-01", "2026-06-19", "Validée équipe"),
   st("s11a", "e11", "DCG1", "Mairie de Villeurbanne – Service RH", "Villeurbanne", "Secteur public", "ty6", "2026-06-01", "2026-06-19", "Signée tuteur"),
   st("s12a", "e12", "DCG1", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-06-01", "2026-06-19", "Validée équipe"),
+  // Alternant (démonstration) : contrat d'apprentissage sur DCG 2 et DCG 3, validé par l'équipe, un entretien de démarrage
+  st("s12c", "e12", "DCG2", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-09-01", "2028-08-31", "Manquante", {
+    semaines: 52, convention: "Validé", ficheSignaletique: "Validé", conventionDoc: undefined, pointMiParcours: { fait: false }, visaConfidentialite: false,
+    missions: "Tenue et révision de dossiers clients (TPE), déclarations de TVA, préparation des bilans, accueil téléphonique des clients du cabinet.",
+    contrat: { type: "Apprentissage", rythme: "2 jours à l'école, 3 jours au cabinet", joursEntrepriseParSemaine: 3, cfa: "CFA partenaire de l'établissement" },
+    conventionManuelle: { dateSignature: "2026-08-25", valideLe: "2026-09-02T09:15:00.000Z", validePar: "Claire Morel", email: "c.morel@etab.exemple.fr" },
+    journalConvention: [{ date: "2026-09-02T09:15:00.000Z", par: "Claire Morel", email: "c.morel@etab.exemple.fr", action: "Contrat validé : signé à la main le 25/08/2026 (sans copie numérisée)" }],
+    entretiens: [{
+      id: "ent12a", date: "2026-10-08", objet: "Entretien de démarrage", mode: "Sur place", enseignantId: "t1",
+      participants: "Philippe Durand (maître d'apprentissage), Nathan Blanc, Claire Morel",
+      missions: "Prise en main du logiciel de production, saisie de trois dossiers de TPE, préparation des déclarations de TVA mensuelles.",
+      progression: "Intégration rapide dans l'équipe. Doit gagner en aisance au téléphone avec les clients.",
+      lienUE13: "Échanges téléphoniques avec les clients pour obtenir les pièces manquantes : situation intéressante pour la Partie 2.",
+      alerte: false, suite: "Point d'étape en janvier, avant la période fiscale.", redigePar: "Claire Morel", redigeLe: "2026-10-08T16:00:00.000Z",
+    }],
+  }),
   // DCG 3 : historiques
   st("s13a", "e13", "DCG1", "Fiduciaire Marchand", "Villefranche-sur-Saône", "Expertise comptable", "ty7", "2025-06-02", "2025-06-20", "Validée équipe"),
   st("s13b", "e13", "DCG2", "Industries Mécaniques du Centre", "Clermont-Ferrand", "Industrie", "ty3", "2026-06-01", "2026-07-03", "Signée tuteur", { evaluation: { competencesTechniques: 5, postureCommunication: 4, autonomie: 5, appreciationGlobale: 5, commentaire: "Excellente stagiaire, force de proposition.", date: "2026-07-03" } }),

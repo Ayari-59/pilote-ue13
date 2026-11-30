@@ -50,6 +50,10 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
     },
     {
       id: "introduction",
+      alternance: [
+        "Présentez votre parcours en alternance : type de contrat, employeur, rythme (par exemple 2 jours à l'école, 3 jours en entreprise) et durée, au lieu des périodes de stage de 3 et 5 semaines.",
+        "Montrez en une phrase ce que la durée du contrat vous a permis d'observer (évolution d'un dossier, cycle complet d'une clôture, saisonnalité de l'activité).",
+      ],
       court: "Introduction",
       titre: "Introduction générale",
       promos: ["DCG3"],
@@ -78,6 +82,12 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
     },
     {
       id: "partie1",
+      alternance: [
+        "Présentez l'organisation qui vous emploie et votre poste d'alternant, avec votre maître d'apprentissage (ou tuteur) cité par sa fonction.",
+        "Le tableau des missions couvre toute la durée du contrat : regroupez-les par période (début, milieu, fin d'année) pour montrer la montée en compétences et en autonomie.",
+        "Appuyez-vous sur les comptes rendus de vos entretiens de suivi pour dater les missions et les compétences acquises.",
+        "Respectez la même limite de pages que les autres candidats : sélectionnez les missions les plus significatives plutôt que de tout lister.",
+      ],
       court: "Partie 1",
       titre: "Présentation de l'organisation et des missions",
       promos: ["DCG2", "DCG3"],
@@ -117,6 +127,11 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
     },
     {
       id: "partie2",
+      alternance: [
+        "Choisissez une situation de communication précise et datée parmi celles vécues pendant le contrat, même si votre fiche d'observation DCG 1 portait sur une autre période.",
+        "Votre statut de salarié en alternance fait partie du contexte : il peut expliquer votre place dans l'échange (collègue, interlocuteur des clients, relais du maître d'apprentissage).",
+        "La durée de l'alternance permet souvent de mesurer les effets d'une préconisation : dites ce qui a été mis en place et ce que cela a changé.",
+      ],
       court: "Partie 2",
       titre: "Analyse d'une situation de communication professionnelle",
       promos: ["DCG2", "DCG3"],
@@ -155,6 +170,11 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
     },
     {
       id: "partie3",
+      alternance: [
+        "La problématique peut s'appuyer sur des données suivies sur plusieurs mois : c'est un atout de l'alternance pour le diagnostic.",
+        "Faites valider le sujet par votre maître d'apprentissage ou tuteur (visa de confidentialité) avant de recueillir les données.",
+        "Distinguez ce que vous avez observé de ce que vous avez vous-même mis en œuvre dans le cadre de vos missions.",
+      ],
       court: "Partie 3",
       titre: "Développement structuré sur une problématique",
       promos: ["DCG3"],
@@ -197,6 +217,9 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
     },
     {
       id: "conclusion",
+      alternance: [
+        "Faites le bilan de l'année (ou des années) d'alternance et dites ce qu'elle apporte à votre projet : poursuite chez l'employeur, DSCG en alternance, autre orientation.",
+      ],
       court: "Conclusion",
       titre: "Conclusion générale",
       promos: ["DCG3"],
@@ -242,6 +265,9 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
     },
     {
       id: "annexes",
+      alternance: [
+        "Joignez l'attestation employeur de fin de contrat (ou, si le contrat est en cours, une attestation de présence) à la place des attestations de stage.",
+      ],
       court: "Annexes",
       titre: "Annexes",
       promos: ["DCG2", "DCG3"],
@@ -268,6 +294,12 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
 
 export function trameDe(s: AppState): TrameRapport {
   return parametresDe(s).trameRapport ?? TRAME_RAPPORT_DEFAUT;
+}
+
+/** Consignes « alternants » d'une partie : celles de l'établissement, sinon celles de la trame par défaut */
+export function consignesAlternance(p: PartieTrame): string[] {
+  if (p.alternance) return p.alternance;
+  return TRAME_RAPPORT_DEFAUT.parties.find((x) => x.id === p.id)?.alternance ?? [];
 }
 
 export const suiviDe = (e: Etudiant, partieId: string): SuiviPartie =>
@@ -298,6 +330,7 @@ export function trameWord(t: TrameRapport): string {
 <p class="consigne"><b>Objectif :</b> ${esc(p.objectif)}</p>
 <p class="consigne"><b>Attendus :</b></p><ul class="consigne">${p.attendus.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>
 ${p.blocs.map((b) => `<h2>${esc(b.titre)}</h2><p class="consigne">${esc(b.consigne)}</p>${b.exemple ? `<p class="consigne"><b>Exemple :</b> ${esc(b.exemple)}</p>` : ""}<p>[Rédigez ici]</p>`).join("\n")}
+${consignesAlternance(p).length ? `<p class="consigne"><b>Si vous êtes en alternance :</b></p><ul class="consigne">${consignesAlternance(p).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
 <p class="consigne"><b>Avant de déposer, vérifiez :</b></p><ul class="consigne">${p.verifications.map((x) => `<li>☐ ${esc(x.libelle)}</li>`).join("")}</ul>`;
   }).join("\n<br style=\"page-break-before:always\">\n");
 }

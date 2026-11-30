@@ -140,6 +140,8 @@ Les points ci-dessous ne figurent pas dans le cahier des charges ; ils sont **pa
 | H18 | Exports Pronote (liste des élèves) : intitulés courants pris en charge (« Élève », « Nom », « Prénom », « Classe(s) », « Adresse e-mail », colonnes des responsables ignorées), fichier .xls texte accepté ; **à confirmer sur un export réel** | `CHAMPS`, `COLONNE_RESPONSABLE`, `lireFichier`, `lireTexte` (`src/lib/import.ts`) |
 | H17 | Calendrier des stages (démo, demande du 27/11/2026) : DCG 1 = 3 semaines, DCG 2 = 5 semaines, tous deux à partir du premier lundi de juin (8 semaines au total) ; périodes modifiables dans Calendrier & échéances | `PARAMETRES_DEFAUT.periodesStage`, `REGLES.semainesParStage`, `seed.ts` |
 | H18 | Plan balisé du rapport : seules la structure en 3 parties, les limites de pages, le total de 40 p. hors annexes et bibliographie et la Charte IA en annexe 1 sont réglementaires ; page de garde, introduction et conclusion générales, consignes et exemples sont des recommandations (marquées comme telles), modifiables par l'équipe | `TRAME_RAPPORT_DEFAUT` (`src/lib/rapport.ts`) |
+| H19 | Alternance : le contrat d'apprentissage ou de professionnalisation signé tient lieu de convention de stage et compte pour l'obligation de 8 semaines ; semaines en entreprise estimées au prorata du rythme (jours en entreprise / 5), créditées au fil du contrat une fois celui-ci validé, puis en totalité avec l'attestation de fin de contrat ; **à confirmer auprès de l'inspection** | `semainesEntreprise`, `semainesEcoulees`, `semainesValidees` (`src/lib/rules.ts`) |
+| H20 | Suivi des alternants : entretien de démarrage dans les 60 jours du contrat, puis au moins un entretien tous les 90 jours (réglables dans la page Alternants) ; ils remplacent la visite de stage unique | `ALTERNANCE_DEFAUT`, `prochainEntretien` (`src/lib/rules.ts`) |
 
 Règles du cahier des charges **implémentées telles quelles** : 8 semaines cumulées avec attestation obligatoire ; minimum de 5 candidatures en DCG 1 ; rapport de 40 p. maximum hors annexes et bibliographie (P1 ≤ 6, P2 ≤ 4, P3 de 20 à 30) ; fiche d'observation en 5 rubriques ; Charte IA en annexe 1 ; anonymisation de l'établissement ; soutenance 15 + 45 min ; jury binôme sans le tuteur pédagogique.
 
@@ -281,3 +283,14 @@ Vocabulaire : le suivi des candidatures s'appelle « Mes candidatures » côté 
 - **Équipe** (`/equipe/rapport`, « Plan du rapport ») : suivi de l'avancement par promotion (état, points vérifiés, pages déposées hors limites en rouge, notes de l'étudiant), éditeur du plan (titres, pages, années, consignes, exemples, erreurs, points de vérification, ajout/ordre/suppression des parties et sous-parties), aperçu étudiant, retour au plan par défaut.
 - **Données** : le plan de l'établissement est enregistré dans `parametres.trameRapport` (ligne `config/general`, absent = plan par défaut) ; le suivi de l'étudiant dans `etudiant.suiviRapport` (champ JSON de sa fiche, modifiable par lui). Aucune modification SQL.
 - Test : `tests/e2e/rapport.js` (mode démonstration, port 3013).
+
+## Alternants (H19, H20)
+
+- **Statut** : à l'enregistrement de la période en entreprise, l'équipe choisit « Stage », « Contrat d'apprentissage » ou « Contrat de professionnalisation » (employeur, dates du contrat, rythme, jours en entreprise par semaine, CFA). Badge « Apprenti » / « Contrat pro » à côté du nom de l'élève.
+- **Contrat au lieu de la convention** : même validation manuelle que les conventions papier (case « Contrat signé », date, copie numérisée facultative, historique). Pas de circuit de signature électronique pour un contrat.
+- **Calendrier et alertes** : semaines en entreprise estimées d'après le rythme ; alertes « contrat non validé » et « entretien de suivi en retard » ; les contrats ne passent pas par la page Visites de stage.
+- **Maître d'apprentissage** : le tuteur entreprise du contrat ; dans son espace, il voit le contrat, les entretiens, l'évaluation et l'attestation de fin de contrat.
+- **Entretiens de suivi** (`/equipe/alternance`, « Alternants ») : démarrage, points d'étape, bilan de fin d'année, avec missions, progression, matière pour le rapport, alerte et suite à donner. L'élève et le maître d'apprentissage les consultent.
+- **Rapport** : mêmes parties et mêmes limites de pages ; chaque partie peut porter des « consignes pour les alternants » (`PartieTrame.alternance`), modifiables par l'équipe, affichées seulement aux alternants.
+- **Données** : champs `contrat` et `entretiens` de la fiche stage, `parametres.alternance` ; aucun script SQL (données en JSON).
+- Test : `tests/e2e/alternance.js` (mode démonstration, port 3013).

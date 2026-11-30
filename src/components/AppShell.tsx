@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Briefcase, FileText, Mic, Scale, Building2, BookOpen, GraduationCap, UserRound,
-  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine } from "lucide-react";
+  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat } from "lucide-react";
 import { actions, resetDemo, useAppState } from "@/lib/store";
 import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
 import type { Role } from "@/lib/types";
@@ -32,6 +32,7 @@ const NAV: Record<Role, { href: string; label: string; icon: LucideIcon }[]> = {
     { href: "/equipe/soutenances", label: "Soutenances blanches", icon: Mic },
     { href: "/equipe/tutorats", label: "Équité des tutorats", icon: Scale },
     { href: "/equipe/visites", label: "Visites de stage", icon: MapPin },
+    { href: "/equipe/alternance", label: "Alternants", icon: Repeat },
     { href: "/equipe/tuteurs", label: "Tuteurs entreprise", icon: Building2 },
     { href: "/equipe/cours", label: "Cours UE 13", icon: Library },
     { href: "/equipe/rapport", label: "Plan du rapport", icon: ListTree },

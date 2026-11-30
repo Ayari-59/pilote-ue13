@@ -36,8 +36,8 @@ export default function Conventions() {
 
   return (
     <div>
-      <PageHeader icon={FileSignature} title="Conventions de stage & signature électronique"
-        subtitle="Création de la convention tripartite à partir des données du stage, puis circuit de signature électronique dans l'ordre : étudiant → tuteur entreprise (Magic Link) → établissement. Une convention signée à la main peut aussi être validée par l'équipe, avec sa copie numérisée. Chaque validation est horodatée."
+      <PageHeader icon={FileSignature} title="Conventions de stage & contrats d'alternance"
+        subtitle="Création de la convention tripartite à partir des données du stage, puis circuit de signature électronique dans l'ordre : étudiant → tuteur entreprise (Magic Link) → établissement. Une convention signée à la main peut aussi être validée par l'équipe, avec sa copie numérisée. Pour un alternant, le contrat d'apprentissage ou de professionnalisation signé tient lieu de convention : l'équipe le valide de la même façon. Chaque validation est horodatée."
         actions={<Button icon={Plus} onClick={() => { setEtuStage(""); setNouveau(true); }}>Enregistrer un stage</Button>} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -70,12 +70,14 @@ export default function Conventions() {
                 return (
                   <tr key={st.id} className="hover:bg-slate-50">
                     <td className="px-5 py-2.5 font-medium">{nomEtu(st.etudiantId)}</td>
-                    <td className="px-3 py-2.5"><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> <span className="text-slate-700">{st.entreprise}</span><span className="block text-xs text-slate-400">{st.conventionDoc?.reference ?? "—"}</span></td>
+                    <td className="px-3 py-2.5"><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> {st.contrat && <Badge tone="violet">{st.contrat.type === "Apprentissage" ? "Apprentissage" : "Contrat pro"}</Badge>} <span className="text-slate-700">{st.entreprise}</span><span className="block text-xs text-slate-400">{st.contrat ? `Alternance · ${st.contrat.rythme}` : st.conventionDoc?.reference ?? "—"}</span></td>
                     <td className="px-3 py-2.5 text-xs">{formatDate(st.dateDebut)}{etat !== "Signée" && !stageTermine(st) && <span className={j <= 0 ? "ml-1 font-semibold text-rose-600" : j <= delai ? "ml-1 font-semibold text-amber-600" : "ml-1 text-slate-400"}>{j <= 0 ? "commencé" : `J-${j}`}</span>}</td>
                     <td className="px-3 py-2.5"><BadgeConvention st={st} /></td>
                     <td className="px-3 py-2.5 text-xs text-slate-600">{prochain ? LIBELLE_SIGNATAIRE[prochain] : "—"}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                      {etat === "Non créée"
+                      {st.contrat
+                        ? <Button size="sm" variant={st.conventionManuelle ? "secondary" : "success"} icon={st.conventionManuelle ? Eye : Stamp} onClick={() => setVoir(st.id)}>{st.conventionManuelle ? "Ouvrir" : "Valider le contrat"}</Button>
+                        : etat === "Non créée"
                         ? <>
                             <Button size="sm" variant="ghost" icon={Stamp} onClick={() => setVoir(st.id)}>Signée à la main</Button>
                             <Button size="sm" icon={FilePlus2} onClick={() => setCreer(st.id)}>Créer la convention</Button>
@@ -94,7 +96,7 @@ export default function Conventions() {
       </Card>
 
       {/* Consultation / signature établissement */}
-      <Modal open={!!stVoir} onClose={() => setVoir(null)} size="lg" title={stVoir ? `Convention${stVoir.conventionDoc ? ` ${stVoir.conventionDoc.reference}` : ""} — ${nomEtu(stVoir.etudiantId)}` : ""}
+      <Modal open={!!stVoir} onClose={() => setVoir(null)} size="lg" title={stVoir ? stVoir.contrat ? `Contrat d'alternance — ${nomEtu(stVoir.etudiantId)}` : `Convention${stVoir.conventionDoc ? ` ${stVoir.conventionDoc.reference}` : ""} — ${nomEtu(stVoir.etudiantId)}` : ""}
         footer={stVoir && <>
           {stVoir.conventionDoc && etatConvention(stVoir) !== "Signée" && <Button variant="ghost" icon={Trash2} onClick={() => { actions.annulerConvention(stVoir.id); toast("Convention annulée (le journal des signatures est conservé)", "info"); setVoir(null); }}>Annuler et recréer</Button>}
           <Button variant="secondary" onClick={() => setVoir(null)}>Fermer</Button>
@@ -103,6 +105,7 @@ export default function Conventions() {
           <div className="space-y-4">
             {stVoir.conventionDoc
               ? <ConventionPanel key={stVoir.id} s={s} st={stVoir} role="etablissement" signataire={{ nom: "Claire Morel", qualite: "Coordinatrice UE 13, pour le chef d'établissement" }} sansEncartManuelle />
+              : stVoir.contrat ? <p className="text-sm text-slate-600">{stVoir.contrat.type} chez {stVoir.entreprise}, du {formatDate(stVoir.dateDebut)} au {formatDate(stVoir.dateFin)} · rythme : {stVoir.contrat.rythme}{stVoir.contrat.cfa ? ` · ${stVoir.contrat.cfa}` : ""}. Pour un alternant, le contrat signé tient lieu de convention de stage : vérifiez-le puis validez-le ci-dessous.</p>
               : !stVoir.conventionManuelle && <p className="text-sm text-slate-600">Convention établie hors de la plateforme (par exemple sur le modèle de l&apos;organisme d&apos;accueil) et signée à la main : cochez la case ci-dessous pour la valider.</p>}
             {/* Validation manuelle : proposée tant que le circuit électronique n'est pas terminé */}
             {(stVoir.conventionManuelle || etatConvention(stVoir) !== "Signée") && (

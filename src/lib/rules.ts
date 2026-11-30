@@ -72,7 +72,9 @@ export const stagesDe = (s: AppState, etudiantId: string) =>
 export const stageCredite = (st: Stage) => st.attestation.statut !== "Manquante";
 
 export function semainesValidees(s: AppState, e: Etudiant): number {
-  const credit = stagesDe(s, e.id).filter(stageCredite).reduce((n, st) => n + st.semaines, 0);
+  // Alternance (HYPOTHÈSE H19) : tant que l'attestation n'est pas fournie, un contrat signé compte les semaines
+  // en entreprise déjà écoulées ; l'attestation de fin de contrat crédite la durée totale.
+  const credit = stagesDe(s, e.id).reduce((n, st) => n + (stageCredite(st) ? st.semaines : st.contrat && etatConvention(st) === "Signée" ? semainesEcoulees(st) : 0), 0);
   const equivalence = e.statutInscription === "Dispensé BTS CG" ? REGLES.equivalenceBTSCG : 0;
   return Math.min(credit + equivalence, 52);
 }
@@ -160,6 +162,55 @@ export function etatConvention(st: Stage): EtatConvention {
   return r === null ? "Signée" : r === "etudiant" ? "Attente étudiant" : r === "tuteur" ? "Attente tuteur" : "Attente établissement";
 }
 
+// --------------------------------------------------------------------------------------
+// Alternance : contrat d'apprentissage ou de professionnalisation à la place du stage
+// --------------------------------------------------------------------------------------
+export const estContrat = (st: Stage) => !!st.contrat;
+export const estAlternant = (s: AppState, etudiantId: string) => s.stages.some((st) => st.etudiantId === etudiantId && !!st.contrat);
+/** Contrat d'alternance de l'élève : celui en cours, sinon le plus récent */
+export function contratDe(s: AppState, etudiantId: string): Stage | undefined {
+  const c = stagesDe(s, etudiantId).filter((st) => st.contrat);
+  return c.find((st) => st.dateDebut <= today() && st.dateFin >= today()) ?? c[c.length - 1];
+}
+/** « Stage DCG 1 », « Apprentissage », « Contrat de professionnalisation » */
+export const libelleStage = (st: Stage) => st.contrat ? st.contrat.type : `Stage ${st.niveau.replace("DCG", "DCG ")}`;
+/** Document qui encadre la période en entreprise : convention (stage) ou contrat (alternance) */
+export const libelleDocument = (st: Stage) => st.contrat ? (st.contrat.type === "Apprentissage" ? "contrat d'apprentissage" : "contrat de professionnalisation") : "convention";
+export const libelleTuteur = (st: Stage) => st.contrat ? (st.contrat.type === "Apprentissage" ? "Maître d'apprentissage" : "Tuteur (contrat de professionnalisation)") : "Tuteur entreprise";
+
+/** Semaines calendaires de contrat (date à date) */
+export const semainesContrat = (debut: string, fin: string) =>
+  Math.max(0, Math.round((new Date(fin + "T12:00:00").getTime() - new Date(debut + "T12:00:00").getTime()) / (7 * 86400000)));
+/** Semaines passées en entreprise, au prorata du rythme (jours en entreprise sur 5) */
+export const semainesEntreprise = (debut: string, fin: string, joursEntreprise = 3) =>
+  Math.max(1, Math.min(52, Math.round(semainesContrat(debut, fin) * Math.min(5, Math.max(1, joursEntreprise)) / 5)));
+/** Semaines en entreprise déjà écoulées (contrat en cours) */
+export function semainesEcoulees(st: Stage): number {
+  if (st.dateDebut > today()) return 0;
+  const fin = st.dateFin < today() ? st.dateFin : today();
+  const total = semainesContrat(st.dateDebut, st.dateFin);
+  return total ? Math.min(st.semaines, Math.floor(st.semaines * semainesContrat(st.dateDebut, fin) / total)) : 0;
+}
+
+// HYPOTHÈSE H20 : premier entretien dans les 2 mois du contrat, puis au moins un entretien par trimestre (réglables)
+export const ALTERNANCE_DEFAUT = { premierEntretienJours: 60, intervalleEntretiensJours: 90 };
+export const OBJETS_ENTRETIEN = ["Entretien de démarrage", "Point d'étape", "Bilan de fin d'année"] as const;
+
+/** Prochain entretien attendu pour un contrat (null : contrat terminé ou pas encore commencé) */
+export function prochainEntretien(s: AppState, st: Stage): { date: string; jours: number; retard: boolean } | null {
+  if (!st.contrat || st.dateFin < today()) return null;
+  const p = parametresDe(s).alternance ?? ALTERNANCE_DEFAUT;
+  const faits = (st.entretiens ?? []).map((x) => x.date).sort();
+  const dernier = faits[faits.length - 1];
+  const base = dernier ?? st.dateDebut;
+  const d = new Date(base + "T12:00:00");
+  d.setDate(d.getDate() + (dernier ? p.intervalleEntretiensJours : p.premierEntretienJours));
+  let date = d.toISOString().slice(0, 10);
+  if (date > st.dateFin) date = st.dateFin;
+  const jours = joursAvant(date);
+  return { date, jours, retard: jours < 0 };
+}
+
 export const joursAvantDebut = (st: Stage) => Math.round((new Date(st.dateDebut + "T12:00:00").getTime() - new Date(today() + "T12:00:00").getTime()) / 86400000);
 
 // HYPOTHÈSE : alerte « à surveiller » 15 jours avant le début du stage (réglable)
@@ -174,6 +225,7 @@ export const PARAMETRES_DEFAUT: Parametres = {
   periodesStage: { DCG1: { debut: "2027-06-07", fin: "2027-06-25" }, DCG2: { debut: "2027-06-07", fin: "2027-07-09" } },
   soutenances: { dateDebut: "2026-12-08", dateFin: "2026-12-10", heureDebut: "09:00", heureFin: "17:00", salle: "B204", dureeExposeMin: REGLES.dureeExposeMin, dureeEntretienMin: REGLES.dureeEntretienMin, pauseMin: 0 },
   visites: { maxParEnseignant: 0, consignes: [] },
+  alternance: { premierEntretienJours: 60, intervalleEntretiensJours: 90 },
 };
 
 /**
@@ -199,6 +251,7 @@ export function parametresDe(s: AppState): Parametres {
     periodesStage: { ...PARAMETRES_DEFAUT.periodesStage, ...p.periodesStage },
     soutenances: { ...PARAMETRES_DEFAUT.soutenances, ...p.soutenances },
     visites: { ...PARAMETRES_DEFAUT.visites, ...p.visites },
+    alternance: { ...ALTERNANCE_DEFAUT, ...p.alternance },
   };
 }
 export const dureeCreneau = (p: Parametres) => p.soutenances.dureeExposeMin + p.soutenances.dureeEntretienMin + p.soutenances.pauseMin;
@@ -230,7 +283,7 @@ export type Gravite = "bloquant" | "attention";
 export interface Alerte {
   id: string;
   etudiantId: string;
-  type: "convention" | "attestation" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation";
+  type: "convention" | "attestation" | "entretien" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation";
   gravite: Gravite;
   message: string;
 }
@@ -242,6 +295,19 @@ export function calculerAlertes(s: AppState): Alerte[] {
     for (const st of stagesDe(s, e.id)) {
       const etat = etatConvention(st);
       const j = joursAvantDebut(st);
+      if (st.contrat) {
+        const doc = libelleDocument(st);
+        if (etat !== "Signée" && !stageTermine(st)) {
+          if (j <= 0) alertes.push({ id: `conv-${st.id}`, etudiantId: e.id, type: "convention", gravite: "bloquant", message: `${nom} : ${doc} chez ${st.entreprise} commencé sans contrat signé validé par l'équipe` });
+          else if (j <= parametresDe(s).delaiAlerteConvention) alertes.push({ id: `conv-${st.id}`, etudiantId: e.id, type: "convention", gravite: "attention", message: `${nom} : ${doc} non validé à J-${j} du début chez ${st.entreprise}` });
+        }
+        const pe = prochainEntretien(s, st);
+        if (pe?.retard && j <= 0) alertes.push({ id: `ent-${st.id}`, etudiantId: e.id, type: "entretien", gravite: "attention", message: `${nom} : entretien de suivi d'alternance en retard (attendu le ${formatDate(pe.date)}, ${st.entreprise})` });
+        if (stageTermine(st) && st.attestation.statut === "Manquante") {
+          alertes.push({ id: `att-${st.id}`, etudiantId: e.id, type: "attestation", gravite: "bloquant", message: `${nom} : attestation employeur de fin de contrat manquante (${st.entreprise}, terminé le ${formatDate(st.dateFin)})` });
+        }
+        continue;
+      }
       if (etat !== "Signée" && !stageTermine(st)) {
         if (j <= 0) alertes.push({ id: `conv-${st.id}`, etudiantId: e.id, type: "convention", gravite: "bloquant", message: `${nom} : stage ${st.niveau} chez ${st.entreprise} commencé sans convention entièrement signée (${etat.toLowerCase()})` });
         else if (j <= parametresDe(s).delaiAlerteConvention) alertes.push({ id: `conv-${st.id}`, etudiantId: e.id, type: "convention", gravite: "attention", message: `${nom} : convention non signée à J-${j} du stage chez ${st.entreprise} (${etat.toLowerCase()})` });
@@ -252,7 +318,7 @@ export function calculerAlertes(s: AppState): Alerte[] {
     }
     if (e.promo === "DCG1") {
       const n = s.candidatures.filter((c) => c.etudiantId === e.id).length;
-      const aStage = stagesDe(s, e.id).some((st) => st.niveau === "DCG1");
+      const aStage = stagesDe(s, e.id).some((st) => st.niveau === "DCG1" || !!st.contrat);
       if (n < REGLES.candidaturesMinDCG1 && !aStage) {
         alertes.push({ id: `cand-${e.id}`, etudiantId: e.id, type: "candidatures", gravite: "attention", message: `${nom} : seulement ${n} candidature(s) enregistrée(s) (minimum ${REGLES.candidaturesMinDCG1})` });
       }
@@ -405,8 +471,8 @@ const visiteActive = (st: Stage) => st.visite?.statut !== "Annulée";
 /** Nombre de visites (non annulées) confiées à un enseignant */
 export const chargeVisites = (s: AppState, enseignantId: string) =>
   s.stages.filter((st) => st.visite?.enseignantId === enseignantId && visiteActive(st)).length;
-/** Stages qui donnent lieu à une visite : DCG 1 et DCG 2, en cours ou à venir (ou déjà concernés par une visite) */
-export const stagesAVisiter = (s: AppState) => s.stages.filter((st) => st.entreprise && (st.niveau === "DCG1" || st.niveau === "DCG2") && (st.dateFin >= today() || !!st.visite?.enseignantId));
+/** Stages qui donnent lieu à une visite : DCG 1 et DCG 2 hors alternance (suivi par entretiens), en cours ou à venir (ou déjà concernés par une visite) */
+export const stagesAVisiter = (s: AppState) => s.stages.filter((st) => st.entreprise && !st.contrat && (st.niveau === "DCG1" || st.niveau === "DCG2") && (st.dateFin >= today() || !!st.visite?.enseignantId));
 
 /**
  * Répartition équitable des visites sans enseignant.

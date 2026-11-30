@@ -10,6 +10,7 @@ import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSem
 import { StageFormModal } from "@/components/StageFormModal";
 import { BadgeConvention } from "@/components/Convention";
 import Link from "next/link";
+import { BadgeAlternant } from "@/components/Alternance";
 
 type Onglet = "cv" | "crm" | "stage" | "fiche";
 
@@ -94,7 +95,7 @@ export default function ParcoursDCG1() {
                 const last = cs.map((c) => c.date).sort().pop();
                 return (
                   <tr key={e.id} className="hover:bg-slate-50">
-                    <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}</td>
+                    <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></td>
                     <td className="px-3 py-2.5"><Badge tone={cs.length >= REGLES.candidaturesMinDCG1 ? "emerald" : "rose"}>{cs.length} / {REGLES.candidaturesMinDCG1} min.</Badge></td>
                     <td className="px-3 py-2.5">{rel}</td>
                     <td className="px-3 py-2.5">{ent}</td>
@@ -170,7 +171,7 @@ export default function ParcoursDCG1() {
                 const st = stagesDe(s, e.id).find((x) => x.niveau === "DCG1");
                 return (
                   <tr key={e.id} className="hover:bg-slate-50">
-                    <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}</td>
+                    <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></td>
                     <td className="px-3 py-2.5 text-xs text-slate-500">{st ? st.entreprise : "—"}</td>
                     <td className="px-3 py-2.5"><Badge tone={n === 5 ? "emerald" : n ? "amber" : "slate"}>{n} / 5</Badge></td>
                     <td className="px-3 py-2.5 text-xs text-slate-500">{formatDate(f.dateDepot)}</td>

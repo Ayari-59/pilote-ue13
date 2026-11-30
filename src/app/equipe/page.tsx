@@ -13,6 +13,7 @@ import {
 import { Badge, Card, FilterChips, PageHeader, ProgressBar, SearchInput, StatCard, StatutBadge, EmptyState } from "@/components/ui";
 import { DossierEtudiantModal, JaugeSemaines, ProchainesEcheances } from "@/components/shared";
 import type { Promo } from "@/lib/types";
+import { BadgeAlternant } from "@/components/Alternance";
 
 const TYPES: { value: Alerte["type"] | "tous"; label: string }[] = [
   { value: "tous", label: "Toutes" },
@@ -132,7 +133,7 @@ export default function VueEnsemble() {
                 const n = alertes.filter((a) => a.etudiantId === e.id).length;
                 return (
                   <tr key={e.id} className="hover:bg-slate-50">
-                    <td className="px-5 py-2.5 font-medium text-slate-800">{e.prenom} {e.nom}</td>
+                    <td className="px-5 py-2.5 font-medium text-slate-800">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></td>
                     <td className="px-3 py-2.5"><Badge tone="indigo">{promoLabel(e.promo)}</Badge></td>
                     <td className="px-3 py-2.5"><StatutBadge statut={e.statutInscription} /></td>
                     <td className="px-3 py-2.5"><JaugeSemaines s={s} e={e} compact /></td>

@@ -5,7 +5,7 @@ import type { AppState, ConventionStage, RoleSignataire, Stage } from "@/lib/typ
 import { useStatutCloud } from "@/lib/cloud";
 import { texteConvention, verifierConvention, nomConcorde, type VerificationConvention } from "@/lib/signature";
 import { actions } from "@/lib/store";
-import { ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, prochainSignataire, etatConvention, formatDate, formatDateHeure, type EtatConvention } from "@/lib/rules";
+import { libelleDocument, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, prochainSignataire, etatConvention, formatDate, formatDateHeure, type EtatConvention } from "@/lib/rules";
 import { Badge, Button, Callout, Checkbox, Field, Input, cx, toast, type Tone } from "./ui";
 import { BoutonDepot, LienDocument } from "./Depot";
 import { modeDepot, supprimerFichier, type RefDocument } from "@/lib/documents";
@@ -15,6 +15,7 @@ export const TONE_CONVENTION: Record<EtatConvention, Tone> = {
 };
 export const BadgeConvention = ({ st }: { st: Stage }) => {
   const e = etatConvention(st);
+  if (st.contrat) return st.conventionManuelle ? <Badge tone="emerald" icon={Stamp}>Contrat signé</Badge> : <Badge tone={e === "Non créée" ? "amber" : TONE_CONVENTION[e]}>Contrat à valider</Badge>;
   if (st.conventionManuelle) return <Badge tone="emerald" icon={Stamp}>Signée (manuscrite)</Badge>;
   return <Badge tone={TONE_CONVENTION[e]} icon={e === "Signée" ? CheckCircle2 : e === "Non créée" ? undefined : Clock}>{e === "Non créée" ? "Convention non créée" : e}</Badge>;
 };
@@ -109,6 +110,7 @@ export function ConventionPanel({ s, st, role, signataire, sansEncartManuelle = 
   const texte = useMemo(() => c?.contenuFige ?? texteConvention(s, st), [c?.contenuFige, s, st]);
   const verif = useMemo(() => verifierConvention(c), [c]);
   if (!c) return st.conventionManuelle ? <EncartManuelle st={st} />
+    : st.contrat ? <Callout tone="amber">Le {libelleDocument(st)} n&apos;a pas encore été validé par l&apos;équipe pédagogique.</Callout>
     : <Callout tone="amber">La convention de ce stage n&apos;a pas encore été créée par l&apos;équipe pédagogique.</Callout>;
 
   // Identité du signataire : celle du compte connecté (mode Supabase), sinon celle de la fiche
@@ -172,6 +174,12 @@ export function ConventionPanel({ s, st, role, signataire, sansEncartManuelle = 
 export function EncartManuelle({ st }: { st: Stage }) {
   const m = st.conventionManuelle;
   if (!m) return null;
+  if (st.contrat) return (
+    <Callout tone="emerald" icon={Stamp} title={`${libelleDocument(st)[0].toUpperCase()}${libelleDocument(st).slice(1)} signé`}>
+      Contrat signé par l&apos;alternant et l&apos;employeur{m.dateSignature ? ` le ${formatDate(m.dateSignature)}` : ""}, vérifié et validé par {m.validePar} le {formatDateHeure(m.valideLe)}. Il tient lieu de convention de stage.
+      <span className="mt-1 block">{m.scan ? <>Copie numérisée : <LienDocument doc={m.scan} /></> : "Copie numérisée non déposée."}</span>
+    </Callout>
+  );
   return (
     <Callout tone="emerald" icon={Stamp} title="Convention signée à la main">
       Signature manuscrite des parties{m.dateSignature ? ` le ${formatDate(m.dateSignature)}` : ""}, validée par {m.validePar} le {formatDateHeure(m.valideLe)}. Elle vaut validation au même titre qu&apos;une signature électronique.
@@ -202,13 +210,15 @@ export function ValidationManuellePanel({ s, st, valideurDefaut }: { s: AppState
   const [retrait, setRetrait] = useState(false);
   const m = st.conventionManuelle;
   const journal = st.journalConvention ?? [];
+  const contrat = !!st.contrat;
+  const doc = libelleDocument(st);
   const aide = modeDepot() === "lien"
-    ? "Déposez la convention scannée dans l'espace de stockage de l'établissement, puis collez ou choisissez son lien de partage."
+    ? contrat ? "Déposez le contrat scanné dans l'espace de stockage de l'établissement, puis collez ou choisissez son lien de partage." : "Déposez la convention scannée dans l'espace de stockage de l'établissement, puis collez ou choisissez son lien de partage."
     : "PDF de préférence (5 Mo maximum).";
 
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Stamp className="h-4 w-4 text-slate-500" />Signature manuscrite (convention papier)</p>
+      <p className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Stamp className="h-4 w-4 text-slate-500" />{contrat ? `Validation du ${doc}` : "Signature manuscrite (convention papier)"}</p>
       {m ? (
         <>
           <EncartManuelle st={st} />
@@ -231,10 +241,12 @@ export function ValidationManuellePanel({ s, st, valideurDefaut }: { s: AppState
         </>
       ) : (
         <>
-          <Checkbox checked={coche} onChange={setCoche} label={<><b>Convention signée manuellement</b> par l&apos;étudiant, l&apos;organisme d&apos;accueil et l&apos;établissement. Je l&apos;ai vérifiée : elle vaut validation au même titre qu&apos;une signature électronique.</>} />
+          {contrat
+            ? <Checkbox checked={coche} onChange={setCoche} label={<><b>Contrat signé</b> par l&apos;alternant et l&apos;employeur ({doc}). Je l&apos;ai vérifié (dates, rythme, maître d&apos;apprentissage ou tuteur) : il tient lieu de convention de stage.</>} />
+            : <Checkbox checked={coche} onChange={setCoche} label={<><b>Convention signée manuellement</b> par l&apos;étudiant, l&apos;organisme d&apos;accueil et l&apos;établissement. Je l&apos;ai vérifiée : elle vaut validation au même titre qu&apos;une signature électronique.</>} />}
           {coche && (
             <div className="space-y-3 pl-6">
-              <Field label="Date de la dernière signature (facultatif)">
+              <Field label={contrat ? "Date de signature du contrat (facultatif)" : "Date de la dernière signature (facultatif)"}>
                 <Input type="date" value={dateSig} onChange={(ev) => setDateSig(ev.target.value)} className="max-w-[12rem]" />
               </Field>
               <div>
@@ -242,15 +254,15 @@ export function ValidationManuellePanel({ s, st, valideurDefaut }: { s: AppState
                 {scan ? (
                   <p className="flex flex-wrap items-center gap-2 text-sm"><LienDocument doc={scan} /><button type="button" className="text-xs text-slate-500 hover:underline" onClick={() => { void supprimerFichier(scan.chemin); setScan(null); }}>retirer</button></p>
                 ) : (
-                  <BoutonDepot eleveId={st.etudiantId} categorie="convention" variante="secondaire" libelle="Joindre la convention scannée" onDepose={setScan} />
+                  <BoutonDepot eleveId={st.etudiantId} categorie="convention" variante="secondaire" libelle={contrat ? "Joindre le contrat scanné" : "Joindre la convention scannée"} onDepose={setScan} />
                 )}
                 <p className="mt-1 text-xs text-slate-500">{aide} Elle sera rangée dans le dossier de l&apos;étudiant.</p>
               </div>
               <Button variant="success" icon={CheckCircle2} disabled={!moi.nom} onClick={() => {
                 actions.validerConventionManuelle(st.id, { validePar: moi.nom, email: moi.email, dateSignature: dateSig || undefined, scan: scan ?? undefined });
-                toast("Convention validée (signature manuscrite)");
+                toast(contrat ? "Contrat validé" : "Convention validée (signature manuscrite)");
                 setCoche(false); setScan(null); setDateSig("");
-              }}>Valider la convention</Button>
+              }}>{contrat ? "Valider le contrat" : "Valider la convention"}</Button>
               <p className="text-xs text-slate-500">Validation enregistrée au nom de <b>{moi.nom || "—"}</b>{moi.email ? ` (${moi.email})` : ""}, avec la date et l&apos;heure.</p>
             </div>
           )}
