@@ -215,6 +215,23 @@ export const AIDES: Record<string, Aide> = {
       "En « Mode édition », ajoutez des liens vers vos cours hébergés ailleurs (Drive, OneDrive, Moodle…) dans « Cours & ressources » ; les boutons « Choisir dans Google Drive / OneDrive » remplissent le lien pour vous.",
     ],
   },
+  "/equipe/rapport": {
+    titre: "Plan du rapport",
+    pour: "Équipe pédagogique",
+    objectif: "Définir le plan balisé du rapport de stage que voient les étudiants (consignes, exemples, erreurs fréquentes, points d'auto-vérification) et suivre l'avancement de la rédaction de chacun.",
+    etapes: [
+      "« Suivi des étudiants » : choisissez la promotion. Chaque colonne montre l'état déclaré par l'étudiant, les points vérifiés et, s'il a déposé une version, le nombre de pages (en rouge hors limites).",
+      "« Notes » ouvre les notes de travail que l'étudiant a écrites pour chaque partie.",
+      "« Modifier le plan » : dépliez une partie, adaptez le titre, les limites de pages, les années concernées, les consignes, les exemples et les points de vérification, puis « Enregistrer ».",
+      "« Aperçu étudiant » montre exactement ce que voient les élèves.",
+      "« Trame balisée (.doc) » télécharge un document Word avec tous les titres et les consignes, prêt à remplir.",
+    ],
+    astuces: [
+      "Les éléments marqués « Recommandation » ne sont pas réglementaires (page de garde, introduction, conclusion) : gardez-les, modifiez-les ou supprimez-les selon vos consignes.",
+      "Modifier le texte d'un point de vérification conserve les cases déjà cochées par les étudiants.",
+      "« Revenir au plan par défaut » remplace votre version par celle de SupStage.",
+    ],
+  },
   "/equipe/calendrier": {
     titre: "Calendrier & échéances",
     pour: "Équipe pédagogique",
@@ -252,6 +269,19 @@ export const AIDES: Record<string, Aide> = {
     pour: "Étudiant",
     objectif: "Les consignes de votre période, une checklist personnelle et les trames modèles à télécharger.",
     etapes: ["Lisez le guide de votre promotion.", "Cochez la checklist au fur et à mesure.", "Téléchargez les trames (CV, lettre, fiche d'observation, rapport).", "« Imprimer » pour une version papier."],
+  },
+  "/etudiant/rapport": {
+    titre: "Mon rapport de stage",
+    pour: "Étudiant",
+    objectif: "Rédiger votre rapport partie par partie : le plan balisé vous donne, pour chaque partie, l'objectif, les attendus du jury, des consignes et des exemples, les erreurs fréquentes et une liste de points à vérifier avant chaque dépôt.",
+    etapes: [
+      "Choisissez une partie dans le plan à gauche : celles marquées « cette année » sont à travailler maintenant.",
+      "Dépliez chaque sous-partie pour lire la consigne, l'exemple réussi et la formulation à éviter.",
+      "Notez vos idées dans « Mes notes et idées » (enregistrées quand vous quittez le champ).",
+      "Avant de déposer une version, cochez les points d'auto-vérification puis indiquez « Relue et vérifiée ».",
+      "« Trame balisée (.doc) » télécharge un document Word avec tous les titres et les consignes, à remplir.",
+    ],
+    astuces: ["Le retour de l'équipe sur chaque partie s'affiche en haut de la partie.", "Le dépôt des versions V1, V2 et définitive se fait dans « Mon parcours »."],
   },
   "/tuteur": {
     titre: "Mon stagiaire",

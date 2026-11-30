@@ -1,0 +1,303 @@
+// Plan balisé du rapport de stage UE 13 et guidage de la rédaction.
+// La trame par défaut ci-dessous est modifiable par l'équipe pédagogique (page « Plan du rapport ») :
+// la version de l'établissement est enregistrée dans les paramètres (config « general »).
+// Les éléments marqués `hypothese: true` sont des recommandations d'usage, à aligner sur le texte
+// officiel (arrêté du 4 août 2025, annexe 1) et sur les consignes de l'établissement.
+import type { AppState, Etudiant, Promo, EtatPartie, PartieTrame, SuiviPartie, TrameRapport } from "./types";
+export type { EtatPartie, BlocTrame, PartieTrame, SuiviPartie, TrameRapport } from "./types";
+import { REGLES, parametresDe } from "./rules";
+
+export const ETATS_PARTIE: { id: EtatPartie; label: string; tone: "slate" | "amber" | "sky" | "emerald" }[] = [
+  { id: "a-faire", label: "À commencer", tone: "slate" },
+  { id: "en-cours", label: "En cours de rédaction", tone: "amber" },
+  { id: "redige", label: "Rédigée", tone: "sky" },
+  { id: "relu", label: "Relue et vérifiée", tone: "emerald" },
+];
+
+const v = (id: string, libelle: string) => ({ id, libelle });
+
+export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
+  parties: [
+    {
+      id: "liminaires",
+      court: "Liminaires",
+      titre: "Page de garde, remerciements et sommaire",
+      promos: ["DCG3"],
+      horsTotal: true,
+      hypothese: true,
+      objectif: "Donner au jury, en un coup d'œil, l'identité du rapport et son organisation.",
+      attendus: [
+        "Une page de garde sobre : titre du rapport, problématique de la Partie 3, nom du candidat, session, période(s) de stage.",
+        "Aucune mention de l'établissement de formation (nom, logo, ville) : il est anonymisé dans tout le rapport.",
+        "Un sommaire paginé qui reprend exactement les titres du rapport.",
+      ],
+      blocs: [
+        { id: "lim-garde", titre: "Page de garde", consigne: "Titre informatif, problématique, prénom et nom, « DCG — UE 13 Communication professionnelle — Session 2027 », organisation(s) d'accueil (ou mention anonymisée), dates des stages.",
+          exemple: "« Fiabiliser la facturation d'un cabinet en croissance : quels outils de contrôle pour une petite structure ? » — Rapport de stage DCG UE 13, session 2027.",
+          aEviter: "« Mon rapport de stage » avec le logo du lycée ou de l'école." },
+        { id: "lim-remerciements", titre: "Remerciements (facultatifs)", consigne: "Quelques lignes, sans nom de l'établissement de formation ni de l'équipe pédagogique. Les personnes de l'organisation peuvent être citées par leur fonction." },
+        { id: "lim-sommaire", titre: "Sommaire", consigne: "Généré automatiquement par le traitement de texte (styles Titre 1, Titre 2, Titre 3), mis à jour juste avant le dépôt." },
+      ],
+      erreurs: [
+        "Laisser le nom ou le logo de l'établissement de formation (en-tête, pied de page, remerciements).",
+        "Un sommaire qui ne correspond plus aux titres après les dernières modifications.",
+      ],
+      verifications: [
+        v("lim-v1", "La page de garde contient le titre, la problématique, mon nom et la session"),
+        v("lim-v2", "L'établissement de formation n'apparaît nulle part (page de garde, en-têtes, remerciements)"),
+        v("lim-v3", "Le sommaire est généré automatiquement et à jour"),
+      ],
+    },
+    {
+      id: "introduction",
+      court: "Introduction",
+      titre: "Introduction générale",
+      promos: ["DCG3"],
+      pagesMax: 1,
+      hypothese: true,
+      objectif: "Situer le parcours de stage, faire comprendre le fil conducteur du rapport et annoncer son plan.",
+      attendus: [
+        "Une accroche liée au terrain (un fait, un chiffre, une situation vécue).",
+        "Les stages réalisés en une phrase : organisation(s), durée, service.",
+        "Le fil conducteur jusqu'à la problématique de la Partie 3.",
+        "L'annonce des trois parties.",
+      ],
+      blocs: [
+        { id: "int-accroche", titre: "Accroche et contexte", consigne: "Partez d'un élément concret observé en stage, pas d'une généralité.",
+          exemple: "« En juin, le cabinet a émis 340 factures en un mois, contre 210 l'année précédente, sans recrutement supplémentaire. »",
+          aEviter: "« De nos jours, la communication est très importante dans les entreprises. »" },
+        { id: "int-parcours", titre: "Le parcours de stage", consigne: "Organisation(s), secteur, durée (3 semaines en DCG 1, 5 semaines en DCG 2), service d'accueil." },
+        { id: "int-annonce", titre: "Annonce du plan", consigne: "Une phrase par partie, qui montre la progression : connaître l'organisation, analyser une situation de communication, traiter une problématique." },
+      ],
+      erreurs: ["Raconter tout le stage au lieu d'annoncer le fil conducteur.", "Une introduction rédigée en premier et jamais reprise : écrivez-la en dernier."],
+      verifications: [
+        v("int-v1", "L'accroche part d'un fait concret du stage"),
+        v("int-v2", "Le plan annoncé correspond exactement aux titres des parties"),
+        v("int-v3", "L'introduction tient sur une page environ"),
+      ],
+    },
+    {
+      id: "partie1",
+      court: "Partie 1",
+      titre: "Présentation de l'organisation et des missions",
+      promos: ["DCG2", "DCG3"],
+      rapportKey: "partie1",
+      pagesMax: REGLES.pagesMaxP1,
+      objectif: "Montrer que vous comprenez le fonctionnement de l'organisation d'accueil et la place des missions que vous y avez réalisées.",
+      attendus: [
+        "Une présentation analytique de l'organisation (et non une plaquette commerciale) : activité, structure, environnement.",
+        "Le service d'accueil et votre place dans ce service.",
+        "Les missions réalisées en DCG 1 et en DCG 2, reliées aux compétences et aux UE du DCG.",
+        `${REGLES.pagesMaxP1} pages maximum.`,
+      ],
+      blocs: [
+        { id: "p1-org", titre: "1.1 L'organisation : identité et activité", consigne: "Forme juridique, secteur, activité principale, taille (effectif, chiffre d'affaires ou budget), clientèle. Citez vos sources (site, rapport annuel, Infogreffe, entretien avec le tuteur). Anonymisez si l'organisation le demande.",
+          exemple: "« Le cabinet X, SARL d'expertise comptable de 14 salariés, accompagne 420 clients, principalement des TPE du commerce et de l'artisanat (source : entretien avec l'expert-comptable, juin 2026). »",
+          aEviter: "« Le cabinet X est un cabinet dynamique et à l'écoute de ses clients. »" },
+        { id: "p1-structure", titre: "1.2 Structure et environnement", consigne: "Organigramme simplifié (en figure, titré et commenté), principaux partenaires, contraintes réglementaires ou concurrentielles qui pèsent sur l'activité.",
+          exemple: "« L'organigramme (figure 1) montre une structure à deux niveaux : trois chefs de mission encadrent chacun un pôle (social, comptable, juridique), ce qui explique la circulation des informations par le chef de mission. »" },
+        { id: "p1-service", titre: "1.3 Le service d'accueil et ma place", consigne: "Rôle du service, personnes avec qui vous avez travaillé (par fonction), outils et logiciels utilisés, votre degré d'autonomie." },
+        { id: "p1-missions", titre: "1.4 Missions réalisées et compétences mobilisées", consigne: "Présentez les missions des deux stages, de préférence dans un tableau : mission, période, UE du DCG mobilisée, compétence développée, difficulté rencontrée.",
+          exemple: "« Lettrage des comptes clients (DCG 2, semaines 1 à 3) — UE 9 Comptabilité — rigueur et maîtrise du logiciel ; difficulté : écarts de règlement non justifiés, résolus avec le chef de mission. »",
+          aEviter: "« J'ai fait de la saisie, du classement et des photocopies. »" },
+      ],
+      erreurs: [
+        "Copier le site internet ou la plaquette de l'organisation.",
+        "Dépasser les 6 pages en détaillant l'historique de l'organisation.",
+        "Lister les tâches sans dire ce qu'elles vous ont appris.",
+        "Un organigramme sans titre, sans source et sans commentaire.",
+      ],
+      verifications: [
+        v("p1-v1", "Chaque information chiffrée a une source"),
+        v("p1-v2", "L'organigramme est titré, sourcé et commenté"),
+        v("p1-v3", "Les missions des deux stages sont reliées à des UE du DCG"),
+        v("p1-v4", "J'ai respecté l'anonymisation demandée par l'organisation"),
+        v("p1-v5", `La partie tient en ${REGLES.pagesMaxP1} pages maximum`),
+      ],
+    },
+    {
+      id: "partie2",
+      court: "Partie 2",
+      titre: "Analyse d'une situation de communication professionnelle",
+      promos: ["DCG2", "DCG3"],
+      rapportKey: "partie2",
+      pagesMax: REGLES.pagesMaxP2,
+      objectif: "Présenter une situation de communication vécue ou observée en stage, l'analyser avec les notions de l'UE 13 et en tirer des préconisations.",
+      attendus: [
+        "Une situation précise, datée et délimitée (réunion, entretien client, échange entre services, appel, courriel…).",
+        "Une analyse qui mobilise explicitement les outils de l'UE 13 : schéma de la communication, canal et support, bruits, communication interpersonnelle, en groupe, managériale.",
+        "Des préconisations argumentées et réalistes pour l'organisation.",
+        `${REGLES.pagesMaxP2} pages maximum.`,
+      ],
+      blocs: [
+        { id: "p2-situation", titre: "2.1 Présentation de la situation", consigne: "Reprenez votre fiche d'observation (rubriques 1 à 3) : contexte, acteurs (par fonction), objet de l'échange, déroulé. Restez factuel, au passé, sans jugement.",
+          exemple: "« Le 12 juin, lors de la réunion hebdomadaire du pôle social (5 participants, 45 min), la cheffe de mission annonce le passage à un nouveau logiciel de paie à compter de septembre. »",
+          aEviter: "« Il y avait une réunion où ça s'est mal passé parce que les gens n'étaient pas d'accord. »" },
+        { id: "p2-analyse", titre: "2.2 Analyse avec les outils de l'UE 13", consigne: "Pour chaque élément, nommez la notion, définissez-la brièvement, puis appliquez-la à la situation : émetteur, récepteur, message, code, canal, rétroaction, bruits (techniques, sémantiques, psychologiques, culturels), style de management, dynamique de groupe.",
+          exemple: "« Le message, transmis uniquement à l'oral, n'a pas permis de rétroaction : aucune question n'a été posée. Les deux gestionnaires les plus anciennes ont ensuite exprimé leur inquiétude en aparté, signe d'un bruit psychologique (crainte du changement) que le canal choisi n'a pas permis de traiter. »",
+          aEviter: "« La communication n'était pas bonne car il y avait du bruit. »" },
+        { id: "p2-preco", titre: "2.3 Bilan et préconisations", consigne: "Deux ou trois préconisations, chacune reliée à un dysfonctionnement identifié, avec ses moyens, son coût approximatif et ses limites. Terminez par ce que cette analyse vous a appris.",
+          exemple: "« Compléter l'annonce orale par une note écrite et une séance de questions-réponses une semaine plus tard, afin d'ouvrir un canal de rétroaction (coût : 1 h de réunion). »" },
+      ],
+      erreurs: [
+        "Raconter la situation sans l'analyser.",
+        "Citer des notions de cours sans les appliquer au cas.",
+        "Des préconisations vagues (« mieux communiquer ») ou irréalistes pour une petite structure.",
+        "Nommer des personnes : utilisez leur fonction.",
+      ],
+      verifications: [
+        v("p2-v1", "La situation est datée, délimitée et présentée de façon factuelle"),
+        v("p2-v2", "J'ai utilisé au moins trois notions de l'UE 13, chacune appliquée au cas"),
+        v("p2-v3", "Chaque préconisation répond à un dysfonctionnement identifié"),
+        v("p2-v4", "Les personnes sont désignées par leur fonction"),
+        v("p2-v5", `La partie tient en ${REGLES.pagesMaxP2} pages maximum`),
+      ],
+    },
+    {
+      id: "partie3",
+      court: "Partie 3",
+      titre: "Développement structuré sur une problématique",
+      promos: ["DCG3"],
+      rapportKey: "partie3",
+      pagesMin: REGLES.pagesMinP3,
+      pagesMax: REGLES.pagesMaxP3,
+      objectif: "Traiter une problématique ancrée dans le terrain et reliée à au moins une UE du DCG, avec une démarche structurée et argumentée.",
+      attendus: [
+        "Une problématique formulée sous forme de question, validée par l'équipe, reliée à au moins une UE du DCG.",
+        "Un cadre conceptuel appuyé sur des sources identifiées (manuels, textes, articles).",
+        "Une analyse du terrain fondée sur des données (documents, chiffres, entretiens, observations).",
+        "Des propositions ou une réponse argumentée, avec leurs limites.",
+        `Entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} pages.`,
+      ],
+      blocs: [
+        { id: "p3-intro", titre: "3.0 Introduction de la partie", consigne: "Contexte, intérêt du sujet pour l'organisation, problématique en une question, méthode de travail (sources, entretiens, données), annonce du plan.",
+          exemple: "« Comment un cabinet de 14 salariés peut-il réduire ses retards de facturation sans alourdir la charge des collaborateurs ? (UE 11 Contrôle de gestion, UE 4 Droit social) »",
+          aEviter: "« La facturation dans les cabinets comptables. » (un thème, pas une problématique)" },
+        { id: "p3-cadre", titre: "3.1 Cadre conceptuel", consigne: "Définissez les notions clés de l'UE mobilisée et présentez ce que disent les sources. Chaque emprunt est cité (auteur, année) et figure dans la bibliographie." },
+        { id: "p3-diagnostic", titre: "3.2 Diagnostic du terrain", consigne: "Présentez vos données (tableaux, graphiques titrés et sourcés), votre méthode de collecte, puis analysez : qu'est-ce qui fonctionne, qu'est-ce qui pose problème, pourquoi ?",
+          exemple: "« Sur les 60 dossiers étudiés (tableau 3), 41 % des factures sont émises plus de 15 jours après la fin de la mission ; les retards se concentrent sur les missions exceptionnelles, non prévues dans la lettre de mission. »" },
+        { id: "p3-propositions", titre: "3.3 Propositions et discussion", consigne: "Propositions hiérarchisées, chiffrées si possible, avec conditions de mise en œuvre et limites. Confrontez-les au cadre conceptuel." },
+        { id: "p3-conclusion", titre: "3.4 Conclusion de la partie", consigne: "Réponse claire à la problématique, limites de votre travail, ouverture." },
+      ],
+      erreurs: [
+        "Un thème au lieu d'une question problématisée.",
+        "Une partie théorique déconnectée du terrain (cours recopié).",
+        "Des affirmations sans données ni sources.",
+        `Moins de ${REGLES.pagesMinP3} pages : c'est un plancher réglementaire.`,
+        "Des contenus produits par une IA non déclarés dans le tableau de la Charte (annexe 1).",
+      ],
+      verifications: [
+        v("p3-v1", "Ma problématique est une question et elle a été validée par l'équipe"),
+        v("p3-v2", "Au moins une UE du DCG est explicitement mobilisée"),
+        v("p3-v3", "Chaque source citée figure dans la bibliographie"),
+        v("p3-v4", "Tableaux et graphiques sont numérotés, titrés, sourcés et commentés"),
+        v("p3-v5", "La conclusion répond clairement à la problématique"),
+        v("p3-v6", `La partie compte entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} pages`),
+      ],
+    },
+    {
+      id: "conclusion",
+      court: "Conclusion",
+      titre: "Conclusion générale",
+      promos: ["DCG3"],
+      pagesMax: 1,
+      hypothese: true,
+      objectif: "Faire le bilan du parcours de stage et le relier à votre projet professionnel.",
+      attendus: [
+        "Un bilan des apports des trois parties, sans les résumer une à une.",
+        "Les compétences développées et ce qui reste à travailler.",
+        "Le lien avec votre projet de poursuite d'études ou professionnel.",
+      ],
+      blocs: [
+        { id: "conc-bilan", titre: "Bilan", consigne: "Ce que le stage et le rapport vous ont appris, appuyé sur un ou deux exemples." },
+        { id: "conc-projet", titre: "Projet professionnel", consigne: "Comment cette expérience oriente votre suite de parcours (DSCG, master, cabinet, entreprise…).",
+          exemple: "« La Partie 3 m'a fait découvrir le contrôle de gestion en cabinet : je souhaite poursuivre en DSCG en alternance dans une structure de taille comparable. »" },
+      ],
+      erreurs: ["Introduire une idée nouvelle non traitée dans le rapport.", "Une conclusion purement affective (« ce stage m'a beaucoup plu »)."],
+      verifications: [
+        v("conc-v1", "La conclusion fait le lien avec mon projet professionnel"),
+        v("conc-v2", "Elle n'introduit aucune idée nouvelle"),
+      ],
+    },
+    {
+      id: "bibliographie",
+      court: "Bibliographie",
+      titre: "Bibliographie et sitographie",
+      promos: ["DCG2", "DCG3"],
+      horsTotal: true,
+      objectif: "Permettre au jury de retrouver chaque source utilisée.",
+      attendus: [
+        "Toutes les sources citées dans le texte, et seulement elles.",
+        "Une présentation homogène, classée par type (ouvrages, articles, textes, sites) puis par ordre alphabétique.",
+      ],
+      blocs: [
+        { id: "bib-format", titre: "Présentation d'une référence", consigne: "Ouvrage : NOM Prénom, Titre, éditeur, année. Site : auteur ou organisme, titre de la page, adresse, date de consultation.",
+          exemple: "« DUPONT Marie, Communication professionnelle DCG 13, Éditeur, 2026. » · « Ordre des experts-comptables, La lettre de mission, https://…, consulté le 3 mars 2027. »" },
+      ],
+      erreurs: ["Une liste de liens sans titre ni date de consultation.", "Des sources citées dans le texte mais absentes de la bibliographie."],
+      verifications: [
+        v("bib-v1", "Chaque référence citée dans le texte est dans la bibliographie"),
+        v("bib-v2", "Les sites internet ont une date de consultation"),
+      ],
+    },
+    {
+      id: "annexes",
+      court: "Annexes",
+      titre: "Annexes",
+      promos: ["DCG2", "DCG3"],
+      horsTotal: true,
+      objectif: "Rassembler les documents utiles à la compréhension, sans alourdir le corps du rapport.",
+      attendus: [
+        "Annexe 1 : le tableau officiel de la Charte des usages de l'IA, complété (même en l'absence d'usage).",
+        "Les attestations de stage et les documents de travail utiles (anonymisés).",
+        "Chaque annexe est numérotée, titrée et appelée dans le texte.",
+      ],
+      blocs: [
+        { id: "ann-ia", titre: "Annexe 1 — Tableau de la Charte des usages de l'IA", consigne: "Outil, partie concernée, finalité, requête résumée, usage fait du résultat, vérification réalisée. Trame téléchargeable dans « Guides de ma promotion »." },
+        { id: "ann-docs", titre: "Annexes suivantes", consigne: "Documents produits ou utilisés pendant le stage, anonymisés, avec un renvoi dans le texte (« voir annexe 3 »)." },
+      ],
+      erreurs: ["Oublier le tableau de la Charte IA en annexe 1.", "Des annexes jamais citées dans le texte.", "Des documents internes non anonymisés."],
+      verifications: [
+        v("ann-v1", "Le tableau de la Charte IA est en annexe 1"),
+        v("ann-v2", "Chaque annexe est numérotée, titrée et appelée dans le texte"),
+        v("ann-v3", "Les documents de l'organisation sont anonymisés"),
+      ],
+    },
+  ],
+};
+
+export function trameDe(s: AppState): TrameRapport {
+  return parametresDe(s).trameRapport ?? TRAME_RAPPORT_DEFAUT;
+}
+
+export const suiviDe = (e: Etudiant, partieId: string): SuiviPartie =>
+  e.suiviRapport?.[partieId] ?? { etat: "a-faire", verifs: {} };
+
+/** Parties à travailler pendant l'année de l'étudiant (DCG 1 : aperçu seulement) */
+export const partiesDeLAnnee = (t: TrameRapport, promo: Promo) => t.parties.filter((p) => p.promos.includes(promo));
+
+export function avancement(e: Etudiant, parties: PartieTrame[]) {
+  let faits = 0, total = 0;
+  for (const p of parties) {
+    const s = suiviDe(e, p.id);
+    total += p.verifications.length;
+    faits += p.verifications.filter((x) => s.verifs[x.id]).length;
+  }
+  return { faits, total, pct: total ? Math.round((faits / total) * 100) : 0 };
+}
+
+export const libellePages = (p: PartieTrame) =>
+  p.pagesMin && p.pagesMax ? `${p.pagesMin} à ${p.pagesMax} p.` : p.pagesMax ? `≤ ${p.pagesMax} p.` : p.pagesMin ? `≥ ${p.pagesMin} p.` : p.horsTotal ? "hors total" : "";
+
+/** Trame Word balisée, générée à partir du plan de l'établissement */
+export function trameWord(t: TrameRapport): string {
+  const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return t.parties.map((p) => {
+    const pages = libellePages(p);
+    return `<h1>${esc(p.court === p.titre ? p.titre : `${p.court} — ${p.titre}`)}${pages ? ` <span class="note">(${esc(pages)})</span>` : ""}</h1>
+<p class="consigne"><b>Objectif :</b> ${esc(p.objectif)}</p>
+<p class="consigne"><b>Attendus :</b></p><ul class="consigne">${p.attendus.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>
+${p.blocs.map((b) => `<h2>${esc(b.titre)}</h2><p class="consigne">${esc(b.consigne)}</p>${b.exemple ? `<p class="consigne"><b>Exemple :</b> ${esc(b.exemple)}</p>` : ""}<p>[Rédigez ici]</p>`).join("\n")}
+<p class="consigne"><b>Avant de déposer, vérifiez :</b></p><ul class="consigne">${p.verifications.map((x) => `<li>☐ ${esc(x.libelle)}</li>`).join("")}</ul>`;
+  }).join("\n<br style=\"page-break-before:always\">\n");
+}

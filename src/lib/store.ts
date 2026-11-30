@@ -11,7 +11,7 @@ import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
 import { PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
-import type { Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm } from "./types";
+import type { Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, SuiviPartie, TrameRapport } from "./types";
 
 const STORAGE_KEY = "ue13-suivi-dcg-v5";
 const ANCIENNE_CLE = "ue13-suivi-dcg-v4";
@@ -386,6 +386,23 @@ export const actions = {
   toggleChecklist: (etudiantId: string, itemId: string) => update((d) => {
     const e = findEtu(d, etudiantId);
     e.checklistGuide[itemId] = !e.checklistGuide[itemId];
+  }),
+
+  // Plan balisé du rapport : suivi personnel de l'étudiant (état, auto-vérification, notes)
+  majSuiviRapport: (etudiantId: string, partieId: string, fn: (sp: SuiviPartie) => void) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    const suivi = (e.suiviRapport ??= {});
+    const sp = structuredClone(suivi[partieId] ?? { etat: "a-faire", verifs: {} }) as SuiviPartie;
+    fn(sp);
+    sp.majLe = now();
+    suivi[partieId] = sp;
+  }),
+  /** Plan du rapport propre à l'établissement ; null rétablit la trame par défaut */
+  majTrameRapport: (trame: TrameRapport | null, auteur: string) => update((d) => {
+    const p = structuredClone(parametresDe(d));
+    if (trame) p.trameRapport = { ...structuredClone(trame), majLe: now(), majPar: auteur };
+    else delete p.trameRapport;
+    d.parametres = p;
   }),
 
   // ---------------- Administration des accès ----------------

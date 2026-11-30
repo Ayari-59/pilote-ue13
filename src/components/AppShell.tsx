@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Briefcase, FileText, Mic, Scale, Building2, BookOpen, GraduationCap, UserRound,
-  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library } from "lucide-react";
+  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine } from "lucide-react";
 import { actions, resetDemo, useAppState } from "@/lib/store";
 import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
 import type { Role } from "@/lib/types";
@@ -34,12 +34,14 @@ const NAV: Record<Role, { href: string; label: string; icon: LucideIcon }[]> = {
     { href: "/equipe/visites", label: "Visites de stage", icon: MapPin },
     { href: "/equipe/tuteurs", label: "Tuteurs entreprise", icon: Building2 },
     { href: "/equipe/cours", label: "Cours UE 13", icon: Library },
+    { href: "/equipe/rapport", label: "Plan du rapport", icon: ListTree },
     { href: "/equipe/guides", label: "Guides & circulaires", icon: BookOpen },
     { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
   ],
   etudiant: [
     { href: "/etudiant", label: "Mon parcours", icon: ClipboardList },
     { href: "/etudiant/cours", label: "Mes cours UE 13", icon: Library },
+    { href: "/etudiant/rapport", label: "Mon rapport de stage", icon: PenLine },
     { href: "/etudiant/guides", label: "Guides de ma promotion", icon: BookOpen },
   ],
   tuteur: [

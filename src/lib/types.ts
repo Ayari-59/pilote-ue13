@@ -242,6 +242,7 @@ export interface Etudiant {
     qcm: Record<string, { score: number; total: number; date: string; ratees?: string[] }>; // ratees : id des questions manquées
     rendus?: Record<string, RenduDevoir>; // clé : id de la séance
   };
+  suiviRapport?: Record<string, SuiviPartie>; // clé : id de la partie du plan balisé
 }
 
 /* ---------- Module « Cours UE 13 » ---------- */
@@ -271,6 +272,48 @@ export interface SequenceCours {
   objectif: string;
   seances: Seance[];
   qcm: QuestionQcm[];
+}
+
+/* ---------- Plan balisé du rapport de stage ---------- */
+export type EtatPartie = "a-faire" | "en-cours" | "redige" | "relu";
+
+/** Une sous-partie balisée du plan, avec sa consigne et un exemple */
+export interface BlocTrame {
+  id: string;
+  titre: string;
+  consigne: string;
+  exemple?: string; // formulation réussie
+  aEviter?: string; // formulation faible, pour comparer
+}
+
+export interface PartieTrame {
+  id: string;
+  court: string; // libellé court (ex. « Partie 1 »)
+  titre: string;
+  promos: Promo[]; // années où cette partie se travaille
+  rapportKey?: "partie1" | "partie2" | "partie3"; // lien avec le statut et le commentaire de l'équipe
+  pagesMin?: number;
+  pagesMax?: number;
+  horsTotal?: boolean; // non comptée dans les 40 pages
+  objectif: string;
+  attendus: string[];
+  blocs: BlocTrame[];
+  erreurs: string[];
+  verifications: { id: string; libelle: string }[];
+  hypothese?: boolean;
+}
+
+export interface TrameRapport {
+  parties: PartieTrame[];
+  majLe?: string;
+  majPar?: string;
+}
+
+export interface SuiviPartie {
+  etat: EtatPartie;
+  verifs: Record<string, boolean>;
+  notes?: string;
+  majLe?: string;
 }
 
 export interface GrilleSoutenance {
@@ -353,6 +396,8 @@ export interface Parametres {
     /** consignes remises au professeur qui effectue la visite, une par ligne */
     consignes: { titre: string; texte: string }[];
   };
+  /** plan balisé du rapport propre à l'établissement (absent : trame par défaut) */
+  trameRapport?: TrameRapport;
 }
 
 export interface AppState {

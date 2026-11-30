@@ -4,7 +4,7 @@ import { TRAMES } from "./guides";
 import { RUBRIQUES_FICHE, REGLES } from "./rules";
 
 const wrap = (titre: string, body: string) => `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${titre}</title>
-<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4;margin:2cm}h1{font-size:18pt;color:#3730a3}h2{font-size:13pt;color:#334155;border-bottom:1px solid #cbd5e1;padding-bottom:2pt;margin-top:16pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #94a3b8;padding:6pt;vertical-align:top}th{background:#eef2ff;text-align:left}.zone{min-height:60pt}.note{color:#64748b;font-size:9pt}</style></head><body>
+<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4;margin:2cm}h1{font-size:18pt;color:#3730a3}h2{font-size:13pt;color:#334155;border-bottom:1px solid #cbd5e1;padding-bottom:2pt;margin-top:16pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #94a3b8;padding:6pt;vertical-align:top}th{background:#eef2ff;text-align:left}.zone{min-height:60pt}.note{color:#64748b;font-size:9pt}.consigne{color:#1D4F91;font-style:italic;font-size:10pt}</style></head><body>
 <h1>${titre}</h1><p class="note">UE 13 — Communication professionnelle · DCG · Référentiel session 2027 · Trame modèle</p>${body}</body></html>`;
 
 const lignes = (labels: string[]) => `<table>${labels.map((l) => `<tr><th style="width:35%">${l}</th><td class="zone">&nbsp;</td></tr>`).join("")}</table>`;
@@ -39,6 +39,19 @@ export function telechargerTrame(id: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = `${id}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Télécharge un document Word (.doc) construit à partir d'un contenu HTML */
+export function telechargerDoc(nomFichier: string, titre: string, body: string) {
+  const blob = new Blob(["\ufeff", wrap(titre, body)], { type: "application/msword" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nomFichier;
   document.body.appendChild(a);
   a.click();
   a.remove();
