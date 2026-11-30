@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock } from "lucide-react";
+import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees } from "@/lib/rules";
+import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees } from "@/lib/rules";
 import type { Stage } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { EvaluationEtoiles, JaugeSemaines, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
+import { EncartAlternance } from "@/components/Alternance";
 
 export default function EspaceTuteur() {
   const s = useAppState();
@@ -32,7 +33,7 @@ export default function EspaceTuteur() {
               {stages.map((st) => { const e = s.etudiants.find((x) => x.id === st.etudiantId); return (
                 <button key={st.id} type="button" onClick={() => setSel(st.id)}
                   className={cx("rounded-lg px-3 py-2 text-left text-sm ring-1 ring-inset transition", st.id === stage.id ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")}>
-                  <span className="font-medium">{e?.prenom} {e?.nom}</span><span className={cx("block text-xs", st.id === stage.id ? "text-indigo-100" : "text-slate-400")}>Stage {promoLabel(st.niveau)} · {formatDate(st.dateDebut)}</span>
+                  <span className="font-medium">{e?.prenom} {e?.nom}</span><span className={cx("block text-xs", st.id === stage.id ? "text-indigo-100" : "text-slate-400")}>{libelleStage(st)} · {formatDate(st.dateDebut)}</span>
                 </button>
               ); })}
             </div>
@@ -64,12 +65,12 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-1">
-        <Card title="Fiche du stagiaire" icon={UserRound}>
+        <Card title={stage.contrat ? "Fiche de l'alternant" : "Fiche du stagiaire"} icon={UserRound}>
           <p className="text-lg font-semibold text-slate-900">{e.prenom} {e.nom}</p>
-          <div className="mt-1 flex flex-wrap gap-1.5"><Badge tone="indigo">{promoLabel(e.promo)}</Badge><Badge>Stage {promoLabel(stage.niveau)}</Badge></div>
+          <div className="mt-1 flex flex-wrap gap-1.5"><Badge tone="indigo">{promoLabel(e.promo)}</Badge><Badge>{libelleStage(stage)}</Badge></div>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex gap-2"><Building2 className="h-4 w-4 shrink-0 text-slate-400" /><dd>{stage.entreprise}, {stage.ville}</dd></div>
-            <div className="flex gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-slate-400" /><dd>{formatDate(stage.dateDebut)} → {formatDate(stage.dateFin)} · {stage.semaines} semaines</dd></div>
+            <div className="flex gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-slate-400" /><dd>{formatDate(stage.dateDebut)} → {formatDate(stage.dateFin)} · {stage.semaines} semaines{stage.contrat ? ` en entreprise (${stage.contrat.rythme})` : ""}</dd></div>
             <div className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-slate-400" /><dd>{e.email}</dd></div>
           </dl>
           {stage.visite?.enseignantId && stage.visite.statut !== "Annulée" && <div className="mt-3 rounded-lg bg-sky-50 p-3"><VisitePrevue s={s} st={stage} /></div>}
@@ -79,7 +80,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           </div>
           <div className="mt-3 text-xs text-slate-500">
             <p>Contact établissement : {tp ? `${tp.prenom} ${tp.nom} (tuteur pédagogique) — ${tp.email}` : "Coordination UE 13"}</p>
-            <p className="mt-1">Point mi-parcours : {stage.pointMiParcours.fait ? `réalisé le ${formatDate(stage.pointMiParcours.date)}` : "à planifier avec l'équipe"}</p>
+            {!stage.contrat && <p className="mt-1">Point mi-parcours : {stage.pointMiParcours.fait ? `réalisé le ${formatDate(stage.pointMiParcours.date)}` : "à planifier avec l'équipe"}</p>}
           </div>
         </Card>
         <Card title="Compteur réglementaire du stagiaire" icon={CheckCircle2}>
@@ -89,11 +90,17 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
       </div>
 
       <div className="space-y-5 lg:col-span-2">
-        <Card title="Convention de stage" icon={FileSignature} actions={<BadgeConvention st={stage} />}>
-          <ConventionPanel s={s} st={stage} role="tuteur" signataire={{ nom: signataire.split(",")[0], qualite: `${signataire.split(", ").slice(1).join(", ")}, ${stage.entreprise}` }} />
-        </Card>
+        {stage.contrat ? (
+          <Card title="Contrat d'alternance et entretiens de suivi" icon={Repeat} subtitle="Les entretiens réunissent l'enseignant référent, vous et l'alternant, à plusieurs moments de l'année" actions={<BadgeConvention st={stage} />}>
+            <EncartAlternance s={s} st={stage} pour="tuteur" />
+          </Card>
+        ) : (
+          <Card title="Convention de stage" icon={FileSignature} actions={<BadgeConvention st={stage} />}>
+            <ConventionPanel s={s} st={stage} role="tuteur" signataire={{ nom: signataire.split(",")[0], qualite: `${signataire.split(", ").slice(1).join(", ")}, ${stage.entreprise}` }} />
+          </Card>
+        )}
 
-        <Card title="Évaluation professionnelle de fin de stage" icon={Award} subtitle="Synchronisée immédiatement dans le dossier pluriannuel de l'étudiant"
+        <Card title={stage.contrat ? "Évaluation professionnelle de l'alternant" : "Évaluation professionnelle de fin de stage"} icon={Award} subtitle="Synchronisée immédiatement dans le dossier pluriannuel de l'étudiant"
           actions={stage.evaluation ? <Badge tone="emerald" icon={CheckCircle2}>Transmise le {formatDate(stage.evaluation.date)}</Badge> : <Badge>À compléter</Badge>}>
           <p className="mb-2 text-xs text-slate-500">1 = insuffisant · 3 = conforme aux attentes · 5 = excellent</p>
           <EvaluationEtoiles label="Compétences techniques (comptabilité, gestion, outils)" value={ev.competencesTechniques} onChange={(n) => setEv({ ...ev, competencesTechniques: n })} />
@@ -106,7 +113,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           </div>
         </Card>
 
-        <Card title="Attestation officielle de stage" icon={PenLine} actions={<StatutBadge statut={stage.attestation.statut} />}>
+        <Card title={stage.contrat ? "Attestation employeur de fin de contrat" : "Attestation officielle de stage"} icon={PenLine} actions={<StatutBadge statut={stage.attestation.statut} />}>
           {signee ? (
             <Callout tone="emerald" icon={CheckCircle2} title="Attestation signée">
               Signée par {stage.attestation.signataire} le {formatDateHeure(stage.attestation.dateSignature)}. {stage.semaines} semaines créditées — compteur actuel : {semainesValidees(s, e)} / {REGLES.semainesMinimum} semaines.
@@ -114,7 +121,9 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           ) : (
             <div className="space-y-3">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
-                Je soussigné(e) <b>{signataire}</b>, représentant l&apos;organisation <b>{stage.entreprise}</b>, atteste que <b>{e.prenom} {e.nom}</b>, étudiant(e) en {promoLabel(e.promo)}, a effectué un stage du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit une durée effective de <b>{stage.semaines} semaines</b>.
+                Je soussigné(e) <b>{signataire}</b>, représentant l&apos;organisation <b>{stage.entreprise}</b>, atteste que <b>{e.prenom} {e.nom}</b>, étudiant(e) en {promoLabel(e.promo)}, {stage.contrat
+                  ? <>a été employé(e) en {stage.contrat.type === "Apprentissage" ? "contrat d'apprentissage" : "contrat de professionnalisation"} du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit environ <b>{stage.semaines} semaines</b> de présence en entreprise.</>
+                  : <>a effectué un stage du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit une durée effective de <b>{stage.semaines} semaines</b>.</>}
               </div>
               <Checkbox checked={certif} onChange={setCertif} label="Je certifie l'exactitude des informations ci-dessus." />
               <Button variant="success" icon={PenLine} disabled={!certif} onClick={() => { actions.signerAttestationTuteur(stage.id, signataire); toast(`Attestation signée : +${stage.semaines} semaines créditées`); }}>Signer électroniquement l&apos;attestation</Button>

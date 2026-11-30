@@ -6,6 +6,7 @@ import { REGLES, pagination, conformiteSIEC, libelleUE, promoLabel, ficheRequise
 import type { Etudiant, Promo, StatutInscription } from "@/lib/types";
 import { Badge, Button, Card, FilterChips, PageHeader, SearchInput, StatutBadge, Tabs, Modal, toast, Callout, Select, EmptyState, cx } from "@/components/ui";
 import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSemaines } from "@/components/shared";
+import { BadgeAlternant } from "@/components/Alternance";
 
 type Onglet = "redaction" | "pb" | "conformite" | "entrants";
 const STATUTS: StatutInscription[] = ["Inscrit cursus complet", "Dispensé BTS CG", "Admis parallèle - Rattrapage P1/P2"];
@@ -59,7 +60,7 @@ export default function ParcoursDCG23() {
                   );
                   return (
                     <tr key={e.id} className="hover:bg-slate-50">
-                      <td className="px-5 py-2.5"><p className="font-medium">{e.prenom} {e.nom}</p><p className="text-xs text-slate-400">{promoLabel(e.promo)}</p></td>
+                      <td className="px-5 py-2.5"><p className="font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></p><p className="text-xs text-slate-400">{promoLabel(e.promo)}</p></td>
                       <td className="px-3 py-2.5">{ficheRequise(e) ? <StatutBadge statut={e.ficheObservation.statut} /> : <Badge tone="violet">Non requise</Badge>}</td>
                       <td className="px-3 py-2.5">{cell("partie1", pag.p1, pag.okP1)}</td>
                       <td className="px-3 py-2.5">{cell("partie2", pag.p2, pag.okP2)}</td>
@@ -144,7 +145,7 @@ export default function ParcoursDCG23() {
             <tbody className="divide-y divide-slate-100">
               {s.etudiants.filter((e) => e.promo === "DCG3").map((e) => (
                 <tr key={e.id}>
-                  <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}</td>
+                  <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></td>
                   <td className="px-3 py-2.5"><Select value={e.statutInscription} onChange={(ev) => { actions.setStatutInscription(e.id, ev.target.value as StatutInscription); toast("Statut mis à jour"); }} className="max-w-xs">{STATUTS.map((x) => <option key={x}>{x}</option>)}</Select></td>
                   <td className="px-3 py-2.5"><JaugeSemaines s={s} e={e} compact /></td>
                   <td className="px-3 py-2.5"><StatutBadge statut={e.rapport.partie1.statut} /> <StatutBadge statut={e.rapport.partie2.statut} /></td>

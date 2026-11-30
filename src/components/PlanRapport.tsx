@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { Target, ListChecks, AlertTriangle, Lightbulb, ChevronDown, ChevronRight, ThumbsDown, ThumbsUp, MessageSquareText, StickyNote } from "lucide-react";
+import { Target, ListChecks, AlertTriangle, Lightbulb, ChevronDown, ChevronRight, ThumbsDown, ThumbsUp, MessageSquareText, StickyNote, Repeat } from "lucide-react";
 import type { Etudiant, PartieTrame } from "@/lib/types";
-import { ETATS_PARTIE, libellePages, suiviDe } from "@/lib/rapport";
+import { ETATS_PARTIE, consignesAlternance, libellePages, suiviDe } from "@/lib/rapport";
 import { actions } from "@/lib/store";
 import { pagination } from "@/lib/rules";
 import { Badge, Checkbox, Hypothese, ProgressBar, Select, StatutBadge, Textarea, cx, toast } from "./ui";
@@ -54,7 +54,7 @@ function Bloc({ b, ouvert, onToggle }: { b: PartieTrame["blocs"][number]; ouvert
  * Fiche détaillée d'une partie du plan : objectif, attendus, sous-parties balisées (consigne + exemple),
  * erreurs fréquentes et, pour l'étudiant, auto-vérification, état et notes personnelles.
  */
-export function PartieDetail({ partie, etudiant }: { partie: PartieTrame; etudiant?: Etudiant }) {
+export function PartieDetail({ partie, etudiant, alternant }: { partie: PartieTrame; etudiant?: Etudiant; alternant?: boolean }) {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>(() => (partie.blocs[0] ? { [partie.blocs[0].id]: true } : {}));
   const suivi = etudiant ? suiviDe(etudiant, partie.id) : undefined;
   const [notes, setNotes] = useState(suivi?.notes ?? "");
@@ -101,6 +101,13 @@ export function PartieDetail({ partie, etudiant }: { partie: PartieTrame; etudia
           <ol className="space-y-2">
             {partie.blocs.map((b) => <Bloc key={b.id} b={b} ouvert={!!ouverts[b.id]} onToggle={() => setOuverts((o) => ({ ...o, [b.id]: !o[b.id] }))} />)}
           </ol>
+        </section>
+      )}
+
+      {alternant && consignesAlternance(partie).length > 0 && (
+        <section className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2.5">
+          <h4 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-violet-900"><Repeat className="h-4 w-4" />Si vous êtes en alternance</h4>
+          <ul className="list-disc space-y-0.5 pl-5 text-sm text-violet-900">{consignesAlternance(partie).map((x, i) => <li key={i}>{x}</li>)}</ul>
         </section>
       )}
 

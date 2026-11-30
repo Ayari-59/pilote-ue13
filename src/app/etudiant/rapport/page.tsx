@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
-import { REGLES, libelleUE, pagination, promoLabel } from "@/lib/rules";
+import { REGLES, contratDe, libelleUE, pagination, promoLabel } from "@/lib/rules";
 import { telechargerDoc } from "@/lib/trames";
 import { Button, Callout, Card, PageHeader, ProgressBar, toast } from "@/components/ui";
 import { FicheObservationView } from "@/components/shared";
@@ -29,6 +29,7 @@ export default function RapportEtudiant() {
   const av = avancement(e, annee);
   const pag = pagination(e);
   const retenue = e.rapport.problematiques.find((p) => p.statut === "Retenue") ?? e.rapport.problematiques.find((p) => p.statut === "Validée");
+  const contrat = contratDe(s, e.id);
   const ficheRemplie = !!(e.ficheObservation.cadreActeurs || e.ficheObservation.natureSituation);
 
   return (
@@ -43,6 +44,7 @@ export default function RapportEtudiant() {
       <div className="mb-5 grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2" title="Ce que vous faites cette année" icon={Route}>
           <p className="text-sm text-slate-700">{MESSAGE_ANNEE[e.promo]}</p>
+          {contrat && <p className="mt-2 text-sm text-violet-800">Vous êtes en alternance ({contrat.contrat!.type.toLowerCase()} chez {contrat.entreprise}) : le rapport garde les mêmes parties et les mêmes limites de pages, mais il s&apos;appuie sur les missions de toute la durée du contrat. Des consignes propres aux alternants sont signalées dans chaque partie.</p>}
           {annee.length > 0 && <div className="mt-3"><ProgressBar value={av.faits} max={av.total} tone={av.pct === 100 ? "emerald" : "indigo"} label={`Auto-vérification : ${av.faits} / ${av.total} points`} /></div>}
           <p className="mt-3 text-xs text-slate-500">Rapport : {REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie · Partie 1 ≤ {REGLES.pagesMaxP1} p. · Partie 2 ≤ {REGLES.pagesMaxP2} p. · Partie 3 de {REGLES.pagesMinP3} à {REGLES.pagesMaxP3} p.
             {e.rapport.versions.length > 0 && <> · Dernier dépôt : {pag.total} p.</>}</p>
@@ -61,7 +63,7 @@ export default function RapportEtudiant() {
           <div className="p-2"><SommairePlan parties={trame.parties} actif={partie?.id ?? ""} onChoisir={setActif} etudiant={e} annee={new Set(annee.map((p) => p.id))} /></div>
         </Card>
         <div className="min-w-0 space-y-4">
-          {partie ? <PartieDetail key={`${e.id}-${partie.id}`} partie={partie} etudiant={e} /> : <Callout icon={Info}>Aucun plan n&apos;est défini pour le moment.</Callout>}
+          {partie ? <PartieDetail key={`${e.id}-${partie.id}`} partie={partie} etudiant={e} alternant={!!contrat} /> : <Callout icon={Info}>Aucun plan n&apos;est défini pour le moment.</Callout>}
           {partie?.id === "partie2" && ficheRemplie && (
             <Card title="Rappel : ma fiche d'observation (DCG 1)" icon={MessagesSquare} subtitle="Point de départ de la Partie 2">
               <FicheObservationView fiche={e.ficheObservation} />

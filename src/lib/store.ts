@@ -11,7 +11,7 @@ import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
 import { PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
-import type { Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, SuiviPartie, TrameRapport } from "./types";
+import type { EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, SuiviPartie, TrameRapport } from "./types";
 
 const STORAGE_KEY = "ue13-suivi-dcg-v5";
 const ANCIENNE_CLE = "ue13-suivi-dcg-v4";
@@ -240,6 +240,23 @@ export const actions = {
   ajouterStage: (s: Omit<Stage, "id" | "attestation" | "pointMiParcours" | "visaConfidentialite">) => update((d) => {
     d.stages.push({ ...s, id: uid("s"), attestation: { statut: "Manquante" }, pointMiParcours: { fait: false }, visaConfidentialite: false });
   }),
+  // --- Alternance
+  modifierContrat: (stageId: string, p: Partial<Pick<Stage, "entreprise" | "ville" | "secteur" | "missions" | "tuteurId" | "dateDebut" | "dateFin" | "semaines" | "contrat">>) => update((d) => {
+    const st = findStage(d, stageId);
+    Object.assign(st, p);
+  }),
+  enregistrerEntretien: (stageId: string, ent: Omit<EntretienSuivi, "id" | "redigeLe"> & { id?: string }) => update((d) => {
+    const st = findStage(d, stageId);
+    const liste = (st.entretiens ??= []);
+    const i = ent.id ? liste.findIndex((x) => x.id === ent.id) : -1;
+    const fiche: EntretienSuivi = { ...ent, id: ent.id ?? uid("ent"), redigeLe: now() };
+    if (i >= 0) liste[i] = fiche; else liste.push(fiche);
+    liste.sort((a, b) => a.date.localeCompare(b.date));
+  }),
+  supprimerEntretien: (stageId: string, entretienId: string) => update((d) => {
+    const st = findStage(d, stageId);
+    st.entretiens = (st.entretiens ?? []).filter((x) => x.id !== entretienId);
+  }),
   validerPieceStage: (stageId: string, piece: "convention" | "ficheSignaletique", statut: StatutValidation) => update((d) => { findStage(d, stageId)[piece] = statut; }),
   validerAttestationEquipe: (stageId: string, valider: boolean, signataire = "Équipe pédagogique") => update((d) => {
     const s = findStage(d, stageId);
@@ -289,7 +306,7 @@ export const actions = {
     s.conventionManuelle = m;
     s.convention = "Validé";
     (s.journalConvention ??= []).push({ date: quand, par: p.validePar, email: p.email || undefined,
-      action: `Convention validée : signée à la main${p.dateSignature ? ` le ${p.dateSignature.split("-").reverse().join("/")}` : ""}${p.scan ? ` (copie numérisée : ${p.scan.fichier})` : " (sans copie numérisée)"}` });
+      action: `${s.contrat ? "Contrat" : "Convention"} validé${s.contrat ? "" : "e"} : signé${s.contrat ? "" : "e"} à la main${p.dateSignature ? ` le ${p.dateSignature.split("-").reverse().join("/")}` : ""}${p.scan ? ` (copie numérisée : ${p.scan.fichier})` : " (sans copie numérisée)"}` });
   }),
   /** Ajoute ou remplace la copie numérisée d'une convention signée à la main. */
   deposerScanConvention: (stageId: string, scan: { fichier: string; chemin?: string; lien?: string }, par: string, email?: string) => update((d) => {

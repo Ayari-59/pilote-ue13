@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { FileText, Users, Pencil, Eye, Save, RotateCcw, Plus, Trash2, ArrowUp, ArrowDown, Download, Undo2, StickyNote } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import { useStatutCloud } from "@/lib/cloud";
-import { TRAME_RAPPORT_DEFAUT, avancement, libellePages, partiesDeLAnnee, suiviDe, trameDe, trameWord } from "@/lib/rapport";
+import { TRAME_RAPPORT_DEFAUT, avancement, consignesAlternance, libellePages, partiesDeLAnnee, suiviDe, trameDe, trameWord } from "@/lib/rapport";
 import { formatDateHeure, promoLabel, uid } from "@/lib/rules";
 import { telechargerDoc } from "@/lib/trames";
 import type { BlocTrame, Etudiant, PartieTrame, Promo, TrameRapport } from "@/lib/types";
@@ -142,6 +142,7 @@ function EditeurPartie({ p, onChange, onSupprimer, onMonter, onDescendre }: {
             <Button className="mt-2" size="sm" variant="secondary" icon={Plus} onClick={() => set({ blocs: [...p.blocs, { id: uid("bl"), titre: "", consigne: "" }] })}>Ajouter une sous-partie</Button>
           </div>
 
+          <Field label="Consignes pour les alternants" hint="Une consigne par ligne. Affichées uniquement aux élèves en contrat d'apprentissage ou de professionnalisation."><Textarea rows={3} defaultValue={consignesAlternance(p).join("\n")} onBlur={(e) => set({ alternance: lignes(e.target.value) })} /></Field>
           <Field label="Erreurs fréquentes" hint="Une erreur par ligne."><Textarea rows={3} defaultValue={p.erreurs.join("\n")} onBlur={(e) => set({ erreurs: lignes(e.target.value) })} /></Field>
           <Field label="Points d'auto-vérification" hint="Un point par ligne. Modifier le texte d'une ligne conserve les cases déjà cochées par les étudiants.">
             <Textarea rows={4} defaultValue={p.verifications.map((x) => x.libelle).join("\n")}
@@ -206,7 +207,7 @@ function Apercu() {
   return (
     <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
       <Card title="Plan du rapport" icon={FileText} padded={false} className="self-start"><div className="p-2"><SommairePlan parties={trame.parties} actif={partie?.id ?? ""} onChoisir={setActif} /></div></Card>
-      <div className="min-w-0">{partie && <PartieDetail key={partie.id} partie={partie} />}</div>
+      <div className="min-w-0">{partie && <PartieDetail key={partie.id} partie={partie} alternant />}</div>
     </div>
   );
 }

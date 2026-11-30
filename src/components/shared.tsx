@@ -91,14 +91,14 @@ export function StageResume({ s, st }: { s: AppState; st: Stage }) {
     <div className="rounded-lg border border-slate-200 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Badge tone="indigo">Stage {promoLabel(st.niveau)}</Badge>
+          <Badge tone="indigo">{st.contrat ? `${st.contrat.type} · ${promoLabel(st.niveau)}` : `Stage ${promoLabel(st.niveau)}`}</Badge>
           <span className="text-sm font-semibold text-slate-800">{st.entreprise}</span>
           <span className="text-xs text-slate-500">{st.ville}</span>
         </div>
-        <span className="text-xs text-slate-500"><CalendarDays className="mr-1 inline h-3.5 w-3.5" />{formatDate(st.dateDebut)} → {formatDate(st.dateFin)} · {st.semaines} sem.</span>
+        <span className="text-xs text-slate-500"><CalendarDays className="mr-1 inline h-3.5 w-3.5" />{formatDate(st.dateDebut)} → {formatDate(st.dateFin)} · {st.semaines} sem.{st.contrat ? " en entreprise" : ""}</span>
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-        <span>Convention : <BadgeConvention st={st} /></span>
+        <span>{st.contrat ? "Contrat" : "Convention"} : <BadgeConvention st={st} /></span>
         <span>Fiche signalétique : <StatutBadge statut={st.ficheSignaletique} /></span>
         <span>Attestation : <StatutBadge statut={st.attestation.statut} /></span>
         <span>Mi-parcours : {st.pointMiParcours.fait ? <Badge tone="emerald">Fait</Badge> : <Badge>À planifier</Badge>}</span>

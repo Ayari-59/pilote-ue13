@@ -95,6 +95,37 @@ export interface ConventionManuelle {
 /** Trace des actions manuelles sur la convention (validation, scan, retrait) */
 export interface EvenementConvention { date: string; par: string; email?: string; action: string }
 
+/* ---------- Alternance (apprentissage, contrat de professionnalisation) ---------- */
+export type TypeContrat = "Apprentissage" | "Contrat de professionnalisation";
+
+/** Contrat d'alternance : il remplace la période de stage (le « stage » couvre alors toute la durée du contrat) */
+export interface ContratAlternance {
+  type: TypeContrat;
+  rythme: string; // ex. « 2 jours à l'école, 3 jours en entreprise »
+  joursEntrepriseParSemaine?: number; // 1 à 5, sert à estimer les semaines en entreprise
+  cfa?: string; // CFA ou organisme de formation partenaire
+  numero?: string; // numéro de dépôt du contrat (OPCO), facultatif
+}
+
+export type ObjetEntretien = "Entretien de démarrage" | "Point d'étape" | "Bilan de fin d'année";
+
+/** Entretien de suivi de l'alternant (enseignant, maître d'apprentissage, alternant) : remplace la visite unique */
+export interface EntretienSuivi {
+  id: string;
+  date: string; // AAAA-MM-JJ
+  objet: ObjetEntretien;
+  mode: ModeVisite;
+  enseignantId?: string;
+  participants: string;
+  missions: string; // missions confiées depuis le dernier point
+  progression: string; // compétences, posture, communication professionnelle
+  lienUE13: string; // situations exploitables pour le rapport
+  alerte: boolean;
+  suite: string;
+  redigePar: string;
+  redigeLe: string;
+}
+
 export interface Stage {
   id: string;
   etudiantId: string;
@@ -123,6 +154,8 @@ export interface Stage {
   visaConfidentialite: boolean;
   visaConfidentialiteDate?: string;
   visite?: VisiteStage;
+  contrat?: ContratAlternance; // présent : alternant (contrat signé à la place de la convention de stage)
+  entretiens?: EntretienSuivi[]; // suivi de l'alternant au fil de l'année
 }
 
 export type ModeVisite = "Sur place" | "Visioconférence" | "Téléphone";
@@ -301,6 +334,7 @@ export interface PartieTrame {
   erreurs: string[];
   verifications: { id: string; libelle: string }[];
   hypothese?: boolean;
+  alternance?: string[]; // consignes propres aux alternants (absent : consignes par défaut)
 }
 
 export interface TrameRapport {
@@ -395,6 +429,11 @@ export interface Parametres {
     maxParEnseignant: number;
     /** consignes remises au professeur qui effectue la visite, une par ligne */
     consignes: { titre: string; texte: string }[];
+  };
+  /** suivi des alternants (absent : valeurs par défaut) */
+  alternance?: {
+    premierEntretienJours: number; // délai du premier entretien après le début du contrat
+    intervalleEntretiensJours: number; // écart maximal entre deux entretiens
   };
   /** plan balisé du rapport propre à l'établissement (absent : trame par défaut) */
   trameRapport?: TrameRapport;
