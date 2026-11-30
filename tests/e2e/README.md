@@ -19,6 +19,7 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
 - Série 2 : `node multi.js` (17), `node import-ecoledirecte.js` (17), `node visites.js` (16), `node signature.js` (27), `node selecteurs.js` (9).
 - Import Pronote, en mode démonstration (`next build` sans `NEXT_PUBLIC_MODE_CONNECTE`, puis `next start -p 3013`) : `node import-pronote.js` (11).
 - Site statique de démonstration (`node preview/build.mjs`, servi sur http://localhost:8080) : `node aide.js` (23), `node cours.js` (15).
+- Signature manuscrite des conventions, en mode démonstration : `node convention-manuelle.js` (11).
 - `docs.js` (dépôt de PDF) nécessite un espace Vercel Blob : il se vérifie sur la version de test Vercel.
 
 `reel.js` ouvre de vraies sessions (demande de code + saisie du code). Chaque connexion de test utilise une

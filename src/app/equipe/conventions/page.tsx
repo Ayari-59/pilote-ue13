@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
-import { FileSignature, Plus, Eye, BellRing, Trash2, CheckCircle2, Clock, FilePlus2, AlertTriangle } from "lucide-react";
+import { FileSignature, Plus, Eye, BellRing, Trash2, CheckCircle2, Clock, FilePlus2, AlertTriangle, Stamp } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import { etatConvention, formatDate, joursAvantDebut, promoLabel, stageTermine, parametresDe, LIBELLE_SIGNATAIRE, prochainSignataire, type EtatConvention } from "@/lib/rules";
 import { Badge, Button, Callout, Card, Field, FilterChips, Input, Modal, PageHeader, SearchInput, Select, StatCard, Textarea, toast, Hypothese } from "@/components/ui";
-import { BadgeConvention, ConventionPanel } from "@/components/Convention";
+import { BadgeConvention, ConventionPanel, ValidationManuellePanel } from "@/components/Convention";
 import { StageFormModal } from "@/components/StageFormModal";
 
 type Filtre = "tous" | EtatConvention | "attente";
@@ -37,7 +37,7 @@ export default function Conventions() {
   return (
     <div>
       <PageHeader icon={FileSignature} title="Conventions de stage & signature électronique"
-        subtitle="Création de la convention tripartite à partir des données du stage, puis circuit de signature dans l'ordre : étudiant → tuteur entreprise (Magic Link) → établissement. Chaque signature est horodatée."
+        subtitle="Création de la convention tripartite à partir des données du stage, puis circuit de signature électronique dans l'ordre : étudiant → tuteur entreprise (Magic Link) → établissement. Une convention signée à la main peut aussi être validée par l'équipe, avec sa copie numérisée. Chaque validation est horodatée."
         actions={<Button icon={Plus} onClick={() => { setEtuStage(""); setNouveau(true); }}>Enregistrer un stage</Button>} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -76,7 +76,10 @@ export default function Conventions() {
                     <td className="px-3 py-2.5 text-xs text-slate-600">{prochain ? LIBELLE_SIGNATAIRE[prochain] : "—"}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-right">
                       {etat === "Non créée"
-                        ? <Button size="sm" icon={FilePlus2} onClick={() => setCreer(st.id)}>Créer la convention</Button>
+                        ? <>
+                            <Button size="sm" variant="ghost" icon={Stamp} onClick={() => setVoir(st.id)}>Signée à la main</Button>
+                            <Button size="sm" icon={FilePlus2} onClick={() => setCreer(st.id)}>Créer la convention</Button>
+                          </>
                         : <>
                             {etat !== "Signée" && prochain !== "etablissement" && <Button size="sm" variant="ghost" icon={BellRing} onClick={() => toast(`Relance envoyée à : ${prochain ? LIBELLE_SIGNATAIRE[prochain].toLowerCase() : ""} (envoi simulé)`, "info")}>Relancer</Button>}
                             <Button size="sm" variant={etat === "Attente établissement" ? "success" : "secondary"} icon={Eye} onClick={() => setVoir(st.id)}>{etat === "Attente établissement" ? "Signer" : "Ouvrir"}</Button>
@@ -91,12 +94,22 @@ export default function Conventions() {
       </Card>
 
       {/* Consultation / signature établissement */}
-      <Modal open={!!stVoir} onClose={() => setVoir(null)} size="lg" title={stVoir ? `Convention ${stVoir.conventionDoc?.reference ?? ""} — ${nomEtu(stVoir.etudiantId)}` : ""}
+      <Modal open={!!stVoir} onClose={() => setVoir(null)} size="lg" title={stVoir ? `Convention${stVoir.conventionDoc ? ` ${stVoir.conventionDoc.reference}` : ""} — ${nomEtu(stVoir.etudiantId)}` : ""}
         footer={stVoir && <>
-          {etatConvention(stVoir) !== "Signée" && <Button variant="ghost" icon={Trash2} onClick={() => { actions.annulerConvention(stVoir.id); toast("Convention annulée (le journal des signatures est conservé)", "info"); setVoir(null); }}>Annuler et recréer</Button>}
+          {stVoir.conventionDoc && etatConvention(stVoir) !== "Signée" && <Button variant="ghost" icon={Trash2} onClick={() => { actions.annulerConvention(stVoir.id); toast("Convention annulée (le journal des signatures est conservé)", "info"); setVoir(null); }}>Annuler et recréer</Button>}
           <Button variant="secondary" onClick={() => setVoir(null)}>Fermer</Button>
         </>}>
-        {stVoir && <ConventionPanel key={stVoir.id} s={s} st={stVoir} role="etablissement" signataire={{ nom: "Claire Morel", qualite: "Coordinatrice UE 13, pour le chef d'établissement" }} />}
+        {stVoir && (
+          <div className="space-y-4">
+            {stVoir.conventionDoc
+              ? <ConventionPanel key={stVoir.id} s={s} st={stVoir} role="etablissement" signataire={{ nom: "Claire Morel", qualite: "Coordinatrice UE 13, pour le chef d'établissement" }} sansEncartManuelle />
+              : !stVoir.conventionManuelle && <p className="text-sm text-slate-600">Convention établie hors de la plateforme (par exemple sur le modèle de l&apos;organisme d&apos;accueil) et signée à la main : cochez la case ci-dessous pour la valider.</p>}
+            {/* Validation manuelle : proposée tant que le circuit électronique n'est pas terminé */}
+            {(stVoir.conventionManuelle || etatConvention(stVoir) !== "Signée") && (
+              <ValidationManuellePanel key={`m-${stVoir.id}`} s={s} st={stVoir} valideurDefaut={{ nom: "Claire Morel" }} />
+            )}
+          </div>
+        )}
       </Modal>
 
       {stCreer && <CreerModal key={stCreer.id} stageId={stCreer.id} titre={`${nomEtu(stCreer.etudiantId)} — ${stCreer.entreprise}`} semaines={stCreer.semaines} onClose={() => setCreer(null)} />}
