@@ -34,19 +34,24 @@ const URL = 'http://localhost:3013';
   await p.getByRole('button', { name: 'Fermer', exact: true }).last().click();
   ok('2 entretiens comptés', /2 entretien/.test(await rowN.innerText()));
 
-  // nouveau contrat (contrat de professionnalisation) pour une élève de DCG 1
+  // alternant (profil fixé sur la fiche) sans contrat : ligne « Contrat à enregistrer »
+  const rowA = p.locator('tr', { hasText: 'Adam Rousseau' });
+  ok('alternant sans contrat listé', await rowA.getByText('Contrat à enregistrer').isVisible());
+  // « Enregistrer un contrat » ne propose que les alternants
   await p.getByRole('button', { name: 'Enregistrer un contrat' }).click();
-  await p.locator('[role=dialog] select').selectOption({ label: 'Chloé Lambert' });
-  await p.getByRole('button', { name: 'Continuer' }).click(); await p.waitForTimeout(300);
+  const opts = await p.locator('[role=dialog] select option').allInnerTexts();
+  ok('choix limité aux alternants', opts.includes('Adam Rousseau') && opts.includes('Nathan Blanc') && !opts.includes('Chloé Lambert'));
+  await p.getByRole('button', { name: 'Annuler' }).click();
+  await rowA.getByRole('button', { name: 'Enregistrer le contrat' }).click(); await p.waitForTimeout(300);
   const dlg = p.locator('[role=dialog]').last();
-  await dlg.locator('select').first().selectOption('Contrat de professionnalisation');
+  ok('formulaire contrat imposé par le profil (pas de choix stage)', /contrat de professionnalisation/.test(await dlg.innerText()) && (await dlg.getByText('Stage (convention de stage)').count()) === 0);
   ok('formulaire : rythme et CFA', await dlg.getByText("Rythme de l'alternance").isVisible() && await dlg.getByText('CFA ou organisme').isVisible());
   ok('libellé « Tuteur en entreprise »', await dlg.getByText('Tuteur en entreprise').isVisible());
   await dlg.locator('input').first().fill('Groupe Alimentaire Rhône SA');
   await dlg.getByRole('button', { name: 'Enregistrer' }).click(); await p.waitForTimeout(400);
-  const rowC = p.locator('tr', { hasText: 'Chloé Lambert' });
+  const rowC = p.locator('tr', { hasText: 'Adam Rousseau' });
   ok('contrat créé, à valider', await rowC.getByText('Contrat à valider').isVisible());
-  const st = (await etat()).stages.find((x) => x.etudiantId === 'e5' && x.contrat);
+  const st = (await etat()).stages.find((x) => x.etudiantId === 'e6' && x.contrat);
   ok('données : contrat + semaines en entreprise estimées', st && st.contrat.type === 'Contrat de professionnalisation' && st.semaines > 20 && st.convention === 'Non déposé');
   // validation du contrat (case + date)
   await rowC.getByRole('button', { name: 'Valider et suivre' }).click(); await p.waitForTimeout(300);
@@ -58,10 +63,45 @@ const URL = 'http://localhost:3013';
   await p.getByRole('button', { name: 'Fermer', exact: true }).last().click();
   ok('badge Contrat signé dans la liste', await rowC.getByText('Contrat signé').isVisible());
 
+  // --- Fiche élève : profil exclusif ---
+  await p.goto(URL + '/equipe/dcg1'); await p.waitForTimeout(1200);
+  // cartes de la page DCG 1 dans l'ordre des élèves : Léa Martin (1re), Chloé Lambert (5e)
+  const ouvrirDossier = async (nom) => { await p.getByRole('button', { name: 'Dossier' }).nth(nom === 'Léa Martin' ? 0 : 4).click(); await p.waitForTimeout(300); ok(`dossier ouvert : ${nom}`, (await p.locator('[role=dialog]').last().innerText()).includes(nom)); };
+  await ouvrirDossier('Léa Martin');
+  const prof = p.getByLabel("Profil de l'élève");
+  ok('fiche : profil parcours scolaire', (await prof.inputValue()) === '');
+  await prof.selectOption('Apprentissage'); await p.waitForTimeout(200);
+  ok('fiche : bascule refusée tant qu\'un stage existe', await p.getByText('Un élève est soit en parcours scolaire, soit alternant').isVisible() && (await prof.inputValue()) === '');
+  await p.getByRole('button', { name: 'Garder le profil actuel' }).click();
+  ok('fiche : stage conservé', (await etat()).stages.some((x) => x.etudiantId === 'e1'));
+  await p.getByRole('button', { name: 'Fermer', exact: true }).last().click();
+  await ouvrirDossier('Chloé Lambert');
+  await p.getByLabel("Profil de l'élève").selectOption('Apprentissage'); await p.waitForTimeout(300);
+  ok('fiche : élève sans stage passée en alternance', (await etat()).etudiants.find((x) => x.id === 'e5').alternance === 'Apprentissage');
+  await p.getByRole('button', { name: 'Fermer', exact: true }).last().click();
+  ok('badge Apprenti sur la liste DCG 1', (await p.getByText('Apprenti', { exact: true }).count()) >= 1);
+
+  // --- Conventions : « Enregistrer un stage » exclut les alternants ---
+  await p.goto(URL + '/equipe/conventions'); await p.waitForTimeout(1200);
+  await p.getByRole('button', { name: 'Enregistrer un stage' }).click();
+  const optsStage = await p.locator('[role=dialog] select option').allInnerTexts();
+  ok('stage : alternants exclus', !optsStage.includes('Nathan Blanc') && !optsStage.includes('Chloé Lambert') && optsStage.includes('Léa Martin'));
+  await p.getByRole('button', { name: 'Annuler' }).click();
+
+  // --- Import : colonne « Alternance » ---
+  await p.goto(URL + '/admin/import'); await p.waitForTimeout(1200);
+  await p.locator('#liste-collee').fill('Nom;Prénom;Classe;Alternance\nDUPONT;Marie;DCG 1;Apprentissage\nNGUYEN;Thomas;DCG 2;\nMARTIN;Paul;DCG 2;Contrat de professionnalisation\n');
+  await p.getByRole('button', { name: 'Lire la liste collée' }).click(); await p.waitForTimeout(500);
+  const corps = await p.locator('tbody').last().innerText();
+  ok('import : profil lu dans la colonne Alternance', /DUPONT[\s\S]*Apprenti/.test(corps) && /NGUYEN[\s\S]*Scolaire/.test(corps) && /MARTIN[\s\S]*Contrat pro/.test(corps));
+  await p.getByRole('button', { name: /^Importer 3/ }).click(); await p.waitForTimeout(500);
+  const imp = (await etat()).etudiants;
+  ok('import : profils enregistrés', imp.find((x) => x.nom === 'DUPONT')?.alternance === 'Apprentissage' && !imp.find((x) => x.nom === 'NGUYEN')?.alternance && imp.find((x) => x.nom === 'MARTIN')?.alternance === 'Contrat de professionnalisation');
+
   // --- Vue d'ensemble : alerte entretien de démarrage pour un contrat commencé sans entretien ---
-  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ue13-suivi-dcg-v5')); const c = s.stages.find((x) => x.etudiantId === 'e5' && x.contrat); c.dateDebut = '2026-01-05'; localStorage.setItem('ue13-suivi-dcg-v5', JSON.stringify(s)); });
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ue13-suivi-dcg-v5')); const c = s.stages.find((x) => x.etudiantId === 'e6' && x.contrat); c.dateDebut = '2026-01-05'; localStorage.setItem('ue13-suivi-dcg-v5', JSON.stringify(s)); });
   await p.goto(URL + '/equipe'); await p.waitForTimeout(1200);
-  ok('alerte entretien en retard', (await p.getByText(/Chloé Lambert : entretien de suivi d'alternance en retard/).count()) > 0);
+  ok('alerte entretien en retard', (await p.getByText(/Adam Rousseau : entretien de suivi d'alternance en retard/).count()) > 0);
 
   // --- Conventions : contrats listés avec le bon libellé, sans « Créer la convention » ---
   await p.goto(URL + '/equipe/conventions'); await p.waitForTimeout(1200);
@@ -84,6 +124,7 @@ const URL = 'http://localhost:3013';
   ok('élève : statut alternant dans l\'en-tête', await p.getByText(/Alternant \(apprentissage\)/).isVisible());
   ok('élève : carte Mon contrat d\'alternance', await p.getByText("Mon contrat d'alternance").isVisible());
   ok('élève : entretiens visibles', await p.getByText('Révision de deux bilans').isVisible());
+  ok('élève alternant : pas de carte « Mes stages »', (await p.getByText(/Mes stages/).count()) === 0);
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/etudiant-alternant.png`, fullPage: true });
   await p.goto(URL + '/etudiant/rapport'); await p.waitForTimeout(1200);
   ok('rapport : message alternance', await p.getByText(/Vous êtes en alternance/).isVisible());
@@ -95,7 +136,7 @@ const URL = 'http://localhost:3013';
   await p.goto(URL + '/etudiant/rapport'); await p.waitForTimeout(1200);
   ok('stage classique : pas de consignes alternants', (await p.getByText('Si vous êtes en alternance').count()) === 0);
   await p.goto(URL + '/etudiant'); await p.waitForTimeout(1200);
-  ok('stage classique : conventions de stage inchangées', await p.getByText('Mes conventions de stage').isVisible() && (await p.getByText("Mon contrat d'alternance").count()) === 0);
+  ok('stage classique : conventions de stage inchangées', await p.getByText('Mes conventions de stage').isVisible() && (await p.getByText("Mon contrat d'alternance").count()) === 0 && await p.getByText(/Mes stages/).isVisible());
 
   // --- Maître d'apprentissage ---
   await session({ role: 'tuteur', tuteurId: 'ty1' });

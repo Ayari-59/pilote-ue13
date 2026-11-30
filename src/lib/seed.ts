@@ -115,7 +115,7 @@ const etudiants: Etudiant[] = [
   etu("e3", "Inès", "Dubois", "DCG1", { cv: doc("Validé", "CV_Ines_Dubois.pdf"), lm: doc("Validé", "LM_Ines_Dubois.pdf"), ficheObservation: { ...ficheRemplie("Déposé", "Audit Conseil Lyon, pôle audit légal"), dateDepot: "2026-11-24" } }),
   etu("e4", "Yanis", "Moreau", "DCG1", { cv: doc("Validé", "CV_Yanis_Moreau.pdf"), lm: doc("Validé", "LM_Yanis_Moreau.pdf") }),
   etu("e5", "Chloé", "Lambert", "DCG1"),
-  etu("e6", "Adam", "Rousseau", "DCG1", { cv: doc("À revoir", "CV_Adam_Rousseau.pdf", "Ajouter les compétences logicielles (tableur, logiciel comptable)."), lm: doc("Non déposé") }),
+  etu("e6", "Adam", "Rousseau", "DCG1", { alternance: "Contrat de professionnalisation", cv: doc("À revoir", "CV_Adam_Rousseau.pdf", "Ajouter les compétences logicielles (tableur, logiciel comptable)."), lm: doc("Non déposé") }),
 
   // ---------------- DCG 2 ----------------
   etu("e7", "Manon", "Girard", "DCG2", {
@@ -172,6 +172,7 @@ const etudiants: Etudiant[] = [
     ] },
   }),
   etu("e12", "Nathan", "Blanc", "DCG2", {
+    alternance: "Apprentissage",
     cv: doc("Validé", "CV_Nathan_Blanc.pdf"), lm: doc("Validé", "LM_Nathan_Blanc.pdf"),
     ficheObservation: ficheRemplie("Validé", "Cabinet Durand & Associés, pôle juridique"),
     rapport: { ...rapportVide(), problematiques: [pb("pb12a", "Le choix de la forme sociale lors d'une création d'entreprise", "UE 2")] },
@@ -259,7 +260,6 @@ const stages: Stage[] = [
   st("s9a", "e9", "DCG1", "Association Solidarité Habitat", "Saint-Étienne", "Économie sociale et solidaire", "ty5", "2026-06-01", "2026-06-19", "Manquante", { visaConfidentialite: false }),
   st("s10a", "e10", "DCG1", "Fiduciaire Marchand", "Villefranche-sur-Saône", "Expertise comptable", "ty7", "2026-06-01", "2026-06-19", "Validée équipe"),
   st("s11a", "e11", "DCG1", "Mairie de Villeurbanne – Service RH", "Villeurbanne", "Secteur public", "ty6", "2026-06-01", "2026-06-19", "Signée tuteur"),
-  st("s12a", "e12", "DCG1", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-06-01", "2026-06-19", "Validée équipe"),
   // Alternant (démonstration) : contrat d'apprentissage sur DCG 2 et DCG 3, validé par l'équipe, un entretien de démarrage
   st("s12c", "e12", "DCG2", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-09-01", "2028-08-31", "Manquante", {
     semaines: 52, convention: "Validé", ficheSignaletique: "Validé", conventionDoc: undefined, pointMiParcours: { fait: false }, visaConfidentialite: false,

@@ -63,7 +63,7 @@ export default function ParcoursDCG1() {
       {tab === "cv" && (
         <div className="grid gap-4 lg:grid-cols-2">
           {liste.map((e) => (
-            <Card key={e.id} title={`${e.prenom} ${e.nom}`} actions={<Button size="sm" variant="ghost" icon={Eye} onClick={() => setDossier(e.id)}>Dossier</Button>}>
+            <Card key={e.id} title={<>{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></>} actions={<Button size="sm" variant="ghost" icon={Eye} onClick={() => setDossier(e.id)}>Dossier</Button>}>
               <div className="space-y-4">
                 {(["cv", "lm"] as const).map((t) => (
                   <div key={t}>

@@ -13,6 +13,7 @@ import {
 import type { GuideId } from "@/lib/types";
 import { BadgeConvention } from "./Convention";
 import { Badge, Button, Callout, Modal, ProgressBar, StatutBadge, Textarea, cx, Stars } from "./ui";
+import { BadgeAlternant, ProfilEleve } from "./Alternance";
 
 export function imprimerModale() {
   document.body.classList.add("printing-modal");
@@ -136,7 +137,8 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
         <div className="space-y-3 md:col-span-1">
           <div className="rounded-lg border border-slate-200 p-3 text-sm">
             <p className="flex items-center gap-1.5 text-slate-600"><Mail className="h-3.5 w-3.5" />{e.email}</p>
-            <p className="mt-2"><StatutBadge statut={e.statutInscription} /></p>
+            <p className="mt-2"><StatutBadge statut={e.statutInscription} /><BadgeAlternant s={s} etudiantId={e.id} /></p>
+            <div className="mt-3"><ProfilEleve key={e.id} s={s} etudiantId={e.id} /></div>
             <p className="mt-2 text-xs text-slate-500">Tuteur pédagogique : <span className="font-medium text-slate-700">{tp ? `${tp.prenom} ${tp.nom}` : "non attribué"}</span></p>
             <p className="mt-1 text-xs text-slate-500">Candidatures : <span className="font-medium text-slate-700">{nbCand}</span></p>
           </div>

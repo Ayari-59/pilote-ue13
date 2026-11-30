@@ -9,7 +9,7 @@ import { Repeat,
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, controlePagination, compterPagesPdf, UES, libelleUE, ficheRequise,
-  pagination, contratDe, type RubriqueKey,
+  pagination, profilAlternance, type RubriqueKey,
 } from "@/lib/rules";
 import type { Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE, VersionRapport } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -43,7 +43,7 @@ export default function PortailEtudiant() {
   return (
     <div>
       <PageHeader icon={ClipboardList} title={`Bonjour ${e.prenom} — ${promoLabel(e.promo)}`}
-        subtitle={`Portail étudiant UE 13 · ${e.statutInscription}${contratDe(s, e.id) ? ` · Alternant (${contratDe(s, e.id)!.contrat!.type.toLowerCase()})` : ""}${tp ? ` · Tuteur pédagogique : ${tp.prenom} ${tp.nom}` : ""}`}
+        subtitle={`Portail étudiant UE 13 · ${e.statutInscription}${profilAlternance(s, e.id) ? ` · Alternant (${profilAlternance(s, e.id)!.toLowerCase()})` : ""}${tp ? ` · Tuteur pédagogique : ${tp.prenom} ${tp.nom}` : ""}`}
         actions={<Link href="/etudiant/guides" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><BookOpen className="h-4 w-4" />Guides de ma promotion</Link>} />
 
       <ProchainesEcheances s={s} guides={[e.promo]} />
@@ -58,11 +58,15 @@ export default function PortailEtudiant() {
         </Card>
       </div>
 
-      <div className="mt-5">
+      {profilAlternance(s, e.id) && !stages.some((st) => st.contrat) && (
+        <div className="mt-5"><Card title="Mon contrat d'alternance" icon={Repeat}><Callout tone="amber">Vous êtes inscrit(e) en alternance : remettez votre contrat signé à l&apos;équipe pédagogique, qui l&apos;enregistrera ici. Il tient lieu de convention de stage.</Callout></Card></div>
+      )}
+
+      {!profilAlternance(s, e.id) && <div className="mt-5">
         <Card title={`Mes stages (${stages.length})`} icon={Briefcase}>
           {stages.length ? <div className="space-y-2">{stages.map((st) => <div key={st.id} className="space-y-1"><StageResume s={s} st={st} /><div className="px-1"><VisitePrevue s={s} st={st} /></div></div>)}</div> : <EmptyState title="Aucun stage enregistré">Utilisez « Mes candidatures » pour suivre vos candidatures.</EmptyState>}
         </Card>
-      </div>
+      </div>}
 
       {stages.filter((st) => st.contrat).map((st) => (
         <div key={`alt-${st.id}`} className="mt-5">

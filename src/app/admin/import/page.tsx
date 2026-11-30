@@ -4,7 +4,11 @@ import { Upload, FileSpreadsheet, GraduationCap, Building2, Download, CheckCircl
 import { actions, getState, useAppState, estModeConnecte } from "@/lib/store";
 import { preparerEmailInvitation } from "@/lib/cloud";
 import { CHAMPS, MODELES, PRENOM_DANS_NOM, DOMAINE_PROVISOIRE, analyser, detecterColonnes, emailProvisoire, lireFichier, lireTexte, type Feuille, type TypeImport } from "@/lib/import";
-import { formatDateHeure, promoLabel } from "@/lib/rules";
+import { formatDateHeure, profilDepuisTexte, promoLabel } from "@/lib/rules";
+
+/** Profil d'une ligne importée : colonne « Alternance » si présente, sinon classe libellée « alternance » ou « apprentis » */
+const profilLigne = (v: Record<string, string>) =>
+  profilDepuisTexte(v.alternance) ?? (/alternan|apprenti/i.test(v.classe ?? "") ? profilDepuisTexte(v.classe) : undefined);
 import type { Promo } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, Field, FilterChips, Input, PageHeader, Select, toast, cx, Hypothese } from "@/components/ui";
 
@@ -62,7 +66,7 @@ export default function ImportListes() {
     if (type === "eleves") {
       majs.forEach((l) => l.cibleId && actions.majEmail("etudiant", l.cibleId, l.valeurs.email));
       actions.importerEtudiants(nouveaux.map((l) => ({
-        prenom: l.valeurs.prenom, nom: l.valeurs.nom, promo: l.promo ?? promoDefaut, statutInscription: "Inscrit cursus complet",
+        prenom: l.valeurs.prenom, nom: l.valeurs.nom, promo: l.promo ?? promoDefaut, statutInscription: "Inscrit cursus complet", alternance: profilLigne(l.valeurs),
         email: l.valeurs.email || `${l.valeurs.prenom}.${l.valeurs.nom}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "") + "@" + DOMAINE_PROVISOIRE,
       })), { type: "Élèves", fichier, crees: nouveaux.length, ignores: analyse.length - nouveaux.length - majs.length, auteur });
     } else {
@@ -202,7 +206,7 @@ export default function ImportListes() {
               <div className="max-h-96 overflow-auto">
                 <table className="min-w-full text-sm">
                   <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase text-slate-500">
-                    <tr><th className="px-4 py-2">Ligne</th>{champs.filter((c) => mapping[c.key] || (c.key === "email" && type === "eleves" && domaine)).map((c) => <th key={c.key} className="px-3 py-2">{c.libelle}</th>)}{type === "eleves" && <th className="px-3 py-2">Promo</th>}<th className="px-3 py-2">Résultat</th></tr>
+                    <tr><th className="px-4 py-2">Ligne</th>{champs.filter((c) => mapping[c.key] || (c.key === "email" && type === "eleves" && domaine)).map((c) => <th key={c.key} className="px-3 py-2">{c.libelle}</th>)}{type === "eleves" && <th className="px-3 py-2">Promo</th>}{type === "eleves" && <th className="px-3 py-2">Profil</th>}<th className="px-3 py-2">Résultat</th></tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {lignesVues.map((l) => (
@@ -210,6 +214,7 @@ export default function ImportListes() {
                         <td className="px-4 py-1.5 text-xs text-slate-400">{feuille.numeros[l.index] ?? l.index + 2}</td>
                         {champs.filter((c) => mapping[c.key] || (c.key === "email" && type === "eleves" && domaine)).map((c) => <td key={c.key} className="px-3 py-1.5">{l.valeurs[c.key] || <span className="text-slate-300">—</span>}</td>)}
                         {type === "eleves" && <td className="px-3 py-1.5">{l.promo ? <Badge tone="indigo">{promoLabel(l.promo)}</Badge> : "—"}</td>}
+                        {type === "eleves" && <td className="px-3 py-1.5">{profilLigne(l.valeurs) ? <Badge tone="violet">{profilLigne(l.valeurs) === "Apprentissage" ? "Apprenti" : "Contrat pro"}</Badge> : <span className="text-xs text-slate-500">Scolaire</span>}</td>}
                         <td className="px-3 py-1.5">{l.statut === "nouveau" ? <Badge tone="emerald">À importer</Badge> : l.statut === "maj" ? <Badge tone="indigo">{l.motif}</Badge> : <Badge tone={l.statut === "erreur" ? "rose" : "amber"}>{l.motif}</Badge>}</td>
                       </tr>
                     ))}

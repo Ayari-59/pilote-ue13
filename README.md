@@ -286,7 +286,7 @@ Vocabulaire : le suivi des candidatures s'appelle « Mes candidatures » côté 
 
 ## Alternants (H19, H20)
 
-- **Statut** : à l'enregistrement de la période en entreprise, l'équipe choisit « Stage », « Contrat d'apprentissage » ou « Contrat de professionnalisation » (employeur, dates du contrat, rythme, jours en entreprise par semaine, CFA). Badge « Apprenti » / « Contrat pro » à côté du nom de l'élève.
+- **Profil de l'élève, exclusif** : « Parcours scolaire (stages) » ou « Alternant » (apprentissage ou contrat de professionnalisation), choisi sur la fiche élève (dossier pluriannuel), à l'ajout d'un élève ou à l'import (colonne « Alternance » : « Apprentissage », « Contrat pro »… ; à défaut, classe libellée « alternance » ou « apprentis »). Un élève ne peut pas être les deux : le changement de profil est refusé tant qu'il reste des périodes de l'autre profil (l'équipe peut les supprimer après confirmation). Le formulaire de période en entreprise découle du profil (stage avec convention, ou contrat). Champ `Etudiant.alternance` ; pour les fiches plus anciennes, le profil est déduit d'un contrat existant. Badge « Apprenti » / « Contrat pro » à côté du nom.
 - **Contrat au lieu de la convention** : même validation manuelle que les conventions papier (case « Contrat signé », date, copie numérisée facultative, historique). Pas de circuit de signature électronique pour un contrat.
 - **Calendrier et alertes** : semaines en entreprise estimées d'après le rythme ; alertes « contrat non validé » et « entretien de suivi en retard » ; les contrats ne passent pas par la page Visites de stage.
 - **Maître d'apprentissage** : le tuteur entreprise du contrat ; dans son espace, il voit le contrat, les entretiens, l'évaluation et l'attestation de fin de contrat.
