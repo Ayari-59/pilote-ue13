@@ -20,7 +20,7 @@ const GARANTIES = [
 
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-[#f5f7fa]">
+    <div className="flex min-h-screen bg-[#f4f4f0]">
       <div className="relative hidden w-[44%] max-w-[640px] flex-col justify-between overflow-hidden bg-nuit-900 px-12 py-11 text-white lg:flex">
         {/* Trame discrète + tracé du S en filigrane */}
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_70%_30%,black,transparent_70%)]" />
@@ -35,23 +35,18 @@ function Cadre({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="relative max-w-[30rem]">
+        <div className="relative max-w-[32rem]">
           <p className="text-surtitre font-semibold uppercase text-jalon-300">Plateforme de l&apos;équipe pédagogique</p>
-          <h2 className="mt-3 font-display text-[2.1rem] font-bold leading-[1.15] tracking-[-0.02em]">Le suivi de l&apos;UE 13, de la première candidature à la soutenance.</h2>
-          <ol className="mt-9">
+          <h2 className="mt-3 font-display text-[2.3rem] font-extrabold leading-[1.12] tracking-[-0.025em]">Le suivi de l&apos;UE 13, <span className="text-jalon-300">de la première candidature à la soutenance.</span></h2>
+          <ol className="mt-7 grid grid-cols-3 gap-3">
             {JALONS.map((j, i) => (
-              <li key={j.titre} className="relative flex gap-4 pb-6 last:pb-0">
-                {i < JALONS.length - 1 && <span aria-hidden className="absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px bg-gradient-to-b from-jalon-300/60 to-white/10" />}
-                <span className="relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-jalon-300/15 ring-1 ring-jalon-300/50">
-                  <span className="h-2 w-2 rounded-full bg-jalon-300" />
-                </span>
-                <div>
-                  <p className="font-semibold text-white">{j.titre}</p>
-                  <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{j.texte}</p>
-                </div>
+              <li key={j.titre} className="rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/10">
+                <span className="font-display text-xs font-bold text-jalon-300">0{i + 1}</span>
+                <p className="mt-1 text-[13px] font-semibold leading-snug text-white">{j.titre}</p>
               </li>
             ))}
           </ol>
+          <ApercuProduit />
         </div>
 
         <ul className="relative flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-6 text-xs text-slate-400">
@@ -69,13 +64,44 @@ function Cadre({ children }: { children: React.ReactNode }) {
                 <p className="text-xs text-slate-500">Suivi de stage · DCG UE 13</p>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-flottant sm:p-8">{children}</div>
+            <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-flottant sm:p-8">{children}</div>
             <ul className="mt-6 space-y-1.5 text-xs text-slate-500 lg:hidden">
               {GARANTIES.map((g) => <li key={g.texte} className="flex items-center gap-1.5"><g.icone className="h-3.5 w-3.5 text-jalon-500" />{g.texte}</li>)}
             </ul>
           </div>
         </div>
         <p className="mt-8 text-center text-xs text-slate-400">SupStage · Équipe pédagogique, étudiants et tuteurs entreprise</p>
+      </div>
+    </div>
+  );
+}
+
+/** Aperçu illustratif de l'application (valeurs d'exemple), pour la page de connexion */
+function ApercuProduit() {
+  const segs = [{ v: 17, c: "#13A38F" }, { v: 2, c: "#F2A93B" }, { v: 1, c: "#E8604C" }];
+  const total = 20; const r = 26; const C = 2 * Math.PI * r; let cumul = 0;
+  return (
+    <div aria-hidden className="relative mt-7 rounded-2xl bg-white p-4 text-slate-800 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)]">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Aperçu · tableau de bord</p>
+        <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 ring-1 ring-inset ring-rose-100">3 actions bloquantes</span>
+      </div>
+      <div className="mt-3 flex items-center gap-4">
+        <div className="relative h-[68px] w-[68px] shrink-0">
+          <svg viewBox="0 0 68 68" className="-rotate-90">
+            <circle cx="34" cy="34" r={r} fill="none" stroke="#EEF1F5" strokeWidth="9" />
+            {segs.map((x) => { const l = (x.v / total) * C; const el = <circle key={x.c} cx="34" cy="34" r={r} fill="none" stroke={x.c} strokeWidth="9" strokeDasharray={`${l - 2} ${C}`} strokeDashoffset={-cumul} />; cumul += l; return el; })}
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center font-display text-sm font-extrabold">85%</span>
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          {[["Partie 1 validée", 75, "#1D4F91"], ["Partie 2 validée", 50, "#5B9BD5"], ["Version définitive", 30, "#13A38F"]].map(([l, w, c]) => (
+            <div key={l as string}>
+              <div className="flex justify-between text-[11px]"><span className="text-slate-600">{l}</span><span className="font-semibold">{w} %</span></div>
+              <div className="mt-0.5 h-1.5 rounded-full bg-[#EEF1F5]"><div className="h-full rounded-full" style={{ width: `${w}%`, background: c as string }} /></div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
