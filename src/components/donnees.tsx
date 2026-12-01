@@ -329,8 +329,8 @@ export function Bandeau({ surtitre, titre, children, actions, chiffres }: {
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(rgba(255,255,255,.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.7)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:radial-gradient(ellipse_at_85%_20%,black,transparent_65%)]" />
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-jalon-500/20 blur-3xl" />
       <svg aria-hidden viewBox="0 0 48 48" className="pointer-events-none absolute -bottom-28 right-6 hidden h-80 w-80 opacity-[0.08] md:block">
-        <path d="M33 13H20.5a6.5 6.5 0 0 0 0 13h7a6.5 6.5 0 0 1 0 13H15" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="33" cy="13" r="2.4" fill="#3FD1BB" /><circle cx="24" cy="26" r="1.8" fill="#3FD1BB" /><circle cx="15" cy="39" r="2.4" fill="#3FD1BB" />
+        <path d="M30.5 15.5c-1.5-2-4-3.2-7-3.2-4.3 0-7.3 2.3-7.3 5.6 0 3.4 2.9 4.7 7 5.7 4.2 1 7.1 2.3 7.1 5.9 0 3.5-3.2 5.9-7.6 5.9-3.4 0-6.2-1.3-7.8-3.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <path d="M31.8 36.2l3 3 5.4-6" fill="none" stroke="#3FD1BB" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-2xl">

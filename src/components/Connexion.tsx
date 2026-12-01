@@ -25,7 +25,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
         {/* Trame discrète + tracé du S en filigrane */}
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_70%_30%,black,transparent_70%)]" />
         <svg aria-hidden viewBox="0 0 48 48" className="pointer-events-none absolute -bottom-40 -right-40 h-[520px] w-[520px] opacity-[0.045]">
-          <path d="M33 13H20.5a6.5 6.5 0 0 0 0 13h7a6.5 6.5 0 0 1 0 13H15" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M30.5 15.5c-1.5-2-4-3.2-7-3.2-4.3 0-7.3 2.3-7.3 5.6 0 3.4 2.9 4.7 7 5.7 4.2 1 7.1 2.3 7.1 5.9 0 3.5-3.2 5.9-7.6 5.9-3.4 0-6.2-1.3-7.8-3.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
         </svg>
         <div className="relative flex items-center gap-3">
           <Pictogramme taille={40} sombre />
