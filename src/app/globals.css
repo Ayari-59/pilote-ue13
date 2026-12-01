@@ -2,18 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
-html, body { background: #f6f8fb; }
+/* ------------------------------------------------------------------ Socle visuel SupStage
+   Fond neutre légèrement bleuté, texte ardoise, chiffres tabulaires : une interface
+   « de gestion » sobre, lisible et stable (les colonnes de chiffres ne bougent pas). */
+:root { color-scheme: light; --fond: #f5f7fa; }
+html, body { background: var(--fond); }
 body {
   @apply text-slate-800 antialiased;
-  font-feature-settings: "cv11", "ss01";
-  background-image: radial-gradient(1200px 420px at 70% -120px, rgba(29, 79, 145, 0.07), transparent 70%);
-  background-repeat: no-repeat;
+  font-feature-settings: "cv11", "ss01", "ss03";
+  text-rendering: optimizeLegibility;
 }
 h1, h2, h3, .font-display { font-family: Manrope, Inter, system-ui, sans-serif; }
+h1, h2, h3 { text-wrap: balance; }
+/* Chiffres alignés dans les tableaux, compteurs et indicateurs */
+table, .tabular, .font-display { font-variant-numeric: tabular-nums; }
 ::selection { background: rgba(19, 163, 143, 0.22); }
 /* Barres de défilement discrètes */
 * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+/* Anneau de focus homogène pour la navigation au clavier */
+:focus-visible { outline: 2px solid #346bb0; outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+
+/* Tableaux : en-têtes sobres et lignes aérées, appliqués à tous les tableaux de l'application */
+@layer components {
+  main table thead { @apply bg-slate-50/80; }
+  main table thead th { @apply border-b border-slate-200 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500; }
+  main table tbody tr { @apply transition-colors; }
+}
 
 /* ------------------------------------------------------------------ Impression PDF */
 @media print {

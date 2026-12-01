@@ -18,7 +18,7 @@ const bundle = (apercu) => build({
     // Site statique (démonstration) : pas de serveur, donc jamais de mode connecté
     "process.env.NEXT_PUBLIC_MODE_CONNECTE": '""',
     // Sélecteurs Google Drive / OneDrive : identifiants publics d'application (jamais de secret ici)
-    ...Object.fromEntries(["NEXT_PUBLIC_GOOGLE_CLIENT_ID", "NEXT_PUBLIC_GOOGLE_API_KEY", "NEXT_PUBLIC_GOOGLE_APP_ID", "NEXT_PUBLIC_ONEDRIVE_CLIENT_ID"]
+    ...Object.fromEntries(["NEXT_PUBLIC_GOOGLE_CLIENT_ID", "NEXT_PUBLIC_GOOGLE_API_KEY", "NEXT_PUBLIC_GOOGLE_APP_ID", "NEXT_PUBLIC_ONEDRIVE_CLIENT_ID", "NEXT_PUBLIC_DROPBOX_APP_KEY"]
       .map((k) => [`process.env.${k}`, JSON.stringify(apercu ? "" : env[k] ?? process.env[k] ?? "")])) },
   alias: { "next/link": path.join(root, "preview/shims/link.tsx"), "next/navigation": path.join(root, "preview/shims/router.ts") },
   logLevel: "error",

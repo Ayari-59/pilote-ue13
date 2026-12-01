@@ -34,7 +34,7 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
     ok('admin arrive sur Administration', p.url().includes('/admin'));
     const nav = await p.locator('aside').first().innerText();
     ok('sélecteur limité à Admin + Équipe', nav.includes('Admin') && nav.includes('Équipe') && !nav.includes('Étudiant\n') && !nav.includes('Simuler'));
-    ok('nom affiché', nav.includes('Administrateur UE 13 (admin)'));
+    ok('nom affiché', nav.includes('Administrateur UE 13') && nav.includes('Enseignant · administrateur'));
     const g = await q("select count(*)::int n from ue13_objets where collection in ('guides','config')");
     ok('guides + paramètres installés en base (5)', g[0].n === 5);
     await p.goto(B + 'admin/import'); await p.waitForSelector('input[type=file]', { state: 'attached' });

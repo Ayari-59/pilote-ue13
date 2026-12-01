@@ -7,18 +7,18 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 // ---------------------------------------------------------------- Badges
 export type Tone = "slate" | "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
 const toneCls: Record<Tone, string> = {
-  slate: "bg-slate-100 text-slate-700 ring-slate-200",
-  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  amber: "bg-amber-50 text-amber-800 ring-amber-200",
-  rose: "bg-rose-50 text-rose-700 ring-rose-200",
-  sky: "bg-sky-50 text-sky-700 ring-sky-200",
-  violet: "bg-violet-50 text-violet-700 ring-violet-200",
+  slate: "bg-slate-50 text-slate-600 ring-slate-200",
+  indigo: "bg-indigo-50/70 text-indigo-700 ring-indigo-200/80",
+  emerald: "bg-emerald-50/70 text-emerald-700 ring-emerald-200/80",
+  amber: "bg-amber-50/80 text-amber-800 ring-amber-200/90",
+  rose: "bg-rose-50/70 text-rose-700 ring-rose-200/80",
+  sky: "bg-sky-50/70 text-sky-700 ring-sky-200/80",
+  violet: "bg-violet-50/70 text-violet-700 ring-violet-200/80",
 };
 
 export function Badge({ tone = "slate", children, icon: Icon, className }: { tone?: Tone; children: ReactNode; icon?: LucideIcon; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", toneCls[tone], className)}>
+    <span className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 ring-1 ring-inset", toneCls[tone], className)}>
       {Icon && <Icon className="h-3 w-3" />}
       {children}
     </span>
@@ -43,12 +43,12 @@ export function Hypothese({ texte = "Hypothèse à vérifier dans le texte offic
 // ---------------------------------------------------------------- Buttons
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "success" | "warning";
 const btnCls: Record<BtnVariant, string> = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm shadow-indigo-600/20",
-  secondary: "bg-white text-slate-700 ring-1 ring-inset ring-slate-200 shadow-sm hover:bg-slate-50 hover:ring-slate-300",
-  ghost: "text-slate-600 hover:bg-slate-100",
-  danger: "bg-rose-600 text-white hover:bg-rose-700",
-  success: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
-  warning: "bg-amber-500 text-white hover:bg-amber-600",
+  primary: "bg-indigo-600 text-white shadow-bouton hover:bg-indigo-700 active:bg-indigo-800",
+  secondary: "bg-white text-slate-700 ring-1 ring-inset ring-slate-300/80 shadow-[0_1px_2px_rgba(15,34,64,0.05)] hover:bg-slate-50 hover:text-slate-900",
+  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+  danger: "bg-rose-600 text-white shadow-bouton hover:bg-rose-700",
+  success: "bg-emerald-600 text-white shadow-bouton hover:bg-emerald-700",
+  warning: "bg-amber-500 text-white shadow-bouton hover:bg-amber-600",
 };
 export function Button({ variant = "primary", size = "md", icon: Icon, children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: "sm" | "md"; icon?: LucideIcon }) {
   return (
@@ -56,8 +56,8 @@ export function Button({ variant = "primary", size = "md", icon: Icon, children,
       type="button"
       {...rest}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
-        size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-2 text-sm",
+        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2",
+        size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-sm",
         btnCls[variant], className,
       )}
     >
@@ -68,13 +68,14 @@ export function Button({ variant = "primary", size = "md", icon: Icon, children,
 }
 
 // ---------------------------------------------------------------- Layout blocks
-export function PageHeader({ title, subtitle, icon: Icon, actions }: { title: string; subtitle?: string; icon?: LucideIcon; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { title: string; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex items-start gap-4">
-        {Icon && <div className="hidden rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 p-3 text-white shadow-lg shadow-indigo-600/25 sm:block"><Icon className="h-6 w-6" /></div>}
-        <div>
-          <h1 className="text-2xl font-bold tracking-[-0.01em] text-slate-900 sm:text-[1.7rem]">{title}</h1>
+    <div className="mb-6 flex flex-col gap-4 border-b border-slate-200/80 pb-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
+      <div className="flex min-w-0 items-start gap-4">
+        {Icon && <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-carte ring-1 ring-slate-200 sm:flex"><Icon className="h-5 w-5" strokeWidth={1.75} /></div>}
+        <div className="min-w-0">
+          {eyebrow && <p className="mb-1 text-surtitre font-semibold uppercase text-jalon-600">{eyebrow}</p>}
+          <h1 className="text-titre-page-mobile font-bold text-slate-900 sm:text-titre-page">{title}</h1>
           {subtitle && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
         </div>
       </div>
@@ -85,36 +86,35 @@ export function PageHeader({ title, subtitle, icon: Icon, actions }: { title: st
 
 export function Card({ title, icon: Icon, actions, children, className, padded = true, subtitle }: { title?: ReactNode; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean }) {
   return (
-    <section className={cx("rounded-2xl border border-slate-200/80 bg-white shadow-carte print:shadow-none", className)}>
+    <section className={cx("rounded-xl border border-slate-200/90 bg-white shadow-carte print:shadow-none", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            {Icon && <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"><Icon className="h-4 w-4" /></span>}
-            <div>
-              <h2 className="text-[0.95rem] font-semibold text-slate-900">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {Icon && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100"><Icon className="h-[15px] w-[15px]" strokeWidth={2} /></span>}
+            <div className="min-w-0">
+              <h2 className="text-[0.95rem] font-bold tracking-[-0.005em] text-slate-900">{title}</h2>
               {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
             </div>
           </div>
           {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={padded ? "p-5" : ""}>{children}</div>
+      <div className={padded ? "p-4 sm:p-5" : ""}>{children}</div>
     </section>
   );
 }
 
 export function StatCard({ label, value, hint, icon: Icon, tone = "indigo" }: { label: string; value: ReactNode; hint?: ReactNode; icon: LucideIcon; tone?: "indigo" | "emerald" | "amber" | "rose" | "slate" | "sky" }) {
-  const c = { indigo: "bg-indigo-50 text-indigo-600", emerald: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600", rose: "bg-rose-50 text-rose-600", slate: "bg-slate-100 text-slate-500", sky: "bg-sky-50 text-sky-600" }[tone];
-  const barre = { indigo: "from-indigo-500", emerald: "from-emerald-500", amber: "from-amber-400", rose: "from-rose-500", slate: "from-slate-300", sky: "from-sky-500" }[tone];
+  const c = { indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100", emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100", amber: "bg-amber-50 text-amber-600 ring-amber-100", rose: "bg-rose-50 text-rose-600 ring-rose-100", slate: "bg-slate-50 text-slate-500 ring-slate-200", sky: "bg-sky-50 text-sky-600 ring-sky-100" }[tone];
+  const point = { indigo: "bg-indigo-500", emerald: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500", slate: "bg-slate-400", sky: "bg-sky-500" }[tone];
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-carte sm:p-5">
-      <div className={cx("absolute inset-x-0 top-0 h-1 bg-gradient-to-r to-transparent", barre)} />
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-medium leading-snug text-slate-500">{label}</p>
-        <div className={cx("shrink-0 rounded-xl p-2", c)}><Icon className="h-4 w-4" /></div>
+    <div className="flex flex-col rounded-xl border border-slate-200/90 bg-white p-4 shadow-carte sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-medium leading-snug text-slate-600 sm:text-[13px]">{label}</p>
+        <span className={cx("hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset sm:flex", c)}><Icon className="h-4 w-4" strokeWidth={1.9} /></span>
       </div>
-      <p className="font-display mt-1 text-3xl font-bold tracking-[-0.01em] text-slate-900">{value}</p>
-      {hint && <p className="mt-1 text-xs leading-snug text-slate-500">{hint}</p>}
+      <p className="font-display mt-2 text-[1.75rem] font-bold leading-none tracking-[-0.02em] text-slate-900 sm:mt-3 sm:text-[2rem]">{value}</p>
+      {hint && <div className="mt-auto flex items-start gap-1.5 pt-3 text-xs leading-snug text-slate-500"><span className={cx("mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full", point)} /><div className="min-w-0">{hint}</div></div>}
     </div>
   );
 }
@@ -122,11 +122,11 @@ export function StatCard({ label, value, hint, icon: Icon, tone = "indigo" }: { 
 export function ProgressBar({ value, max, tone, label, size = "md" }: { value: number; max: number; tone?: "indigo" | "emerald" | "amber" | "rose"; label?: string; size?: "sm" | "md" }) {
   const pct = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0));
   const t = tone ?? (pct >= 100 ? "emerald" : pct >= 50 ? "indigo" : "amber");
-  const bar = { indigo: "bg-indigo-500", emerald: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500" }[t];
+  const bar = { indigo: "bg-indigo-600", emerald: "bg-emerald-500", amber: "bg-amber-400", rose: "bg-rose-500" }[t];
   return (
     <div>
-      {label && <div className="mb-1 flex justify-between text-xs text-slate-600"><span>{label}</span><span className="font-medium">{Math.round(pct)} %</span></div>}
-      <div className={cx("w-full overflow-hidden rounded-full bg-slate-100", size === "sm" ? "h-1.5" : "h-2.5")}>
+      {label && <div className="mb-1.5 flex justify-between gap-3 text-xs text-slate-600"><span>{label}</span><span className="tabular font-semibold text-slate-800">{Math.round(pct)} %</span></div>}
+      <div className={cx("w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200/60", size === "sm" ? "h-1.5" : "h-2")}>
         <div className={cx("h-full rounded-full transition-all", bar)} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -135,18 +135,18 @@ export function ProgressBar({ value, max, tone, label, size = "md" }: { value: n
 
 export function EmptyState({ icon: Icon = Info, title, children }: { icon?: LucideIcon; title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 px-6 py-10 text-center">
-      <Icon className="h-8 w-8 text-slate-400" />
-      <p className="mt-2 text-sm font-medium text-slate-700">{title}</p>
-      {children && <div className="mt-1 text-sm text-slate-500">{children}</div>}
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300/90 bg-slate-50/50 px-6 py-10 text-center">
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-400 shadow-carte ring-1 ring-slate-200"><Icon className="h-5 w-5" strokeWidth={1.75} /></span>
+      <p className="mt-3 text-sm font-semibold text-slate-800">{title}</p>
+      {children && <div className="mt-1 max-w-sm text-sm leading-relaxed text-slate-500">{children}</div>}
     </div>
   );
 }
 
 export function Callout({ tone = "indigo", icon: Icon = Info, title, children }: { tone?: "indigo" | "amber" | "rose" | "emerald"; icon?: LucideIcon; title?: string; children: ReactNode }) {
-  const c = { indigo: "border-indigo-200 bg-indigo-50 text-indigo-900", amber: "border-amber-200 bg-amber-50 text-amber-900", rose: "border-rose-200 bg-rose-50 text-rose-900", emerald: "border-emerald-200 bg-emerald-50 text-emerald-900" }[tone];
+  const c = { indigo: "border-indigo-200/80 border-l-indigo-500 bg-indigo-50/60 text-indigo-950", amber: "border-amber-200/80 border-l-amber-500 bg-amber-50/70 text-amber-950", rose: "border-rose-200/80 border-l-rose-500 bg-rose-50/60 text-rose-950", emerald: "border-emerald-200/80 border-l-emerald-500 bg-emerald-50/60 text-emerald-950" }[tone];
   return (
-    <div className={cx("flex gap-3 rounded-lg border p-3 text-sm", c)}>
+    <div className={cx("flex gap-3 rounded-lg border border-l-[3px] px-3.5 py-3 text-sm leading-relaxed", c)}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" />
       <div>{title && <p className="font-semibold">{title}</p>}<div className={title ? "mt-0.5" : ""}>{children}</div></div>
     </div>
@@ -157,14 +157,14 @@ export function Callout({ tone = "indigo", icon: Icon = Info, title, children }:
 export function Field({ label, children, hint, error }: { label: string; children: ReactNode; hint?: ReactNode; error?: string }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-700">{label}</span>
+      <span className="mb-1.5 block text-xs font-semibold text-slate-700">{label}</span>
       {children}
       {hint && !error && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
       {error && <span className="mt-1 block text-xs text-rose-600">{error}</span>}
     </label>
   );
 }
-const inputBase = "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-indigo-500";
+const inputBase = "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 shadow-[0_1px_2px_rgba(15,34,64,0.04)] ring-1 ring-inset ring-slate-300/90 transition placeholder:text-slate-400 hover:ring-slate-400/80 focus:ring-2 focus:ring-inset focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500";
 export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx(inputBase, p.className)} />;
 export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx(inputBase, "pr-8", p.className)} />;
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...p} className={cx(inputBase, p.className)} />;
@@ -192,8 +192,8 @@ export function FilterChips<T extends string>({ options, value, onChange }: { op
     <div className="flex flex-wrap gap-1.5">
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)}
-          className={cx("rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition", value === o.value ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50")}>
-          {o.label}{o.count !== undefined && <span className={cx("ml-1", value === o.value ? "text-indigo-100" : "text-slate-400")}>{o.count}</span>}
+          className={cx("inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium ring-1 ring-inset transition-colors", value === o.value ? "bg-nuit-900 text-white ring-nuit-900" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50 hover:text-slate-900")}>
+          {o.label}{o.count !== undefined && <span className={cx("tabular ml-1.5 rounded px-1 text-[10px] font-semibold", value === o.value ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500")}>{o.count}</span>}
         </button>
       ))}
     </div>
@@ -205,7 +205,7 @@ export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { id:
     <div className="no-print mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
       {tabs.map((t) => (
         <button key={t.id} type="button" onClick={() => onChange(t.id)}
-          className={cx("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition", active === t.id ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800")}>
+          className={cx("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors", active === t.id ? "border-jalon-500 text-slate-900" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
           {t.icon && <t.icon className="h-4 w-4" />}{t.label}
         </button>
       ))}
@@ -225,14 +225,14 @@ export function Modal({ open, onClose, title, children, size = "md", footer }: {
   if (!open) return null;
   const w = { md: "max-w-lg", lg: "max-w-3xl", xl: "max-w-5xl" }[size];
   return (
-    <div className="modal-root fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm sm:p-8" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={cx("modal-panel w-full rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5", w)} role="dialog" aria-modal="true">
+    <div className="modal-root fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-nuit-950/50 p-3 backdrop-blur-[2px] sm:p-8" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={cx("modal-panel w-full rounded-xl bg-white shadow-flottant ring-1 ring-slate-900/10", w)} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+          <h3 className="text-base font-bold tracking-[-0.005em] text-slate-900">{title}</h3>
           <button type="button" onClick={onClose} className="no-print rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Fermer"><X className="h-5 w-5" /></button>
         </div>
         <div className="max-h-[75vh] overflow-y-auto px-5 py-4 print:max-h-none">{children}</div>
-        {footer && <div className="no-print flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3 rounded-b-xl">{footer}</div>}
+        {footer && <div className="no-print flex flex-wrap justify-end gap-2 rounded-b-xl border-t border-slate-100 bg-slate-50/80 px-5 py-3">{footer}</div>}
       </div>
     </div>
   );
@@ -256,8 +256,8 @@ export function Toaster() {
       {list.map((t) => {
         const Icon = t.tone === "success" ? CheckCircle2 : t.tone === "error" ? AlertTriangle : Info;
         return (
-          <div key={t.id} className={cx("pointer-events-auto flex max-w-sm items-start gap-2 rounded-lg px-4 py-3 text-sm text-white shadow-lg", t.tone === "success" ? "bg-emerald-600" : t.tone === "error" ? "bg-rose-600" : "bg-slate-800")}>
-            <Icon className="mt-0.5 h-4 w-4 shrink-0" />{t.message}
+          <div key={t.id} className="pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-lg bg-nuit-900 px-4 py-3 text-sm text-white shadow-flottant ring-1 ring-white/10">
+            <Icon className={cx("mt-0.5 h-4 w-4 shrink-0", t.tone === "success" ? "text-jalon-300" : t.tone === "error" ? "text-rose-400" : "text-sky-300")} />{t.message}
           </div>
         );
       })}
@@ -286,6 +286,6 @@ export function useMounted() {
 }
 
 export function Avatar({ prenom, nom, tone = "indigo" }: { prenom: string; nom: string; tone?: "indigo" | "emerald" | "amber" }) {
-  const c = { indigo: "bg-indigo-100 text-indigo-700", emerald: "bg-emerald-100 text-emerald-700", amber: "bg-amber-100 text-amber-800" }[tone];
-  return <span className={cx("inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold", c)}>{prenom[0]}{nom[0]}</span>;
+  const c = { indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200", emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200", amber: "bg-amber-50 text-amber-800 ring-amber-200" }[tone];
+  return <span className={cx("inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1 ring-inset", c)}>{prenom[0]}{nom[0]}</span>;
 }

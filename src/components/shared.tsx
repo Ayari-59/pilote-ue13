@@ -220,18 +220,39 @@ export function ProchainesEcheances({ s, guides, max = 4 }: { s: AppState; guide
   const prochaines = echeances(s, guides).filter((e) => e.date && e.jours >= 0).slice(0, max);
   if (!prochaines.length) return null;
   const lib: Record<GuideId, string> = { DCG1: "DCG 1", DCG2: "DCG 2", DCG3: "DCG 3", TUTEUR: "Tuteurs" };
+  const dt = (d?: string) => new Date(d && d.length === 10 ? d + "T12:00:00" : d ?? "");
+  const jour = (d?: string) => dt(d).toLocaleDateString("fr-FR", { day: "2-digit" });
+  const mois = (d?: string) => dt(d).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
   return (
-    <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4">
-      <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-800"><CalendarDays className="h-4 w-4 text-indigo-500" /> Prochaines échéances</p>
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {prochaines.map((e) => (
-          <li key={`${e.guideId}-${e.id}`} className={cx("rounded-lg px-3 py-2 text-xs ring-1", e.jours <= rappel ? "bg-amber-50 ring-amber-200" : "bg-slate-50 ring-slate-200")}>
-            <p className="font-semibold text-slate-900">{formatDate(e.date)} <span className={cx("font-normal", e.jours <= rappel ? "text-amber-700" : "text-slate-500")}>· {e.jours === 0 ? "aujourd'hui" : `dans ${e.jours} j`}</span></p>
-            <p className="mt-0.5 text-slate-700">{!guides || guides.length > 1 ? <span className="font-medium">{lib[e.guideId]} · </span> : null}{e.libelle}</p>
-          </li>
-        ))}
+    <section className="mb-6 rounded-xl border border-slate-200/90 bg-white shadow-carte">
+      <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+        <p className="flex items-center gap-2.5 text-[0.95rem] font-bold tracking-[-0.005em] text-slate-900">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100"><CalendarDays className="h-[15px] w-[15px]" /></span>
+          Prochaines échéances
+        </p>
+        <span className="text-xs text-slate-400">Rappel {rappel} j avant</span>
+      </header>
+      <ul className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+        {prochaines.map((e) => {
+          const proche = e.jours <= rappel;
+          return (
+            <li key={`${e.guideId}-${e.id}`} className="flex gap-3 px-4 py-3.5 sm:px-5">
+              <div className={cx("flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-lg ring-1 ring-inset", proche ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-slate-50 text-slate-700 ring-slate-200")}>
+                <span className="font-display text-base font-bold leading-none">{jour(e.date)}</span>
+                <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">{mois(e.date)}</span>
+              </div>
+              <div className="min-w-0 text-xs">
+                <p className={cx("font-semibold", proche ? "text-amber-700" : "text-slate-500")}>
+                  {e.jours === 0 ? "Aujourd'hui" : `Dans ${e.jours} jour${e.jours > 1 ? "s" : ""}`}
+                  {!guides || guides.length > 1 ? <span className="font-medium text-slate-400"> · {lib[e.guideId]}</span> : null}
+                </p>
+                <p className="mt-0.5 leading-snug text-slate-800">{e.libelle}</p>
+              </div>
+            </li>
+          );
+        })}
       </ul>
-    </div>
+    </section>
   );
 }
 

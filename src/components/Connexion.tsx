@@ -1,63 +1,93 @@
 "use client";
 import { useState } from "react";
-import { Mail, LogOut, Loader2, AlertTriangle, PlayCircle, CheckCircle2, UserX, Landmark, School, KeyRound } from "lucide-react";
+import { Mail, LogOut, Loader2, AlertTriangle, PlayCircle, CheckCircle2, UserX, Landmark, School, KeyRound, Lock, ShieldCheck, BookOpenCheck } from "lucide-react";
 import { envoyerLien, verifierCode, deconnexion, choisirDemo, choisirEtablissement, type StatutCloud } from "@/lib/cloud";
 import { Button, cx } from "./ui";
 import { Pictogramme, NomMarque } from "./Logo";
 
-const ATOUTS = [
-  { titre: "Suivi pluriannuel", texte: "Du DCG 1 au DCG 3 : candidatures, stages, 8 semaines, rapport et soutenance." },
-  { titre: "Conventions et attestations", texte: "Circuit de signature élève, tuteur, établissement, avec alertes automatiques." },
-  { titre: "Visites et tutorats", texte: "Répartition équitable entre professeurs, consignes et comptes rendus." },
+// Les trois jalons du logo racontent le parcours suivi par l'application
+const JALONS = [
+  { titre: "Candidatures & conventions", texte: "CV, lettres, démarches, puis circuit de signature élève, tuteur et établissement." },
+  { titre: "Stages & encadrement", texte: "8 semaines suivies du DCG 1 au DCG 3, attestations, visites et tutorats répartis équitablement." },
+  { titre: "Rapport & soutenance", texte: "Plan guidé, dépôts successifs, contrôles de conformité et dossier prêt pour l'inscription." },
 ];
 
+const GARANTIES = [
+  { icone: Lock, texte: "Connexion sans mot de passe" },
+  { icone: ShieldCheck, texte: "Accès réservé aux comptes de l'établissement" },
+  { icone: BookOpenCheck, texte: "Référentiel DCG, session 2027" },
+];
 
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-[#f5f7fb]">
-      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-gradient-to-br from-nuit-900 via-nuit-850 to-indigo-950 p-12 text-white lg:flex">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-indigo-500/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-jalon-400/10 blur-3xl" />
+    <div className="flex min-h-screen bg-[#f5f7fa]">
+      <div className="relative hidden w-[44%] max-w-[640px] flex-col justify-between overflow-hidden bg-nuit-900 px-12 py-11 text-white lg:flex">
+        {/* Trame discrète + tracé du S en filigrane */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_70%_30%,black,transparent_70%)]" />
+        <svg aria-hidden viewBox="0 0 48 48" className="pointer-events-none absolute -bottom-40 -right-40 h-[520px] w-[520px] opacity-[0.045]">
+          <path d="M33 13H20.5a6.5 6.5 0 0 0 0 13h7a6.5 6.5 0 0 1 0 13H15" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
         <div className="relative flex items-center gap-3">
-          <Pictogramme taille={48} sombre />
-          <div>
+          <Pictogramme taille={40} sombre />
+          <div className="leading-tight">
             <p className="text-lg"><NomMarque sombre /></p>
-            <p className="text-xs text-slate-400">DCG · Communication professionnelle · Session 2027</p>
+            <p className="text-xs text-slate-400">Suivi de stage · DCG UE 13 Communication professionnelle</p>
           </div>
         </div>
-        <div className="relative max-w-md">
-          <h2 className="font-display text-3xl font-bold leading-tight tracking-[-0.01em]">Toute l&apos;UE 13, de la première candidature à la soutenance.</h2>
-          <ul className="mt-8 space-y-5">
-            {ATOUTS.map((a) => (
-              <li key={a.titre} className="flex gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-jalon-300" />
-                <div><p className="font-semibold">{a.titre}</p><p className="text-sm text-slate-400">{a.texte}</p></div>
+
+        <div className="relative max-w-[30rem]">
+          <p className="text-surtitre font-semibold uppercase text-jalon-300">Plateforme de l&apos;équipe pédagogique</p>
+          <h2 className="mt-3 font-display text-[2.1rem] font-bold leading-[1.15] tracking-[-0.02em]">Le suivi de l&apos;UE 13, de la première candidature à la soutenance.</h2>
+          <ol className="mt-9">
+            {JALONS.map((j, i) => (
+              <li key={j.titre} className="relative flex gap-4 pb-6 last:pb-0">
+                {i < JALONS.length - 1 && <span aria-hidden className="absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px bg-gradient-to-b from-jalon-300/60 to-white/10" />}
+                <span className="relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-jalon-300/15 ring-1 ring-jalon-300/50">
+                  <span className="h-2 w-2 rounded-full bg-jalon-300" />
+                </span>
+                <div>
+                  <p className="font-semibold text-white">{j.titre}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{j.texte}</p>
+                </div>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
-        <p className="relative text-xs text-slate-500">Équipe pédagogique · Étudiants · Tuteurs entreprise</p>
+
+        <ul className="relative flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-6 text-xs text-slate-400">
+          {GARANTIES.map((g) => <li key={g.texte} className="flex items-center gap-1.5"><g.icone className="h-3.5 w-3.5 text-jalon-300" />{g.texte}</li>)}
+        </ul>
       </div>
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md">
-          <div className="mb-6 flex items-center gap-3 lg:hidden">
-            <Pictogramme taille={40} />
-            <div>
-              <p><NomMarque /></p>
-              <p className="text-xs text-slate-500">DCG · Communication professionnelle · Session 2027</p>
+
+      <div className="flex flex-1 flex-col px-4 py-8 sm:px-8">
+        <div className="flex flex-1 items-center justify-center">
+          <div className="w-full max-w-[26rem]">
+            <div className="mb-8 flex items-center gap-3 lg:hidden">
+              <Pictogramme taille={40} />
+              <div className="leading-tight">
+                <p className="text-lg"><NomMarque /></p>
+                <p className="text-xs text-slate-500">Suivi de stage · DCG UE 13</p>
+              </div>
             </div>
+            <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-flottant sm:p-8">{children}</div>
+            <ul className="mt-6 space-y-1.5 text-xs text-slate-500 lg:hidden">
+              {GARANTIES.map((g) => <li key={g.texte} className="flex items-center gap-1.5"><g.icone className="h-3.5 w-3.5 text-jalon-500" />{g.texte}</li>)}
+            </ul>
           </div>
-          <div className="rounded-2xl bg-white p-7 shadow-carte ring-1 ring-slate-200/80 sm:p-8">{children}</div>
         </div>
+        <p className="mt-8 text-center text-xs text-slate-400">SupStage · Équipe pédagogique, étudiants et tuteurs entreprise</p>
       </div>
     </div>
   );
 }
 
 const LienDemo = () => (
-  <button type="button" onClick={() => choisirDemo(true)} className="mt-6 flex w-full items-center justify-center gap-1.5 border-t border-slate-100 pt-5 text-sm text-slate-500 hover:text-indigo-600">
-    <PlayCircle className="h-3.5 w-3.5" /> Voir la démonstration (données fictives)
-  </button>
+  <div className="mt-6 border-t border-slate-100 pt-5">
+    <button type="button" onClick={() => choisirDemo(true)} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-slate-600 ring-1 ring-inset ring-slate-200 transition-colors hover:bg-slate-50 hover:text-slate-900">
+      <PlayCircle className="h-4 w-4 text-jalon-500" /> Voir la démonstration
+    </button>
+    <p className="mt-2 text-center text-xs text-slate-400">Données fictives, sans compte ni inscription.</p>
+  </div>
 );
 
 export function EcranConnexion({ statut }: { statut: StatutCloud }) {
@@ -148,25 +178,25 @@ export function EcranConnexion({ statut }: { statut: StatutCloud }) {
             cliquez sur le lien qu&apos;il contient, ou saisissez ci-dessous le code à 6 chiffres (pratique sur téléphone ou si
             l&apos;e-mail est ouvert sur un autre appareil). Pensez à vérifier les courriers indésirables.
           </p>
-          <label className="mt-5 block text-sm font-medium text-slate-700" htmlFor="code">Code à 6 chiffres</label>
+          <label className="mt-6 block text-sm font-semibold text-slate-700" htmlFor="code">Code à 6 chiffres</label>
           <input id="code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-center font-mono text-xl tracking-[0.5em] focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100" placeholder="••••••" />
+            className="mt-1.5 h-14 w-full rounded-lg border border-slate-300 px-3.5 text-center font-mono text-2xl tracking-[0.5em] shadow-[0_1px_2px_rgba(15,34,64,0.04)] focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100" placeholder="••••••" />
           {erreur && <p className="mt-2 text-sm text-rose-600">{erreur}</p>}
-          <Button type="submit" className="mt-4 w-full !py-2.5" icon={verif ? Loader2 : KeyRound} disabled={verif || code.length < 6}>
+          <Button type="submit" className="mt-4 w-full !h-11" icon={verif ? Loader2 : KeyRound} disabled={verif || code.length < 6}>
             {verif ? "Vérification…" : "Se connecter avec le code"}
           </Button>
           <button type="button" onClick={() => { setEnvoi("idle"); setCode(""); setErreur(null); }} className="mt-4 text-sm text-indigo-600 hover:underline">Changer d&apos;adresse ou renvoyer un e-mail</button>
         </form>
       ) : (
         <form onSubmit={envoyer}>
-          <h1 className="text-2xl font-bold tracking-[-0.01em] text-slate-900">Bienvenue</h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">Enseignants, étudiants et tuteurs : saisissez l&apos;adresse e-mail enregistrée par l&apos;établissement. Vous recevrez un lien et un code de connexion, sans mot de passe.</p>
-          <label className="mt-5 block text-sm font-medium text-slate-700" htmlFor="email">Adresse e-mail</label>
+          <h1 className="text-[1.6rem] font-bold leading-tight tracking-[-0.02em] text-slate-900">Connexion à votre espace</h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500">Enseignants, étudiants et tuteurs : saisissez l&apos;adresse e-mail enregistrée par l&apos;établissement. Vous recevrez un lien et un code de connexion.</p>
+          <label className="mt-6 block text-sm font-semibold text-slate-700" htmlFor="email">Adresse e-mail</label>
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100" placeholder="prenom.nom@exemple.fr" />
+            className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 px-3.5 text-sm shadow-[0_1px_2px_rgba(15,34,64,0.04)] transition hover:border-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100" placeholder="prenom.nom@exemple.fr" />
           {(erreur ?? (statut.etat === "deconnecte" ? statut.message : null)) && <p className="mt-2 text-sm text-rose-600">{erreur ?? (statut.etat === "deconnecte" ? statut.message : null)}</p>}
-          <Button type="submit" className="mt-5 w-full !py-2.5" icon={envoi === "cours" ? Loader2 : Mail} disabled={envoi === "cours"}>
+          <Button type="submit" className="mt-5 w-full !h-11" icon={envoi === "cours" ? Loader2 : Mail} disabled={envoi === "cours"}>
             {envoi === "cours" ? "Envoi…" : "Recevoir mon lien et mon code"}
           </Button>
         </form>
