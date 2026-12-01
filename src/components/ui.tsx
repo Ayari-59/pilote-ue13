@@ -41,7 +41,7 @@ export function Hypothese({ texte = "Hypothèse à vérifier dans le texte offic
 }
 
 // ---------------------------------------------------------------- Buttons
-type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "success" | "warning";
+type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "success" | "warning" | "valider" | "revoir";
 const btnCls: Record<BtnVariant, string> = {
   primary: "bg-indigo-600 text-white shadow-bouton hover:bg-indigo-700 active:bg-indigo-800",
   secondary: "bg-white text-slate-700 ring-1 ring-inset ring-slate-300/80 shadow-[0_1px_2px_rgba(15,34,64,0.05)] hover:bg-slate-50 hover:text-slate-900",
@@ -49,6 +49,9 @@ const btnCls: Record<BtnVariant, string> = {
   danger: "bg-rose-600 text-white shadow-bouton hover:bg-rose-700",
   success: "bg-emerald-600 text-white shadow-bouton hover:bg-emerald-700",
   warning: "bg-amber-500 text-white shadow-bouton hover:bg-amber-600",
+  // Décisions répétées sur chaque ligne (valider / renvoyer) : contour coloré, pas d'aplat, pour limiter le bruit visuel
+  valider: "bg-white text-emerald-700 ring-1 ring-inset ring-emerald-200 shadow-[0_1px_2px_rgba(15,34,64,0.05)] hover:bg-emerald-50 hover:ring-emerald-300",
+  revoir: "bg-white text-amber-700 ring-1 ring-inset ring-amber-200 shadow-[0_1px_2px_rgba(15,34,64,0.05)] hover:bg-amber-50 hover:ring-amber-300",
 };
 export function Button({ variant = "primary", size = "md", icon: Icon, children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: "sm" | "md"; icon?: LucideIcon }) {
   return (
@@ -57,7 +60,7 @@ export function Button({ variant = "primary", size = "md", icon: Icon, children,
       {...rest}
       className={cx(
         "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2",
-        size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-sm",
+        size === "sm" ? "h-8 px-2.5 text-xs sm:h-7" : "h-10 px-3.5 text-sm sm:h-9",
         btnCls[variant], className,
       )}
     >
@@ -76,7 +79,7 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { 
         <div className="min-w-0">
           {eyebrow && <p className="mb-1 text-surtitre font-semibold uppercase text-jalon-600">{eyebrow}</p>}
           <h1 className="text-titre-page-mobile font-bold text-slate-900 sm:text-titre-page">{title}</h1>
-          {subtitle && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
+          {subtitle && <p className="mt-1.5 line-clamp-3 max-w-3xl text-sm leading-relaxed text-slate-500 sm:line-clamp-none">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
@@ -104,9 +107,9 @@ export function Card({ title, icon: Icon, actions, children, className, padded =
   );
 }
 
-export function StatCard({ label, value, hint, icon: Icon, tone = "indigo" }: { label: string; value: ReactNode; hint?: ReactNode; icon: LucideIcon; tone?: "indigo" | "emerald" | "amber" | "rose" | "slate" | "sky" }) {
-  const c = { indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100", emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100", amber: "bg-amber-50 text-amber-600 ring-amber-100", rose: "bg-rose-50 text-rose-600 ring-rose-100", slate: "bg-slate-50 text-slate-500 ring-slate-200", sky: "bg-sky-50 text-sky-600 ring-sky-100" }[tone];
-  const point = { indigo: "bg-indigo-500", emerald: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500", slate: "bg-slate-400", sky: "bg-sky-500" }[tone];
+export function StatCard({ label, value, hint, icon: Icon, tone = "indigo" }: { label: string; value: ReactNode; hint?: ReactNode; icon: LucideIcon; tone?: "indigo" | "emerald" | "amber" | "rose" | "slate" | "sky" | "violet" }) {
+  const c = { indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100", emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100", amber: "bg-amber-50 text-amber-600 ring-amber-100", rose: "bg-rose-50 text-rose-600 ring-rose-100", slate: "bg-slate-50 text-slate-500 ring-slate-200", sky: "bg-sky-50 text-sky-600 ring-sky-100", violet: "bg-violet-50 text-violet-600 ring-violet-100" }[tone];
+  const point = { indigo: "bg-indigo-500", emerald: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500", slate: "bg-slate-400", sky: "bg-sky-500", violet: "bg-violet-500" }[tone];
   return (
     <div className="flex flex-col rounded-xl border border-slate-200/90 bg-white p-4 shadow-carte sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -125,7 +128,7 @@ export function ProgressBar({ value, max, tone, label, size = "md" }: { value: n
   const bar = { indigo: "bg-indigo-600", emerald: "bg-emerald-500", amber: "bg-amber-400", rose: "bg-rose-500" }[t];
   return (
     <div>
-      {label && <div className="mb-1.5 flex justify-between gap-3 text-xs text-slate-600"><span>{label}</span><span className="tabular font-semibold text-slate-800">{Math.round(pct)} %</span></div>}
+      {label && <div className="mb-1.5 flex justify-between gap-3 text-xs text-slate-600"><span>{label}</span><span className="tabular shrink-0 whitespace-nowrap font-semibold text-slate-800">{Math.round(pct)} %</span></div>}
       <div className={cx("w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200/60", size === "sm" ? "h-1.5" : "h-2")}>
         <div className={cx("h-full rounded-full transition-all", bar)} style={{ width: `${pct}%` }} />
       </div>
@@ -252,7 +255,7 @@ const emptyToasts: ToastT[] = [];
 export function Toaster() {
   const list = useSyncExternalStore((l) => { toastListeners.add(l); return () => { toastListeners.delete(l); }; }, () => toasts, () => emptyToasts);
   return (
-    <div className="no-print pointer-events-none fixed bottom-20 right-4 z-[60] flex flex-col gap-2">
+    <div className="no-print pointer-events-none fixed bottom-36 left-4 right-4 z-[60] flex flex-col items-end gap-2 lg:bottom-20 lg:left-auto">
       {list.map((t) => {
         const Icon = t.tone === "success" ? CheckCircle2 : t.tone === "error" ? AlertTriangle : Info;
         return (

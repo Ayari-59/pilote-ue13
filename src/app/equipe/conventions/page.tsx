@@ -2,8 +2,10 @@
 import { useState } from "react";
 import { FileSignature, Plus, Eye, BellRing, Trash2, CheckCircle2, Clock, FilePlus2, AlertTriangle, Stamp } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { estAlternant, etatConvention, formatDate, joursAvantDebut, promoLabel, stageTermine, parametresDe, LIBELLE_SIGNATAIRE, prochainSignataire, type EtatConvention } from "@/lib/rules";
-import { Badge, Button, Callout, Card, Field, FilterChips, Input, Modal, PageHeader, SearchInput, Select, StatCard, Textarea, toast, Hypothese } from "@/components/ui";
+import { estAlternant, etatConvention, formatDate, joursAvantDebut, promoLabel, stageTermine, parametresDe, LIBELLE_SIGNATAIRE, ORDRE_SIGNATURE, prochainSignataire, type EtatConvention } from "@/lib/rules";
+import { Badge, Button, Callout, Card, Field, FilterChips, Input, Modal, PageHeader, Select, StatCard, Textarea, toast, Hypothese } from "@/components/ui";
+import { FriseEtapes, TableDonnees, type Colonne } from "@/components/donnees";
+import type { Stage } from "@/lib/types";
 import { BadgeConvention, ConventionPanel, ValidationManuellePanel } from "@/components/Convention";
 import { StageFormModal } from "@/components/StageFormModal";
 
@@ -12,7 +14,6 @@ type Filtre = "tous" | EtatConvention | "attente";
 export default function Conventions() {
   const s = useAppState();
   const [f, setF] = useState<Filtre>("tous");
-  const [q, setQ] = useState("");
   const [voir, setVoir] = useState<string | null>(null);
   const [creer, setCreer] = useState<string | null>(null);
   const [nouveau, setNouveau] = useState(false);
@@ -20,8 +21,7 @@ export default function Conventions() {
   const [stageForm, setStageForm] = useState<string | null>(null);
 
   const liste = [...s.stages].sort((a, b) => b.dateDebut.localeCompare(a.dateDebut))
-    .filter((st) => f === "tous" || (f === "attente" ? etatConvention(st).startsWith("Attente") : etatConvention(st) === f))
-    .filter((st) => { const e = s.etudiants.find((x) => x.id === st.etudiantId); return !q || `${e?.prenom} ${e?.nom} ${st.entreprise}`.toLowerCase().includes(q.toLowerCase()); });
+    .filter((st) => f === "tous" || (f === "attente" ? etatConvention(st).startsWith("Attente") : etatConvention(st) === f));
 
   const n = (e: EtatConvention) => s.stages.filter((st) => etatConvention(st) === e).length;
   const enAttente = s.stages.filter((st) => etatConvention(st).startsWith("Attente")).length;
@@ -34,10 +34,26 @@ export default function Conventions() {
   const nomEtu = (id: string) => { const e = s.etudiants.find((x) => x.id === id); return e ? `${e.prenom} ${e.nom}` : "—"; };
   const etuSel = s.etudiants.find((x) => x.id === stageForm);
 
+  const colonnes: Colonne<Stage>[] = [
+    { id: "etu", titre: "Étudiant", mobile: "titre", tri: (st) => nomEtu(st.etudiantId), rendu: (st) => <span className="font-medium text-slate-900">{nomEtu(st.etudiantId)}</span> },
+    { id: "stage", titre: "Stage", tri: (st) => st.entreprise,
+      rendu: (st) => <span><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> {st.contrat && <Badge tone="violet">{st.contrat.type === "Apprentissage" ? "Apprentissage" : "Contrat pro"}</Badge>} <span className="text-slate-700">{st.entreprise}</span><span className="block text-xs text-slate-400">{st.contrat ? `Alternance · ${st.contrat.rythme}` : st.conventionDoc?.reference ?? "—"}</span></span> },
+    { id: "debut", titre: "Début", tri: (st) => st.dateDebut,
+      rendu: (st) => { const j = joursAvantDebut(st); return <span className="whitespace-nowrap text-xs">{formatDate(st.dateDebut)}{etatConvention(st) !== "Signée" && !stageTermine(st) && <span className={j <= 0 ? "ml-1 font-semibold text-rose-600" : j <= delai ? "ml-1 font-semibold text-amber-600" : "ml-1 text-slate-400"}>{j <= 0 ? "commencé" : `J-${j}`}</span>}</span>; } },
+    { id: "avancement", titre: "Avancement", tri: (st) => ORDRE_SIGNATURE.filter((r) => st.conventionDoc?.signatures[r]).length + (st.conventionManuelle ? 3 : 0),
+      rendu: (st) => {
+        const prochain = prochainSignataire(st);
+        return <span className="flex flex-col items-start gap-1.5">
+          {!st.contrat && <FriseEtapes compacte etapes={ORDRE_SIGNATURE.map((r) => ({ libelle: LIBELLE_SIGNATAIRE[r], fait: !!st.conventionDoc?.signatures[r] || !!st.conventionManuelle, actif: prochain === r }))} />}
+          <BadgeConvention st={st} />
+        </span>;
+      } },
+  ];
+
   return (
     <div>
-      <PageHeader icon={FileSignature} title="Conventions de stage & contrats d'alternance"
-        subtitle="Création de la convention tripartite à partir des données du stage, puis circuit de signature électronique dans l'ordre : étudiant → tuteur entreprise (Magic Link) → établissement. Une convention signée à la main peut aussi être validée par l'équipe, avec sa copie numérisée. Pour un alternant, le contrat d'apprentissage ou de professionnalisation signé tient lieu de convention : l'équipe le valide de la même façon. Chaque validation est horodatée."
+      <PageHeader icon={FileSignature} eyebrow="Conventions" title="Conventions de stage & contrats d'alternance"
+        subtitle="Préparez la convention à partir des données du stage, puis suivez le circuit de signature : étudiant, tuteur entreprise, établissement. Les conventions signées à la main et les contrats d'alternance se valident aussi ici. Chaque validation est horodatée."
         actions={<Button icon={Plus} onClick={() => { setEtuStage(""); setNouveau(true); }}>Enregistrer un stage</Button>} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -47,52 +63,32 @@ export default function Conventions() {
         <StatCard label={`Urgentes (≤ J-${delai})`} icon={AlertTriangle} tone={urgentes ? "rose" : "emerald"} value={urgentes} hint="Stage imminent ou commencé" />
       </div>
 
-      <div className="mb-4 mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <FilterChips value={f} onChange={setF} options={[
-          { value: "tous", label: "Toutes", count: s.stages.length },
-          { value: "Non créée", label: "À créer", count: n("Non créée") },
-          { value: "attente", label: "En cours de signature", count: enAttente },
-          { value: "Attente établissement", label: "À signer par l'établissement", count: aMoi },
-          { value: "Signée", label: "Signées", count: n("Signée") },
-        ]} />
-        <SearchInput value={q} onChange={setQ} placeholder="Étudiant, organisation…" />
-      </div>
-
-      <Card padded={false}>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Stage</th><th className="px-3 py-2.5">Début</th><th className="px-3 py-2.5">État</th><th className="px-3 py-2.5">Prochaine signature</th><th /></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {liste.map((st) => {
-                const etat = etatConvention(st);
-                const j = joursAvantDebut(st);
-                const prochain = prochainSignataire(st);
-                return (
-                  <tr key={st.id} className="hover:bg-slate-50">
-                    <td className="px-5 py-2.5 font-medium">{nomEtu(st.etudiantId)}</td>
-                    <td className="px-3 py-2.5"><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> {st.contrat && <Badge tone="violet">{st.contrat.type === "Apprentissage" ? "Apprentissage" : "Contrat pro"}</Badge>} <span className="text-slate-700">{st.entreprise}</span><span className="block text-xs text-slate-400">{st.contrat ? `Alternance · ${st.contrat.rythme}` : st.conventionDoc?.reference ?? "—"}</span></td>
-                    <td className="px-3 py-2.5 text-xs">{formatDate(st.dateDebut)}{etat !== "Signée" && !stageTermine(st) && <span className={j <= 0 ? "ml-1 font-semibold text-rose-600" : j <= delai ? "ml-1 font-semibold text-amber-600" : "ml-1 text-slate-400"}>{j <= 0 ? "commencé" : `J-${j}`}</span>}</td>
-                    <td className="px-3 py-2.5"><BadgeConvention st={st} /></td>
-                    <td className="px-3 py-2.5 text-xs text-slate-600">{prochain ? LIBELLE_SIGNATAIRE[prochain] : "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                      {st.contrat
-                        ? <Button size="sm" variant={st.conventionManuelle ? "secondary" : "success"} icon={st.conventionManuelle ? Eye : Stamp} onClick={() => setVoir(st.id)}>{st.conventionManuelle ? "Ouvrir" : "Valider le contrat"}</Button>
-                        : etat === "Non créée"
-                        ? <>
-                            <Button size="sm" variant="ghost" icon={Stamp} onClick={() => setVoir(st.id)}>Signée à la main</Button>
-                            <Button size="sm" icon={FilePlus2} onClick={() => setCreer(st.id)}>Créer la convention</Button>
-                          </>
-                        : <>
-                            {etat !== "Signée" && prochain !== "etablissement" && <Button size="sm" variant="ghost" icon={BellRing} onClick={() => toast(`Relance envoyée à : ${prochain ? LIBELLE_SIGNATAIRE[prochain].toLowerCase() : ""} (envoi simulé)`, "info")}>Relancer</Button>}
-                            <Button size="sm" variant={etat === "Attente établissement" ? "success" : "secondary"} icon={Eye} onClick={() => setVoir(st.id)}>{etat === "Attente établissement" ? "Signer" : "Ouvrir"}</Button>
-                          </>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      <Card className="mt-6" padded={false}>
+        <TableDonnees lignes={liste} colonnes={colonnes} cle={(st) => st.id} libelleLigne="stage"
+          recherche={(st) => `${nomEtu(st.etudiantId)} ${st.entreprise} ${st.conventionDoc?.reference ?? ""}`} placeholder="Étudiant, organisation, référence…"
+          vide="Aucune convention pour ce filtre" videTexte="Enregistrez un stage pour préparer sa convention."
+          filtres={<FilterChips value={f} onChange={setF} options={[
+            { value: "tous", label: "Toutes", count: s.stages.length },
+            { value: "Non créée", label: "À créer", count: n("Non créée") },
+            { value: "attente", label: "En cours de signature", count: enAttente },
+            { value: "Attente établissement", label: "À signer par l'établissement", count: aMoi },
+            { value: "Signée", label: "Signées", count: n("Signée") },
+          ]} />}
+          actions={(st) => {
+            const etat = etatConvention(st);
+            const prochain = prochainSignataire(st);
+            return st.contrat
+              ? <Button size="sm" variant={st.conventionManuelle ? "secondary" : "primary"} icon={st.conventionManuelle ? Eye : Stamp} onClick={() => setVoir(st.id)}>{st.conventionManuelle ? "Ouvrir" : "Valider le contrat"}</Button>
+              : etat === "Non créée"
+              ? <span className="inline-flex flex-wrap justify-end gap-1.5">
+                  <Button size="sm" variant="ghost" icon={Stamp} onClick={() => setVoir(st.id)}>Signée à la main</Button>
+                  <Button size="sm" icon={FilePlus2} onClick={() => setCreer(st.id)}>Créer la convention</Button>
+                </span>
+              : <span className="inline-flex flex-wrap justify-end gap-1.5">
+                  {etat !== "Signée" && prochain !== "etablissement" && <Button size="sm" variant="ghost" icon={BellRing} onClick={() => toast(`Relance envoyée à : ${prochain ? LIBELLE_SIGNATAIRE[prochain].toLowerCase() : ""} (envoi simulé)`, "info")}>Relancer</Button>}
+                  <Button size="sm" variant={etat === "Attente établissement" ? "primary" : "secondary"} icon={Eye} onClick={() => setVoir(st.id)}>{etat === "Attente établissement" ? "Signer" : "Ouvrir"}</Button>
+                </span>;
+          }} />
       </Card>
 
       {/* Consultation / signature établissement */}

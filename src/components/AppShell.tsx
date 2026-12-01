@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Briefcase, FileText, Mic, Scale, Building2, BookOpen, GraduationCap, UserRound,
-  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight } from "lucide-react";
+  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight, Building, Award, LayoutGrid } from "lucide-react";
 import { actions, resetDemo, useAppState } from "@/lib/store";
 import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
 import type { Role } from "@/lib/types";
@@ -13,42 +13,47 @@ import { cx, Toaster, useMounted } from "./ui";
 import { demarrerCloud, useStatutCloud, rolesAutorises, deconnexion, choisirDemo, connexionConfiguree, useEcrituresEnCours, choisirEtablissement } from "@/lib/cloud";
 import { EcranConnexion } from "./Connexion";
 import { Pictogramme, NomMarque } from "./Logo";
+import { PageSquelette } from "./donnees";
 
-type ItemNav = { href: string; label: string; icon: LucideIcon; groupe?: string };
+// Navigation par grandes fonctions. `court` + `mobile` : entrée de la barre du bas sur téléphone.
+type ItemNav = { href: string; label: string; icon: LucideIcon; groupe?: string; court?: string; mobile?: boolean };
 const NAV: Record<Role, ItemNav[]> = {
   plateforme: [
-    { href: "/plateforme", label: "Établissements", icon: Landmark, groupe: "Plateforme" },
+    { href: "/plateforme", label: "Établissements", icon: Landmark, groupe: "Plateforme", court: "Établissements", mobile: true },
   ],
   admin: [
-    { href: "/admin", label: "Utilisateurs & accès", icon: KeyRound, groupe: "Administration" },
-    { href: "/admin/import", label: "Import ÉD / Pronote", icon: Upload },
-    { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
+    { href: "/admin", label: "Utilisateurs & accès", icon: KeyRound, groupe: "Paramètres", court: "Accès", mobile: true },
+    { href: "/admin/import", label: "Import ÉD / Pronote", icon: Upload, court: "Import", mobile: true },
+    { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays, court: "Calendrier", mobile: true },
     { href: "/equipe", label: "Espace équipe pédagogique", icon: LayoutDashboard, groupe: "Accès rapide" },
   ],
   equipe: [
-    { href: "/equipe", label: "Vue d'ensemble & alertes", icon: LayoutDashboard, groupe: "Pilotage" },
+    { href: "/equipe", label: "Tableau de bord", icon: LayoutDashboard, groupe: "Pilotage", court: "Accueil", mobile: true },
     { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
-    { href: "/equipe/dcg1", label: "Parcours DCG 1", icon: Briefcase, groupe: "Parcours des étudiants" },
-    { href: "/equipe/conventions", label: "Conventions de stage", icon: FileSignature },
+    { href: "/equipe/etudiants", label: "Tous les étudiants", icon: Users, groupe: "Étudiants", court: "Étudiants", mobile: true },
+    { href: "/equipe/dcg1", label: "Parcours DCG 1", icon: Briefcase },
     { href: "/equipe/dcg23", label: "Parcours DCG 2 & 3", icon: FileText },
-    { href: "/equipe/soutenances", label: "Soutenances blanches", icon: Mic },
     { href: "/equipe/alternance", label: "Alternants", icon: Repeat },
-    { href: "/equipe/tutorats", label: "Équité des tutorats", icon: Scale, groupe: "Encadrement" },
-    { href: "/equipe/visites", label: "Visites de stage", icon: MapPin },
+    { href: "/equipe/entreprises", label: "Entreprises d'accueil", icon: Building, groupe: "Entreprises" },
     { href: "/equipe/tuteurs", label: "Tuteurs entreprise", icon: Building2 },
+    { href: "/equipe/conventions", label: "Conventions de stage", icon: FileSignature, groupe: "Conventions", court: "Conventions", mobile: true },
+    { href: "/equipe/visites", label: "Visites de stage", icon: MapPin, groupe: "Suivi des stages", court: "Visites", mobile: true },
+    { href: "/equipe/tutorats", label: "Équité des tutorats", icon: Scale },
+    { href: "/equipe/rapport", label: "Plan du rapport", icon: ListTree, groupe: "Rapports & soutenances" },
+    { href: "/equipe/soutenances", label: "Soutenances blanches", icon: Mic },
+    { href: "/equipe/evaluations", label: "Évaluations", icon: Award },
     { href: "/equipe/cours", label: "Cours UE 13", icon: Library, groupe: "Ressources" },
-    { href: "/equipe/rapport", label: "Plan du rapport", icon: ListTree },
     { href: "/equipe/guides", label: "Guides & circulaires", icon: BookOpen },
   ],
   etudiant: [
-    { href: "/etudiant", label: "Mon parcours", icon: ClipboardList, groupe: "Mon espace" },
-    { href: "/etudiant/cours", label: "Mes cours UE 13", icon: Library },
-    { href: "/etudiant/rapport", label: "Mon rapport de stage", icon: PenLine },
-    { href: "/etudiant/guides", label: "Guides de ma promotion", icon: BookOpen },
+    { href: "/etudiant", label: "Mon parcours", icon: ClipboardList, groupe: "Mon espace", court: "Parcours", mobile: true },
+    { href: "/etudiant/cours", label: "Mes cours UE 13", icon: Library, court: "Cours", mobile: true },
+    { href: "/etudiant/rapport", label: "Mon rapport de stage", icon: PenLine, court: "Rapport", mobile: true },
+    { href: "/etudiant/guides", label: "Guides de ma promotion", icon: BookOpen, court: "Guides", mobile: true },
   ],
   tuteur: [
-    { href: "/tuteur", label: "Mon stagiaire", icon: UserRound, groupe: "Mon espace" },
-    { href: "/tuteur/livret", label: "Livret d'accueil tuteur", icon: BookOpen },
+    { href: "/tuteur", label: "Mon stagiaire", icon: UserRound, groupe: "Mon espace", court: "Stagiaire", mobile: true },
+    { href: "/tuteur/livret", label: "Livret d'accueil tuteur", icon: BookOpen, court: "Livret", mobile: true },
   ],
 };
 
@@ -266,8 +271,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8">
-          {!mounted ? <p className="text-sm text-slate-500">Chargement des données…</p>
+        <main className="mx-auto max-w-7xl px-4 pb-32 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8">
+          {!mounted ? <PageSquelette />
             : bloque ? (
               <div className="mx-auto mt-16 max-w-md rounded-xl border border-rose-200 bg-white p-6 text-center shadow-carte">
                 <Lock className="mx-auto h-8 w-8 text-rose-500" />
@@ -277,6 +282,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : children}
         </main>
       </div>
+      {/* Téléphone : navigation au pouce, toujours visible */}
+      <nav aria-label="Navigation rapide" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+        <ul className="mx-auto flex max-w-lg">
+          {NAV[role].filter((i) => i.mobile).map((item) => {
+            const active = item === pageActive;
+            return (
+              <li key={item.href} className="flex-1">
+                <Link href={item.href} aria-current={active ? "page" : undefined} className={cx("flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium", active ? "text-indigo-700" : "text-slate-500")}>
+                  <span className={cx("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-indigo-50")}><item.icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.8} /></span>
+                  {item.court ?? item.label}
+                </Link>
+              </li>
+            );
+          })}
+          <li className="flex-1">
+            <button type="button" onClick={() => setOpen(true)} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500">
+              <span className="flex h-7 w-12 items-center justify-center"><LayoutGrid className="h-5 w-5" strokeWidth={1.8} /></span>
+              Menu
+            </button>
+          </li>
+        </ul>
+      </nav>
       <Toaster />
       {mounted && <AideContextuelle chemin={pathname} />}
     </div>

@@ -95,7 +95,7 @@ export function AideContextuelle({ chemin }: { chemin: string }) {
   return (
     <>
       <button type="button" onClick={() => setOuvert(true)} aria-label="Aide sur cet écran" title="Aide sur cet écran (touche ?)"
-        className="no-print fixed bottom-4 right-4 z-[65] flex items-center gap-1.5 rounded-full bg-nuit-900 p-2.5 text-sm font-semibold sm:py-2 sm:pl-2.5 sm:pr-3.5 text-white shadow-flottant ring-1 ring-white/10 transition hover:bg-nuit-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300">
+        className="no-print fixed bottom-20 right-4 z-[65] lg:bottom-4 flex items-center gap-1.5 rounded-full bg-nuit-900 p-2.5 text-sm font-semibold sm:py-2 sm:pl-2.5 sm:pr-3.5 text-white shadow-flottant ring-1 ring-white/10 transition hover:bg-nuit-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300">
         <CircleHelp className="h-5 w-5 text-jalon-300" /><span className="hidden sm:inline">Aide</span>
         {nouveau && <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" /><span className="relative inline-flex h-3 w-3 rounded-full bg-amber-400 ring-2 ring-white" /></span>}
       </button>

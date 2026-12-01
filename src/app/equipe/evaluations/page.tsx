@@ -1,0 +1,80 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { Award, Mic, Clock, ClipboardCheck, ArrowRight } from "lucide-react";
+import { useAppState } from "@/lib/store";
+import { formatDate, noteSoutenance, NOTE_MAX_SOUTENANCE, promoLabel, stageTermine } from "@/lib/rules";
+import { Badge, Button, Callout, Card, PageHeader, Tabs } from "@/components/ui";
+import { DossierEtudiantModal } from "@/components/shared";
+import { Indicateur, TableDonnees, type Colonne } from "@/components/donnees";
+import type { Soutenance, Stage } from "@/lib/types";
+
+/** Vue en lecture seule des évaluations déjà saisies : fin de stage (tuteurs) et soutenances blanches (jurys) */
+export default function Evaluations() {
+  const s = useAppState();
+  const [onglet, setOnglet] = useState<"tuteurs" | "soutenances">("tuteurs");
+  const [dossier, setDossier] = useState<string | null>(null);
+  const nomEtu = (id: string) => { const e = s.etudiants.find((x) => x.id === id); return e ? `${e.prenom} ${e.nom}` : "—"; };
+  const promoEtu = (id: string) => s.etudiants.find((x) => x.id === id)?.promo;
+  const nomEns = (id: string) => { const t = s.enseignants.find((x) => x.id === id); return t ? `${t.prenom} ${t.nom}` : "—"; };
+
+  const stagesEvalues = s.stages.filter((st) => st.evaluation);
+  const enAttente = s.stages.filter((st) => !st.evaluation && !st.contrat && stageTermine(st));
+  const notees = s.soutenances.filter((x) => x.grille);
+  const moyenneTuteurs = stagesEvalues.length ? stagesEvalues.reduce((n, st) => n + st.evaluation!.appreciationGlobale, 0) / stagesEvalues.length : 0;
+  const moyenneSout = notees.length ? notees.reduce((n, x) => n + (noteSoutenance(x) ?? 0), 0) / notees.length : 0;
+  const note = (v: number) => <span className={v >= 4 ? "font-semibold text-emerald-700" : v <= 2 ? "font-semibold text-rose-700" : "font-semibold text-slate-800"}>{v}/5</span>;
+
+  const colsTuteurs: Colonne<Stage>[] = [
+    { id: "etu", titre: "Étudiant", mobile: "titre", tri: (st) => nomEtu(st.etudiantId), rendu: (st) => <span className="font-medium text-slate-900">{nomEtu(st.etudiantId)}</span> },
+    { id: "stage", titre: "Stage", tri: (st) => st.entreprise, rendu: (st) => <span><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> <span className="text-slate-700">{st.entreprise}</span></span> },
+    { id: "tech", titre: "Technique", tri: (st) => st.evaluation!.competencesTechniques, rendu: (st) => note(st.evaluation!.competencesTechniques) },
+    { id: "com", titre: "Posture & com.", tri: (st) => st.evaluation!.postureCommunication, rendu: (st) => note(st.evaluation!.postureCommunication) },
+    { id: "auto", titre: "Autonomie", tri: (st) => st.evaluation!.autonomie, rendu: (st) => note(st.evaluation!.autonomie) },
+    { id: "glob", titre: "Globale", tri: (st) => st.evaluation!.appreciationGlobale, rendu: (st) => note(st.evaluation!.appreciationGlobale) },
+    { id: "date", titre: "Reçue le", tri: (st) => st.evaluation!.date, rendu: (st) => <span className="text-xs text-slate-500">{formatDate(st.evaluation!.date)}</span>, mobile: "masque" },
+  ];
+  const colsSout: Colonne<Soutenance>[] = [
+    { id: "etu", titre: "Étudiant", mobile: "titre", tri: (x) => nomEtu(x.etudiantId), rendu: (x) => <span className="font-medium text-slate-900">{nomEtu(x.etudiantId)}</span> },
+    { id: "date", titre: "Date", tri: (x) => x.date, rendu: (x) => <span className="text-slate-700">{formatDate(x.date)} · {x.heure}</span> },
+    { id: "jury", titre: "Jury", rendu: (x) => <span className="text-xs text-slate-600">{nomEns(x.juryUE13Id)} · {nomEns(x.juryTechniqueId)}</span>, mobile: "masque" },
+    { id: "note", titre: "Note", tri: (x) => noteSoutenance(x) ?? -1, rendu: (x) => { const n = noteSoutenance(x); return n === null ? <Badge>Non notée</Badge> : <Badge tone={n >= NOTE_MAX_SOUTENANCE / 2 ? "emerald" : "rose"}>{n} / {NOTE_MAX_SOUTENANCE}</Badge>; } },
+  ];
+
+  return (
+    <div>
+      <PageHeader icon={Award} eyebrow="Rapports & soutenances" title="Évaluations"
+        subtitle="Synthèse en lecture seule des évaluations déjà saisies : appréciations de fin de stage des tuteurs et notes des soutenances blanches. La saisie se fait dans l'espace tuteur et dans la page Soutenances."
+        actions={<Link href="/equipe/soutenances"><Button variant="secondary" icon={Mic}>Soutenances blanches</Button></Link>} />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Indicateur label="Évaluations tuteurs reçues" icon={ClipboardCheck} tone="emerald" value={stagesEvalues.length} hint={stagesEvalues.length ? `Appréciation globale moyenne : ${moyenneTuteurs.toFixed(1)}/5` : "Aucune pour l'instant"} />
+        <Indicateur label="Évaluations en attente" icon={Clock} tone={enAttente.length ? "amber" : "emerald"} value={enAttente.length} hint="Stages terminés sans évaluation du tuteur" href="/equipe/tuteurs" />
+        <Indicateur label="Soutenances notées" icon={Mic} tone="indigo" value={`${notees.length} / ${s.soutenances.length}`} hint={notees.length ? `Moyenne : ${moyenneSout.toFixed(1)} / ${NOTE_MAX_SOUTENANCE}` : "Aucune grille saisie"} href="/equipe/soutenances" />
+        <Indicateur label="Étudiants DCG 3" icon={Award} tone="slate" value={s.etudiants.filter((e) => e.promo === "DCG3").length} hint={`${s.soutenances.filter((x) => promoEtu(x.etudiantId) === "DCG3").length} soutenance(s) planifiée(s)`} />
+      </div>
+
+      <div className="mt-6">
+        <Tabs active={onglet} onChange={setOnglet} tabs={[{ id: "tuteurs", label: "Fin de stage (tuteurs)", icon: ClipboardCheck }, { id: "soutenances", label: "Soutenances blanches", icon: Mic }]} />
+        {onglet === "tuteurs" ? (
+          <Card padded={false}>
+            <TableDonnees lignes={stagesEvalues} colonnes={colsTuteurs} cle={(st) => st.id} libelleLigne="évaluation" onLigne={(st) => setDossier(st.etudiantId)}
+              recherche={(st) => `${nomEtu(st.etudiantId)} ${st.entreprise}`} placeholder="Étudiant, organisation…" triInitial={{ id: "date", sens: "desc" }}
+              vide="Aucune évaluation de fin de stage" videTexte="Le tuteur la remplit depuis son espace, à la fin du stage."
+              actions={(st) => <Button size="sm" variant="ghost" icon={ArrowRight} onClick={() => setDossier(st.etudiantId)}>Dossier</Button>} />
+          </Card>
+        ) : (
+          <Card padded={false}>
+            <TableDonnees lignes={s.soutenances} colonnes={colsSout} cle={(x) => x.id} libelleLigne="soutenance" onLigne={(x) => setDossier(x.etudiantId)}
+              recherche={(x) => `${nomEtu(x.etudiantId)} ${nomEns(x.juryUE13Id)} ${nomEns(x.juryTechniqueId)}`} placeholder="Étudiant, membre du jury…" triInitial={{ id: "date", sens: "asc" }}
+              vide="Aucune soutenance planifiée" videTexte="Planifiez les soutenances blanches dans la page Soutenances."
+              actions={(x) => <Button size="sm" variant="ghost" icon={ArrowRight} onClick={() => setDossier(x.etudiantId)}>Dossier</Button>} />
+          </Card>
+        )}
+        <div className="mt-4"><Callout>Les évaluations restent modifiables uniquement à leur source (espace tuteur, grille de soutenance) : cette page ne change aucune donnée.</Callout></div>
+      </div>
+
+      <DossierEtudiantModal s={s} etudiantId={dossier} onClose={() => setDossier(null)} />
+    </div>
+  );
+}

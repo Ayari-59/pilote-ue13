@@ -4,7 +4,7 @@ import { Mic, Wand2, Plus, ClipboardCheck, Printer, Pencil, Trash2, AlertTriangl
 import { actions, useAppState } from "@/lib/store";
 import { CRITERES_SOUTENANCE, NOTE_MAX_SOUTENANCE, parametresDe, dureeCreneau, controleJury, estEnseignantUE13, formatDate, noteSoutenance, problematiqueRetenue, libelleUE, promoLabel } from "@/lib/rules";
 import type { Soutenance } from "@/lib/types";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, toast, cx } from "@/components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Field, Input, Modal, PageHeader, Select, StatCard, Textarea, toast, cx } from "@/components/ui";
 import { imprimerModale } from "@/components/shared";
 
 export default function Soutenances() {
@@ -28,9 +28,9 @@ export default function Soutenances() {
         </>} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Card><p className="text-xs uppercase text-slate-500">Créneaux planifiés</p><p className="text-2xl font-semibold">{list.length}</p></Card>
-        <Card><p className="text-xs uppercase text-slate-500">Grilles complétées</p><p className="text-2xl font-semibold">{list.filter((x) => x.grille).length}</p></Card>
-        <Card><p className="text-xs uppercase text-slate-500">DCG 3 sans créneau</p><p className={cx("text-2xl font-semibold", sansSoutenance.length ? "text-amber-600" : "text-emerald-600")}>{sansSoutenance.length}</p></Card>
+        <StatCard label="Créneaux planifiés" icon={Clock} value={list.length} />
+        <StatCard label="Grilles complétées" icon={ClipboardCheck} tone="emerald" value={list.filter((x) => x.grille).length} />
+        <StatCard label="DCG 3 sans créneau" icon={Users} tone={sansSoutenance.length ? "amber" : "emerald"} value={sansSoutenance.length} />
       </div>
 
       <Card padded={false}>

@@ -58,7 +58,7 @@ export default function VisitesStage() {
       </div>
 
       <Card title="Répartition par professeur" icon={UserCheck} padded={false}
-        actions={<div className="flex items-center gap-2 text-xs text-slate-500">Maximum par professeur
+        actions={<div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">Maximum par professeur
           <Input type="number" min={0} className="w-20" value={p.visites.maxParEnseignant} aria-label="Nombre maximal de visites par professeur" onChange={(e) => actions.majParametres((x) => { x.visites.maxParEnseignant = Math.max(0, Math.round(Number(e.target.value) || 0)); })} />
           <span>(0 = sans limite)</span></div>}>
         <div className="overflow-x-auto">
