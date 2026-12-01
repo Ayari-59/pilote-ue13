@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Briefcase, FileText, Mic, Scale, Building2, BookOpen, GraduationCap, UserRound,
-  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight, Building, Award, LayoutGrid } from "lucide-react";
+  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight, Building, Award, LayoutGrid, BarChart3 } from "lucide-react";
 import { actions, resetDemo, useAppState } from "@/lib/store";
 import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
 import type { Role } from "@/lib/types";
@@ -30,6 +30,7 @@ const NAV: Record<Role, ItemNav[]> = {
   equipe: [
     { href: "/equipe", label: "Tableau de bord", icon: LayoutDashboard, groupe: "Pilotage", court: "Accueil", mobile: true },
     { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
+    { href: "/equipe/statistiques", label: "Statistiques", icon: BarChart3 },
     { href: "/equipe/etudiants", label: "Tous les étudiants", icon: Users, groupe: "Étudiants", court: "Étudiants", mobile: true },
     { href: "/equipe/dcg1", label: "Parcours DCG 1", icon: Briefcase },
     { href: "/equipe/dcg23", label: "Parcours DCG 2 & 3", icon: FileText },

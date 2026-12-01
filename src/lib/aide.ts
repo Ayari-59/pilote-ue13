@@ -95,6 +95,26 @@ export const AIDES: Record<string, Aide> = {
     ],
     astuces: ["Deux écritures d'un même nom (majuscules, accents) sont regroupées automatiquement."],
   },
+  "/equipe/statistiques": {
+    titre: "Statistiques",
+    pour: "Équipe pédagogique",
+    objectif: "Suivre en chiffres l'année en cours : conventions signées, entreprises d'accueil, avancement des rapports et résultats des soutenances blanches, par promotion et par profil.",
+    etapes: [
+      "Choisissez une promotion (ou « Toutes promos ») et un profil : tous, scolaires ou alternants.",
+      "Les quatre chiffres clés en haut mènent au module concerné : cliquez pour voir le détail élève par élève.",
+      "Chaque tableau donne le nombre, la base de calcul et la part en pourcentage.",
+      "Avec « Tous », le tableau « Scolaires et alternants » compare les deux profils sur les mêmes indicateurs.",
+      "« Exporter (.csv) » télécharge la sélection affichée, à ouvrir dans Excel ou LibreOffice.",
+    ],
+    astuces: [
+      "Une convention signée à la main et validée par l'équipe compte comme signée ; pour un alternant, c'est le contrat validé qui compte.",
+      "Les parties 1 et 2 du rapport sont comptées sur les DCG 2 et 3, la partie 3 et les versions déposées sur les DCG 3.",
+    ],
+    faq: [
+      { q: "Puis-je comparer avec l'an dernier ?", r: "Pas encore : SupStage ne garde que l'année en cours. Exportez les statistiques en fin d'année pour les conserver." },
+      { q: "Cette page modifie-t-elle des données ?", r: "Non. Tout est calculé à l'ouverture, à partir de ce qui est déjà saisi." },
+    ],
+  },
   "/equipe/evaluations": {
     titre: "Évaluations",
     pour: "Équipe pédagogique",
