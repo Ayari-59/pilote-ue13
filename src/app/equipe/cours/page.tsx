@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { Library, Plus, CalendarDays, Clock, Link2, Target, ListChecks, Pencil, Trash2, Eye, EyeOff, FileQuestion, ExternalLink, Users, Trophy, Layers, PenSquare, AlertTriangle, CheckCircle2, RotateCcw } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { LIVRABLES, coursDe, statsSequence, prochaineSeance, notionsFragiles, etatDevoir } from "@/lib/cours";
+import { LIVRABLES, PROGRAMME_UE13, HEURES_PARTIE, couvertureProgramme, coursDe, statsSequence, prochaineSeance, notionsFragiles, etatDevoir } from "@/lib/cours";
 import { formatDate, promoLabel, today, uid } from "@/lib/rules";
 import type { DevoirSeance, LivrableLie, Promo, QuestionQcm, Seance, SequenceCours, SupportCours, TypeSupport } from "@/lib/types";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, Modal, PageHeader, ProgressBar, Select, StatCard, Tabs, Textarea, toast } from "@/components/ui";
+import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, Modal, PageHeader, ProgressBar, Select, StatCard, Tabs, Textarea, toast } from "@/components/ui";
 import { SelecteursCloud } from "@/components/Depot";
 import { lienValide } from "@/lib/documents";
 
@@ -34,6 +34,15 @@ function EditeurSeance({ seq, seance, onClose }: { seq: SequenceCours; seance: S
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label="Objectifs (un par ligne)"><Textarea rows={4} value={obj} onChange={(e) => setObj(e.target.value)} /></Field>
         <Field label="Notions du programme (une par ligne)"><Textarea rows={4} value={not} onChange={(e) => setNot(e.target.value)} /></Field>
+      </div>
+      <div className="mt-4">
+        <p className="mb-1.5 text-sm font-medium text-slate-700">Items du programme officiel travaillés</p>
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          {PROGRAMME_UE13.map((it) => (
+            <Checkbox key={it.id} checked={(f.programme ?? []).includes(it.id)} label={`${it.id} ${it.titre}`}
+              onChange={(v) => setF({ ...f, programme: v ? [...(f.programme ?? []), it.id] : (f.programme ?? []).filter((x) => x !== it.id) })} />
+          ))}
+        </div>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label="Livrable préparé par cette séance" hint="L'élève verra un lien direct vers ce livrable.">
@@ -195,6 +204,8 @@ export default function CoursEquipe() {
         <StatCard icon={Trophy} tone="amber" label="Réussite aux QCM" value={reussites.length ? `${Math.round(reussites.reduce((a, b) => a + b, 0) / reussites.length)} %` : "—"} hint="Moyenne des auto-évaluations" />
       </div>
 
+      <CouvertureProgramme seqs={s.cours ?? []} />
+
       {fragiles.length > 0 && (
         <Card className="mt-5" title="Notions les moins maîtrisées" icon={AlertTriangle} subtitle="D'après les erreurs aux QCM : à reprendre en classe ou à renforcer par un support.">
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -234,6 +245,7 @@ export default function CoursEquipe() {
                       <p className="font-medium text-slate-900">{x.titre}</p>
                       <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                         {x.objectifs.length > 0 && <span className="flex items-center gap-1"><Target className="h-3 w-3" />{x.objectifs.length} objectif(s)</span>}
+                        {(x.programme ?? []).map((id) => <Badge key={id} tone="slate">{id}</Badge>)}
                         {x.notions.length > 0 && <span className="flex items-center gap-1"><ListChecks className="h-3 w-3" />{x.notions.slice(0, 3).join(" · ")}{x.notions.length > 3 ? "…" : ""}</span>}
                       </p>
                     </div>
@@ -271,5 +283,36 @@ export default function CoursEquipe() {
         </Modal>
       )}
     </div>
+  );
+}
+
+/** Couverture du programme officiel (60 h) par les séances des trois promotions */
+function CouvertureProgramme({ seqs }: { seqs: SequenceCours[] }) {
+  const c = couvertureProgramme(seqs);
+  const h = (n: number) => `${Math.round(n * 10) / 10} h`;
+  return (
+    <Card className="mt-5" title="Couverture du programme officiel" icon={ListChecks}
+      subtitle="Heures de séances rattachées aux items de l'annexe 1 de l'arrêté du 4 août 2025, toutes promotions confondues. La répartition 20 h / 40 h est indicative.">
+      <div className="grid gap-4 lg:grid-cols-2">
+        {([1, 2] as const).map((n) => (
+          <div key={n} className="rounded-lg p-3 ring-1 ring-slate-200">
+            <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+              <span className="font-semibold text-slate-800">Partie {n} — {n === 1 ? "recherche et analyse d'information" : "communication professionnelle"}</span>
+              <span className="text-slate-600"><b>{h(c.parties[n])}</b> / {HEURES_PARTIE[n]} h</span>
+            </div>
+            <ProgressBar value={Math.min(c.parties[n], HEURES_PARTIE[n])} max={HEURES_PARTIE[n]} size="sm" />
+            <ul className="mt-3 space-y-1 text-xs">
+              {PROGRAMME_UE13.filter((x) => x.partie === n).map((x) => (
+                <li key={x.id} className="flex items-start justify-between gap-3">
+                  <span className="text-slate-700" title={x.competences}><b>{x.id}</b> {x.titre}</span>
+                  {c.heures[x.id] > 0 ? <span className="shrink-0 text-slate-600">{h(c.heures[x.id])}</span> : <Badge tone="amber">non couvert</Badge>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {c.nonRattachees > 0 && <p className="mt-3 text-xs text-slate-500">{c.nonRattachees} séance(s) sans item du programme : rattachez-les depuis « Modifier ».</p>}
+    </Card>
   );
 }

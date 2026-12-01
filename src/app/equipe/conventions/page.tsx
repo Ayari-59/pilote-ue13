@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { FileSignature, Plus, Eye, BellRing, Trash2, CheckCircle2, Clock, FilePlus2, AlertTriangle, Stamp } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { estAlternant, etatConvention, formatDate, joursAvantDebut, promoLabel, stageTermine, parametresDe, LIBELLE_SIGNATAIRE, ORDRE_SIGNATURE, prochainSignataire, type EtatConvention } from "@/lib/rules";
+import { estAlternant, etatConvention, formatDate, joursAvantDebut, promoLabel, stageTermine, parametresDe, LIBELLE_SIGNATAIRE, ORDRE_SIGNATURE, prochainSignataire, controleGratification, gratificationObligatoire, REGLES, type EtatConvention } from "@/lib/rules";
 import { Badge, Button, Callout, Card, Field, FilterChips, Input, Modal, PageHeader, Select, StatCard, Textarea, toast, Hypothese } from "@/components/ui";
 import { FriseEtapes, TableDonnees, type Colonne } from "@/components/donnees";
 import type { Stage } from "@/lib/types";
 import { BadgeConvention, ConventionPanel, ValidationManuellePanel } from "@/components/Convention";
 import { StageFormModal } from "@/components/StageFormModal";
+import { LieuStagePanel } from "@/components/Attestation";
 
 type Filtre = "tous" | EtatConvention | "attente";
 
@@ -99,6 +100,7 @@ export default function Conventions() {
         </>}>
         {stVoir && (
           <div className="space-y-4">
+            <LieuStagePanel key={`lieu-${stVoir.id}`} st={stVoir} />
             {stVoir.conventionDoc
               ? <ConventionPanel key={stVoir.id} s={s} st={stVoir} role="etablissement" signataire={{ nom: "Claire Morel", qualite: "Coordinatrice UE 13, pour le chef d'établissement" }} sansEncartManuelle />
               : stVoir.contrat ? <p className="text-sm text-slate-600">{stVoir.contrat.type} chez {stVoir.entreprise}, du {formatDate(stVoir.dateDebut)} au {formatDate(stVoir.dateFin)} · rythme : {stVoir.contrat.rythme}{stVoir.contrat.cfa ? ` · ${stVoir.contrat.cfa}` : ""}. Pour un alternant, le contrat signé tient lieu de convention de stage : vérifiez-le puis validez-le ci-dessous.</p>
@@ -124,15 +126,20 @@ export default function Conventions() {
 }
 
 function CreerModal({ stageId, titre, semaines, onClose }: { stageId: string; titre: string; semaines: number; onClose: () => void }) {
+  const s = useAppState();
+  const st = s.stages.find((x) => x.id === stageId);
   const [f, setF] = useState({ horaires: "35 h hebdomadaires, du lundi au vendredi", gratificationHoraire: 0, avantages: "" });
-  const longStage = semaines > 8;
+  const obligatoire = st ? gratificationObligatoire(s, st) : semaines > 8;
+  const erreurGrat = st ? controleGratification(s, st, f.gratificationHoraire) : null;
+  const minimum = REGLES.gratificationHoraireMin.toFixed(2).replace(".", ",");
   return (
     <Modal open onClose={onClose} title={`Créer la convention — ${titre}`}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={FilePlus2} onClick={() => { actions.creerConvention(stageId, f); toast("Convention créée : en attente de la signature de l'étudiant"); onClose(); }}>Créer et lancer le circuit</Button></>}>
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={FilePlus2} disabled={!!erreurGrat} onClick={() => { actions.creerConvention(stageId, f); toast("Convention créée : en attente de la signature de l'étudiant"); onClose(); }}>Créer et lancer le circuit</Button></>}>
       <div className="space-y-3">
         <Callout>Les informations du stage (parties, dates, durée, missions, tuteurs) sont reprises automatiquement. Complétez les conditions d&apos;accueil.</Callout>
         <Field label="Horaires"><Input value={f.horaires} onChange={(e) => setF({ ...f, horaires: e.target.value })} /></Field>
-        <Field label="Gratification horaire (€)" hint={longStage ? "Stage de plus de 2 mois : gratification minimale légale obligatoire." : "Facultative pour un stage de moins de 2 mois."}>
+        <Field label="Gratification horaire (€)" error={erreurGrat ?? undefined}
+          hint={obligatoire ? `Plus de 2 mois de présence dans cet organisme sur l'année : au moins ${minimum} € par heure (minimum légal ${REGLES.gratificationAnnee}).` : `Facultative : 2 mois de présence ou moins dans cet organisme sur l'année (obligatoire au-delà, au moins ${minimum} € par heure).`}>
           <Input type="number" min={0} step={0.01} value={f.gratificationHoraire} onChange={(e) => setF({ ...f, gratificationHoraire: Number(e.target.value) })} />
         </Field>
         <Field label="Avantages (restauration, transport…)"><Textarea rows={2} value={f.avantages} onChange={(e) => setF({ ...f, avantages: e.target.value })} /></Field>

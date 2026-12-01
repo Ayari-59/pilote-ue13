@@ -21,12 +21,15 @@ export default function Soutenances() {
   return (
     <div>
       <PageHeader eyebrow="Rapports & soutenances" icon={Mic} title="Planning des soutenances blanches"
-        subtitle={`${parametresDe(s).soutenances.dureeExposeMin} min d'exposé + ${parametresDe(s).soutenances.dureeEntretienMin} min d'entretien. Jury binôme : 1 enseignant UE 13 + 1 enseignant d'UE technique, le tuteur pédagogique ne pouvant pas évaluer son propre tutoré.`}
+        subtitle={`Entraînement à l'épreuve : ${parametresDe(s).soutenances.dureeExposeMin} min d'exposé + ${parametresDe(s).soutenances.dureeEntretienMin} min d'entretien (choix de l'établissement). Jury interne : 1 enseignant UE 13 + 1 enseignant d'UE technique, et si possible un professionnel invité, le tuteur pédagogique ne pouvant pas évaluer son propre tutoré.`}
         actions={<>
           <Button variant="secondary" icon={Wand2} disabled={!sansSoutenance.length} onClick={() => setAuto(true)}>Planifier automatiquement ({sansSoutenance.length})</Button>
           <Button icon={Plus} onClick={() => setEdit({ date: parametresDe(s).soutenances.dateDebut, heure: parametresDe(s).soutenances.heureDebut, salle: parametresDe(s).soutenances.salle })}>Ajouter un créneau</Button>
         </>} />
 
+      <div className="mb-4">
+        <Callout>À l&apos;examen, la commission réunit <b>un enseignant et un professionnel</b> et l&apos;oral dure <b>une heure au plus</b>, exposé et entretien compris ; les examinateurs peuvent interroger le candidat sur l&apos;ensemble du programme de l&apos;UE 13 (arrêté du 4 août 2025, art. 9 et 10). Invitez un professionnel aux soutenances blanches pour s&apos;en rapprocher.</Callout>
+      </div>
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <StatCard label="Créneaux planifiés" icon={Clock} value={list.length} />
         <StatCard label="Grilles complétées" icon={ClipboardCheck} tone="emerald" value={list.filter((x) => x.grille).length} />
@@ -37,7 +40,7 @@ export default function Soutenances() {
         {list.length === 0 ? <div className="p-5"><EmptyState title="Aucune soutenance planifiée" /></div> : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Date</th><th className="px-3 py-2.5">Étudiant</th><th className="px-3 py-2.5">Jury UE 13</th><th className="px-3 py-2.5">Jury technique</th><th className="px-3 py-2.5">Contrôle</th><th className="px-3 py-2.5">Note</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Date</th><th className="px-3 py-2.5">Étudiant</th><th className="px-3 py-2.5">Jury UE 13</th><th className="px-3 py-2.5">Jury technique et professionnel</th><th className="px-3 py-2.5">Contrôle</th><th className="px-3 py-2.5">Note</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {list.map((so) => {
                   const e = s.etudiants.find((x) => x.id === so.etudiantId);
@@ -48,7 +51,7 @@ export default function Soutenances() {
                       <td className="px-5 py-2.5"><p className="font-medium">{formatDate(so.date)}</p><p className="text-xs text-slate-500"><Clock className="mr-0.5 inline h-3 w-3" />{so.heure} · salle {so.salle}</p></td>
                       <td className="px-3 py-2.5">{e ? `${e.prenom} ${e.nom}` : "—"}<p className="text-xs text-slate-500">Tuteur péda. : {e?.tuteurPedagogiqueId ? nom(e.tuteurPedagogiqueId) : "—"}</p></td>
                       <td className="px-3 py-2.5">{nom(so.juryUE13Id)}</td>
-                      <td className="px-3 py-2.5">{nom(so.juryTechniqueId)}</td>
+                      <td className="px-3 py-2.5">{nom(so.juryTechniqueId)}{so.membrePro && <p className="text-xs text-slate-400">+ {so.membrePro}</p>}</td>
                       <td className="px-3 py-2.5">{err.length ? <Badge tone="rose" icon={AlertTriangle}>{err.length} anomalie(s)</Badge> : <Badge tone="emerald">Conforme</Badge>}</td>
                       <td className="px-3 py-2.5">{note !== null ? <Badge tone="indigo">{note} / {NOTE_MAX_SOUTENANCE}</Badge> : <span className="text-xs text-slate-500">—</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
@@ -90,6 +93,9 @@ function EditModal({ init, onClose }: { init: Partial<Soutenance>; onClose: () =
         <Field label="Heure" hint={`Créneau de ${dureeCreneau(parametresDe(s))} min`}><Input type="time" value={f.heure ?? ""} onChange={(e) => setF({ ...f, heure: e.target.value })} /></Field>
         <Field label="Membre 1 — enseignant UE 13"><Select value={f.juryUE13Id ?? ""} onChange={(e) => setF({ ...f, juryUE13Id: e.target.value })}><option value="">—</option>{s.enseignants.filter(estEnseignantUE13).map((t) => <option key={t.id} value={t.id}>{t.prenom} {t.nom}</option>)}</Select></Field>
         <Field label="Membre 2 — enseignant UE technique"><Select value={f.juryTechniqueId ?? ""} onChange={(e) => setF({ ...f, juryTechniqueId: e.target.value })}><option value="">—</option>{s.enseignants.filter((t) => t.fonction === "Enseignant technique").map((t) => <option key={t.id} value={t.id}>{t.prenom} {t.nom} ({t.specialites.join(", ")})</option>)}</Select></Field>
+        <div className="sm:col-span-2"><Field label="Membre professionnel invité (facultatif)" hint="Nom et qualité, par exemple « M. Martin, expert-comptable ». La commission officielle associe un enseignant et un professionnel.">
+          <Input value={f.membrePro ?? ""} onChange={(e) => setF({ ...f, membrePro: e.target.value || undefined })} />
+        </Field></div>
       </div>
       {err.length > 0 && <div className="mt-3 space-y-1">{err.map((x) => <Callout key={x} tone="rose" icon={AlertTriangle}>{x}</Callout>)}</div>}
     </Modal>
@@ -124,7 +130,7 @@ function GrilleModal({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} size="lg" title={`Grille d'évaluation — ${e?.prenom} ${e?.nom}`}
       footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => { actions.enregistrerGrille(so.id, { criteres: crit, commentaire: com }); toast(`Grille enregistrée : ${total}/${NOTE_MAX_SOUTENANCE}`); onClose(); }}>Enregistrer ({total}/{NOTE_MAX_SOUTENANCE})</Button></>}>
-      <Callout tone="amber">Barème indicatif de soutenance blanche (hypothèse) : à aligner sur la grille officielle de l&apos;épreuve.</Callout>
+      <Callout tone="amber">Barème propre à l&apos;établissement pour la soutenance blanche : le texte officiel ne publie pas de grille. Il couvre l&apos;exposé, l&apos;entretien et la maîtrise du programme de l&apos;UE 13, sur laquelle la commission peut interroger le candidat.</Callout>
       {blocs.map((b) => (
         <div key={b} className="mt-4">
           <p className="mb-2 text-xs font-semibold uppercase text-indigo-700">{b}</p>
@@ -167,7 +173,7 @@ function SyntheseModal({ id, onClose }: { id: string; onClose: () => void }) {
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <p><span className="text-slate-500">Date :</span> {formatDate(so.date)} à {so.heure} — salle {so.salle}</p>
-          <p className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /><span className="text-slate-500">Jury :</span> {nom(so.juryUE13Id)} (UE 13) · {nom(so.juryTechniqueId)} (UE technique)</p>
+          <p className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /><span className="text-slate-500">Jury :</span> {nom(so.juryUE13Id)} (UE 13) · {nom(so.juryTechniqueId)} (UE technique){so.membrePro ? ` · ${so.membrePro} (professionnel)` : ""}</p>
           {pb && <p className="col-span-2"><span className="text-slate-500">Problématique :</span> {pb.intitule} ({pb.ue} — {libelleUE(pb.ue)})</p>}
         </div>
         <table className="min-w-full border border-slate-200 text-sm">

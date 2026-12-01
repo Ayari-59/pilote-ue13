@@ -375,7 +375,7 @@ function DepotVersion({ e }: { e: Etudiant }) {
           <div className="space-y-2.5 rounded-lg border border-slate-200 p-4">
             <Checkbox checked={chk.attestations} onChange={(v) => setChk({ ...chk, attestations: v })} label={<>Mes attestations de stage sont collectées {stagesOk ? <Badge tone="emerald">vérifié au dossier</Badge> : <Badge tone="rose">attestation manquante au dossier</Badge>}</>} />
             <Checkbox checked={chk.anonymisation} onChange={(v) => setChk({ ...chk, anonymisation: v })} label="L'établissement de formation est anonymisé (page de garde, en-têtes, remerciements)" />
-            <Checkbox checked={chk.charteIA} onChange={(v) => setChk({ ...chk, charteIA: v })} label="Le tableau officiel de la Charte des usages de l'IA figure en annexe 1" />
+            <Checkbox checked={chk.charteIA} onChange={(v) => setChk({ ...chk, charteIA: v })} label="L'Annexe n° 1 « Usage de l'IA » (modèle du SIEC) est complétée, signée et placée au début du rapport" />
           </div>
           {label === "Définitive" && !checklistOk && <Callout tone="rose" icon={Lock}>La version définitive exige les trois points de la checklist.</Callout>}
           <Button icon={envoi ? Loader2 : Send} disabled={bloque} className="w-full" onClick={async () => {

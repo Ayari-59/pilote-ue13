@@ -145,7 +145,7 @@ const URL = 'http://localhost:3013';
   await p.getByRole('button', { name: /Nathan Blanc Apprentissage/ }).click(); await p.waitForTimeout(300);
   ok('tuteur : fiche de l\'alternant', await p.getByText("Fiche de l'alternant").isVisible());
   ok('tuteur : contrat et entretiens', await p.getByText("Contrat d'alternance et entretiens de suivi").isVisible() && await p.getByText('Entretien de démarrage').first().isVisible());
-  ok('tuteur : attestation de fin de contrat', await p.getByText('Attestation employeur de fin de contrat').isVisible());
+  ok('tuteur : attestation de fin de contrat', await p.getByText("Fin de contrat et attestation de l'employeur").isVisible());
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/tuteur-alternant.png`, fullPage: true });
 
   // --- Équipe : éditeur du plan (consignes alternants modifiables) ---

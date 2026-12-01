@@ -57,13 +57,13 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
       court: "Introduction",
       titre: "Introduction générale",
       promos: ["DCG3"],
-      pagesMax: 1,
       hypothese: true,
       objectif: "Situer le parcours de stage, faire comprendre le fil conducteur du rapport et annoncer son plan.",
       attendus: [
         "Une accroche liée au terrain (un fait, un chiffre, une situation vécue).",
         "Les stages réalisés en une phrase : organisation(s), durée, service.",
         "Le fil conducteur jusqu'à la problématique de la Partie 3.",
+        `Une page environ, comptée dans les ${REGLES.pagesMaxP1} pages de la Partie 1 : les ${REGLES.pagesMaxTotal} pages de développement s'entendent introduction et conclusion comprises.`,
         "L'annonce des trois parties.",
       ],
       blocs: [
@@ -203,8 +203,8 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
         "Un thème au lieu d'une question problématisée.",
         "Une partie théorique déconnectée du terrain (cours recopié).",
         "Des affirmations sans données ni sources.",
-        `Moins de ${REGLES.pagesMinP3} pages : c'est un plancher réglementaire.`,
-        "Des contenus produits par une IA non déclarés dans le tableau de la Charte (annexe 1).",
+        `Moins de ${REGLES.pagesMinP3} pages : l'annexe 1 de l'arrêté fixe la Partie 3 entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} pages.`,
+        "Des contenus produits par une IA non déclarés dans l'Annexe n° 1 « Usage de l'IA » : sans appropriation personnelle, c'est une fraude (arrêté, art. 9).",
       ],
       verifications: [
         v("p3-v1", "Ma problématique est une question et elle a été validée par l'équipe"),
@@ -223,13 +223,13 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
       court: "Conclusion",
       titre: "Conclusion générale",
       promos: ["DCG3"],
-      pagesMax: 1,
       hypothese: true,
       objectif: "Faire le bilan du parcours de stage et le relier à votre projet professionnel.",
       attendus: [
         "Un bilan des apports des trois parties, sans les résumer une à une.",
         "Les compétences développées et ce qui reste à travailler.",
         "Le lien avec votre projet de poursuite d'études ou professionnel.",
+        `Une page environ, comptée dans les pages de la Partie 3 (${REGLES.pagesMaxP3} pages au plus) : le total reste de ${REGLES.pagesMaxTotal} pages, introduction et conclusion comprises.`,
       ],
       blocs: [
         { id: "conc-bilan", titre: "Bilan", consigne: "Ce que le stage et le rapport vous ont appris, appuyé sur un ou deux exemples." },
@@ -274,17 +274,17 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
       horsTotal: true,
       objectif: "Rassembler les documents utiles à la compréhension, sans alourdir le corps du rapport.",
       attendus: [
-        "Annexe 1 : le tableau officiel de la Charte des usages de l'IA, complété (même en l'absence d'usage).",
+        "L'Annexe n° 1 « Usage de l'IA » du SIEC, complétée même en l'absence d'usage, placée au début du rapport (juste après le sommaire) comme le demande le modèle officiel.",
         "Les attestations de stage et les documents de travail utiles (anonymisés).",
         "Chaque annexe est numérotée, titrée et appelée dans le texte.",
       ],
       blocs: [
-        { id: "ann-ia", titre: "Annexe 1 — Tableau de la Charte des usages de l'IA", consigne: "Outil, partie concernée, finalité, requête résumée, usage fait du résultat, vérification réalisée. Trame téléchargeable dans « Guides de ma promotion »." },
+        { id: "ann-ia", titre: "Annexe n° 1 — Usage de l'IA (au début du rapport)", consigne: "Modèle officiel du SIEC : type d'usage (A à D), outil, partie concernée, objet de la requête, usage fait du résultat, puis engagement signé. Trame téléchargeable dans « Guides de ma promotion »." },
         { id: "ann-docs", titre: "Annexes suivantes", consigne: "Documents produits ou utilisés pendant le stage, anonymisés, avec un renvoi dans le texte (« voir annexe 3 »)." },
       ],
-      erreurs: ["Oublier le tableau de la Charte IA en annexe 1.", "Des annexes jamais citées dans le texte.", "Des documents internes non anonymisés."],
+      erreurs: ["Oublier l'Annexe n° 1 « Usage de l'IA » ou la reléguer en fin de rapport.", "Des annexes jamais citées dans le texte.", "Des documents internes non anonymisés."],
       verifications: [
-        v("ann-v1", "Le tableau de la Charte IA est en annexe 1"),
+        v("ann-v1", "L'Annexe n° 1 « Usage de l'IA » est complétée, signée et placée au début du rapport"),
         v("ann-v2", "Chaque annexe est numérotée, titrée et appelée dans le texte"),
         v("ann-v3", "Les documents de l'organisation sont anonymisés"),
       ],

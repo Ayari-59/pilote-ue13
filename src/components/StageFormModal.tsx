@@ -4,6 +4,7 @@ import { actions, useAppState } from "@/lib/store";
 import { Button, Callout, Field, Input, Modal, Select, toast } from "@/components/ui";
 import { libelleProfil, parametresDe, profilAlternance, semainesEntreprise, today } from "@/lib/rules";
 import type { TypeContrat } from "@/lib/types";
+import { ChampsLieu, lieuVersStage, lieuVide, type LieuForm } from "./Attestation";
 
 type TypePeriode = "stage" | TypeContrat;
 
@@ -30,6 +31,7 @@ export function StageFormModal({ etudiantId, niveau, onClose }: { etudiantId: st
     dateDebut: (typeInitial === "stage" ? periode?.debut : annee.debut) ?? "", dateFin: (typeInitial === "stage" ? periode?.fin : annee.fin) ?? "",
     semaines: 4, missions: "", rythme: "2 jours à l'école, 3 jours en entreprise", joursEntreprise: 3, cfa: "",
   });
+  const [lieu, setLieu] = useState<LieuForm>(lieuVide());
   const e = s.etudiants.find((x) => x.id === etudiantId);
   if (!e) return null;
   const datesOk = f.dateDebut && f.dateFin && f.dateFin >= f.dateDebut;
@@ -41,7 +43,7 @@ export function StageFormModal({ etudiantId, niveau, onClose }: { etudiantId: st
       footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!valid} onClick={() => {
         actions.ajouterStage({
           etudiantId: e.id, niveau, entreprise: f.entreprise, ville: f.ville, secteur: f.secteur, tuteurId: f.tuteurId || undefined,
-          dateDebut: f.dateDebut, dateFin: f.dateFin, semaines: semainesCalc, missions: f.missions,
+          dateDebut: f.dateDebut, dateFin: f.dateFin, semaines: semainesCalc, missions: f.missions, ...lieuVersStage(lieu),
           convention: contrat ? "Non déposé" : "Déposé", ficheSignaletique: "Non déposé",
           ...(contrat ? { contrat: { type, rythme: f.rythme.trim(), joursEntrepriseParSemaine: f.joursEntreprise, cfa: f.cfa.trim() || undefined }, entretiens: [] } : {}),
         });
@@ -72,6 +74,7 @@ export function StageFormModal({ etudiantId, niveau, onClose }: { etudiantId: st
           <Field label="CFA ou organisme de formation (facultatif)"><Input value={f.cfa} onChange={(ev) => setF({ ...f, cfa: ev.target.value })} /></Field>
         </> : <Field label="Durée (semaines)"><Input type="number" min={1} max={12} value={f.semaines} onChange={(ev) => setF({ ...f, semaines: Number(ev.target.value) })} /></Field>}
         <Field label={contrat ? "Missions confiées sur l'année" : "Missions"}><Input value={f.missions} onChange={(ev) => setF({ ...f, missions: ev.target.value })} /></Field>
+        <ChampsLieu f={lieu} setF={setLieu} />
       </div>
     </Modal>
   );

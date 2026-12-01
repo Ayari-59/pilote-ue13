@@ -4,6 +4,7 @@ import type {
   AppState, Etudiant, Stage, Candidature, FicheObservation, Rapport, DocumentDepose,
   Problematique, VersionRapport, Promo, StatutInscription, Enseignant, TuteurEntreprise, Soutenance,
 } from "./types";
+import { MENTIONS_ATTESTATION } from "./rules";
 import { GUIDES_INITIAUX } from "./guides";
 import { scellerDemo } from "./signature";
 import { COURS_DEMO, progressionDemo } from "./cours";
@@ -96,12 +97,23 @@ function conv(stageId: string, etudiantId: string, tuteurId: string | undefined,
   return { reference: `CONV-${dateDebut.slice(0, 4)}-${stageId.toUpperCase()}`, dateCreation: decaler(dateDebut, base - 2), horaires: "35 h hebdomadaires, du lundi au vendredi", gratificationHoraire: 0, avantages: "Accès au restaurant d'entreprise", signatures: sig };
 }
 
+/** Lieu de stage de démonstration, déduit du secteur (annexe 1 de l'arrêté du 4 août 2025) */
+function lieuDemo(secteur: string): Partial<Stage> {
+  if (secteur === "Expertise comptable") return { typeOrganisme: "Cabinet d'expertise comptable", service: "Pôle comptabilité", fonction: "Assistant(e) comptable stagiaire" };
+  if (secteur === "Audit") return { typeOrganisme: "Commissariat aux comptes", service: "Audit légal", fonction: "Assistant(e) auditeur stagiaire" };
+  if (secteur === "Secteur public") return { typeOrganisme: "Collectivité publique", service: "Ressources humaines (paie)", serviceComptableFinancier: false, fonction: "Assistant(e) paie stagiaire" };
+  return { typeOrganisme: "Entreprise", service: "Direction administrative et financière", serviceComptableFinancier: true, fonction: "Assistant(e) comptable stagiaire" };
+}
+
 const st = (id: string, etudiantId: string, niveau: Stage["niveau"], entreprise: string, ville: string, secteur: string, tuteurId: string | undefined, dateDebut: string, dateFin: string, attestation: Stage["attestation"]["statut"], extra: Partial<Stage> = {}): Stage => ({
   id, etudiantId, niveau, entreprise, ville, secteur, tuteurId, dateDebut, dateFin,
   semaines: extra.semaines ?? (niveau === "DCG1" ? 3 : niveau === "DCG2" ? 5 : 4),
   missions: extra.missions ?? "Saisie et révision des comptes, rapprochements bancaires, préparation des déclarations de TVA, participation aux réunions de service.",
   convention: "Validé", ficheSignaletique: "Validé",
-  attestation: attestation === "Manquante" ? { statut: "Manquante" } : { statut: attestation, dateSignature: dateFin, signataire: attestation === "Signée tuteur" ? "Tuteur entreprise (signature électronique)" : "Attestation papier – validée par l'équipe" },
+  ...lieuDemo(secteur),
+  attestation: attestation === "Manquante" ? { statut: "Manquante" }
+    : attestation === "Validée équipe" ? { statut: attestation, dateSignature: dateFin, dateEdition: dateFin, mentions: MENTIONS_ATTESTATION.map((m) => m.id), signataire: "Attestation officielle vérifiée par l'équipe" }
+    : { statut: attestation, dateSignature: dateFin, signataire: "Tuteur entreprise (signature électronique)" },
   pointMiParcours: { fait: dateFin < "2026-11-26", date: dateFin < "2026-11-26" ? dateDebut : undefined, commentaire: dateFin < "2026-11-26" ? "Stagiaire impliqué, bonne intégration dans l'équipe." : undefined },
   visaConfidentialite: attestation !== "Manquante",
   ...extra,
@@ -200,7 +212,7 @@ const etudiants: Etudiant[] = [
     cv: doc("Validé", "CV_Louis_Garcia.pdf"), lm: doc("Validé", "LM_Louis_Garcia.pdf"),
     ficheObservation: ficheRemplie("Validé", "Audit Conseil Lyon, mission d'audit légal"),
     rapport: {
-      partie1: { statut: "Validé", pages: 6 }, partie2: { statut: "Validé", pages: 4 }, partie3: { statut: "À revoir", pages: 18, commentaire: "Sous le plancher réglementaire de 20 pages : développer la partie analyse." },
+      partie1: { statut: "Validé", pages: 6 }, partie2: { statut: "Validé", pages: 4 }, partie3: { statut: "À revoir", pages: 18, commentaire: "Sous le minimum de 20 pages fixé pour la partie 3 par l'annexe 1 de l'arrêté : développer la partie analyse." },
       problematiques: [pb("pb14a", "L'évaluation du contrôle interne dans les PME auditées", "UE 11", "Retenue"), pb("pb14b", "La communication des anomalies significatives à la direction", "UE 10", "Validée"), pb("pb14c", "Audit et cybersécurité", "UE 8")],
       versions: [version("v14a", "V1", "2026-10-15", 6, 4, 14, false, false), version("v14b", "V2", "2026-11-18", 6, 4, 18, false, true)],
       annexeCharteIA: false, anonymisation: true,
@@ -278,14 +290,14 @@ const stages: Stage[] = [
   }),
   // DCG 3 : historiques
   st("s13a", "e13", "DCG1", "Fiduciaire Marchand", "Villefranche-sur-Saône", "Expertise comptable", "ty7", "2025-06-02", "2025-06-20", "Validée équipe"),
-  st("s13b", "e13", "DCG2", "Industries Mécaniques du Centre", "Clermont-Ferrand", "Industrie", "ty3", "2026-06-01", "2026-07-03", "Signée tuteur", { evaluation: { competencesTechniques: 5, postureCommunication: 4, autonomie: 5, appreciationGlobale: 5, commentaire: "Excellente stagiaire, force de proposition.", date: "2026-07-03" } }),
+  st("s13b", "e13", "DCG2", "Industries Mécaniques du Centre", "Clermont-Ferrand", "Industrie", "ty3", "2026-06-01", "2026-07-03", "Validée équipe", { evaluation: { competencesTechniques: 5, postureCommunication: 4, autonomie: 5, appreciationGlobale: 5, commentaire: "Excellente stagiaire, force de proposition.", date: "2026-07-03" } }),
   st("s14a", "e14", "DCG1", "Audit Conseil Lyon", "Lyon", "Audit", "ty4", "2025-06-02", "2025-06-20", "Validée équipe"),
   st("s14b", "e14", "DCG2", "Audit Conseil Lyon", "Lyon", "Audit", "ty4", "2026-06-01", "2026-07-03", "Validée équipe"),
   st("s15a", "e15", "DCG1", "Fiduciaire Marchand", "Villefranche-sur-Saône", "Expertise comptable", "ty7", "2025-06-02", "2025-06-20", "Validée équipe"),
   st("s15b", "e15", "DCG2", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-06-01", "2026-07-03", "Manquante", { visaConfidentialite: false }),
-  st("s17a", "e17", "DCG3", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-09-07", "2026-10-30", "Signée tuteur", { semaines: 8, missions: "Stage de mise à niveau (admission parallèle) : tenue comptable, déclarations fiscales, relation client." }),
+  st("s17a", "e17", "DCG3", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-09-07", "2026-10-30", "Validée équipe", { semaines: 8, missions: "Stage de mise à niveau (admission parallèle) : tenue comptable, déclarations fiscales, relation client." }),
   st("s18a", "e18", "DCG1", "Groupe Alimentaire Rhône SA", "Lyon", "Agroalimentaire", "ty2", "2025-06-02", "2025-06-20", "Validée équipe"),
-  st("s18b", "e18", "DCG2", "Groupe Alimentaire Rhône SA", "Lyon", "Agroalimentaire", "ty2", "2026-06-01", "2026-07-03", "Signée tuteur"),
+  st("s18b", "e18", "DCG2", "Groupe Alimentaire Rhône SA", "Lyon", "Agroalimentaire", "ty2", "2026-06-01", "2026-07-03", "Validée équipe"),
 ];
 
 let cId = 0;

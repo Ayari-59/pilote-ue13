@@ -4,13 +4,17 @@ import { useState } from "react";
 import { CalendarDays, Library, ExternalLink, Download, Plus, Trash2, ListChecks, BookMarked, Megaphone, FileDown, CheckCircle2 } from "lucide-react";
 import type { Guide, Etudiant } from "@/lib/types";
 import { actions } from "@/lib/store";
-import { TRAMES } from "@/lib/guides";
+import { GUIDES_INITIAUX, TRAMES } from "@/lib/guides";
 import { telechargerTrame } from "@/lib/trames";
 import { formatDate, formatDateHeure } from "@/lib/rules";
 import { lienValide } from "@/lib/documents";
 import { Badge, Button, Card, Checkbox, Hypothese, Input, ProgressBar, toast } from "./ui";
 
-export function GuideView({ guide, edition = false, etudiant }: { guide: Guide; edition?: boolean; etudiant?: Etudiant }) {
+export function GuideView({ guide: enregistre, edition = false, etudiant }: { guide: Guide; edition?: boolean; etudiant?: Etudiant }) {
+  // Le contenu de référence (sections, liste de contrôle, trames) suit toujours la version de l'application ;
+  // l'établissement garde ses dates, consignes locales, ressources et diffusions.
+  const ref = GUIDES_INITIAUX.find((x) => x.id === enregistre.id);
+  const guide: Guide = ref ? { ...enregistre, titre: ref.titre, sousTitre: ref.sousTitre, sections: ref.sections, checklist: ref.checklist, trames: ref.trames } : enregistre;
   const [nouvelle, setNouvelle] = useState("");
   const [res, setRes] = useState({ titre: "", url: "" });
   const ressources = guide.ressources ?? [];

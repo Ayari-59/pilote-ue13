@@ -9,9 +9,32 @@ export const LIVRABLES: Record<LivrableLie, { libelle: string; ancre: string }> 
   observation: { libelle: "Fiche d'observation Com. Pro", ancre: "Ma fiche d'observation" },
   problematiques: { libelle: "Pistes de problématique", ancre: "Mes pistes de problématique" },
   rapport: { libelle: "Rapport de stage (dépôt versionné)", ancre: "Dépôt versionné du rapport" },
-  "charte-ia": { libelle: "Annexe 1 : Charte des usages de l'IA", ancre: "Dépôt versionné du rapport" },
+  "charte-ia": { libelle: "Annexe n° 1 : Usage de l'IA (début du rapport)", ancre: "Dépôt versionné du rapport" },
   soutenance: { libelle: "Soutenance (blanche puis officielle)", ancre: "Mes livrables" },
 };
+
+/** Programme officiel de l'UE 13 (arrêté du 4 août 2025, annexe 1) : 60 heures, répartition indicative par partie */
+export const PROGRAMME_UE13: { id: string; partie: 1 | 2; titre: string; competences: string }[] = [
+  { id: "1.1", partie: 1, titre: "Rechercher des informations", competences: "Besoins d'information, sources, qualité d'un document, outils de recherche (y compris IA), démarche d'enquête, outils collaboratifs." },
+  { id: "1.2", partie: 1, titre: "Assurer une veille informationnelle", competences: "Mettre en œuvre une veille avec un ou plusieurs outils numériques." },
+  { id: "2.1", partie: 2, titre: "Comprendre les enjeux de la communication professionnelle", competences: "Composantes et objectifs de la communication ; présenter et analyser une situation de communication (grille d'analyse)." },
+  { id: "2.2.1", partie: 2, titre: "La communication écrite professionnelle", competences: "Lettre et courriel de candidature, CV, rapport de stage, diaporama, traitement de texte, bibliographie et sitographie, réseau social professionnel, outils collaboratifs." },
+  { id: "2.2.2", partie: 2, titre: "La communication orale professionnelle", competences: "Qualité et bruits, argumentation, présentation avec support numérique, se présenter, gestion du temps de parole, soutenance." },
+];
+export const HEURES_PARTIE: Record<1 | 2, number> = { 1: 20, 2: 40 };
+
+/** Heures de séances rattachées à chaque item et à chaque partie du programme (une séance sur plusieurs items est répartie à parts égales) */
+export function couvertureProgramme(seqs: SequenceCours[]) {
+  const heures: Record<string, number> = Object.fromEntries(PROGRAMME_UE13.map((x) => [x.id, 0]));
+  let nonRattachees = 0;
+  for (const se of seqs.flatMap((q) => q.seances)) {
+    const items = (se.programme ?? []).filter((id) => id in heures);
+    if (!items.length) { nonRattachees++; continue; }
+    for (const id of items) heures[id] += se.dureeMin / 60 / items.length;
+  }
+  const partie = (n: 1 | 2) => PROGRAMME_UE13.filter((x) => x.partie === n).reduce((a, x) => a + heures[x.id], 0);
+  return { heures, parties: { 1: partie(1), 2: partie(2) } as Record<1 | 2, number>, nonRattachees, nonCouverts: PROGRAMME_UE13.filter((x) => heures[x.id] === 0) };
+}
 
 const s = (id: string, titre: string, date: string, objectifs: string[], notions: string[], extra: Partial<Seance> = {}): Seance => ({
   id, titre, date, dureeMin: 120, objectifs, notions, supports: [], publiee: true, ...extra,
@@ -22,10 +45,10 @@ export const COURS_DEMO: SequenceCours[] = [
   {
     id: "sq1-1", promo: "DCG1", titre: "Se présenter et candidater", objectif: "Construire des outils de candidature professionnels et mener une prospection active.",
     seances: [
-      s("se1-1", "Le CV qui se lit en 30 secondes", "2026-09-22", ["Hiérarchiser l'information", "Adapter le CV à une cible"], ["Lisibilité", "Mots-clés", "Accroche"], { livrable: "cv-lm", supports: [sup("cv-diapo", "Diaporama : le CV efficace", "Diaporama"), sup("cv-ex", "Exercice : réécrire un CV", "Exercice")], aFaire: "Déposer la V1 de votre CV sur le portail." , devoir: { consigne: "Réécrivez l'accroche de votre CV pour une offre de stage réelle (collez l'annonce et votre accroche).", dateLimite: "2026-10-06", format: "texte" } }),
-      s("se1-2", "La lettre de motivation « vous / moi / nous »", "2026-09-29", ["Structurer une lettre en trois temps", "Personnaliser selon l'organisation ciblée"], ["Structure vous / moi / nous", "Registre de langue"], { livrable: "cv-lm", supports: [sup("lm-trame", "Trame de lettre", "Document")] }),
-      s("se1-3", "Prospecter, relancer, tracer ses démarches", "2026-10-13", ["Identifier des organisations d'accueil", "Relancer sans insister"], ["Candidature spontanée", "Relance", "Réseau"], { livrable: "candidatures", aFaire: "Enregistrer au moins 2 candidatures dans « Mes candidatures »." }),
-      s("se1-4", "Simulation d'entretien de stage", "2026-12-01", ["Se présenter en 2 minutes", "Répondre aux questions classiques"], ["Communication verbale et non verbale", "Questions-pièges"], { devoir: { consigne: "Enregistrez votre présentation de 2 minutes (vidéo sur votre Drive ou OneDrive) et partagez le lien.", dateLimite: "2026-12-08", format: "lien" }, supports: [sup("ent-video", "Vidéo : entretien commenté", "Vidéo")] }),
+      s("se1-1", "Le CV qui se lit en 30 secondes", "2026-09-22", ["Hiérarchiser l'information", "Adapter le CV à une cible"], ["Lisibilité", "Mots-clés", "Accroche"], { programme: ["2.2.1"], livrable: "cv-lm", supports: [sup("cv-diapo", "Diaporama : le CV efficace", "Diaporama"), sup("cv-ex", "Exercice : réécrire un CV", "Exercice")], aFaire: "Déposer la V1 de votre CV sur le portail." , devoir: { consigne: "Réécrivez l'accroche de votre CV pour une offre de stage réelle (collez l'annonce et votre accroche).", dateLimite: "2026-10-06", format: "texte" } }),
+      s("se1-2", "La lettre de motivation « vous / moi / nous »", "2026-09-29", ["Structurer une lettre en trois temps", "Personnaliser selon l'organisation ciblée"], ["Structure vous / moi / nous", "Registre de langue"], { programme: ["2.2.1"], livrable: "cv-lm", supports: [sup("lm-trame", "Trame de lettre", "Document")] }),
+      s("se1-3", "Prospecter, relancer, tracer ses démarches", "2026-10-13", ["Identifier des organisations d'accueil", "Relancer sans insister"], ["Candidature spontanée", "Relance", "Réseau"], { programme: ["2.2.1"], livrable: "candidatures", aFaire: "Enregistrer au moins 2 candidatures dans « Mes candidatures »." }),
+      s("se1-4", "Simulation d'entretien de stage", "2026-12-01", ["Se présenter en 2 minutes", "Répondre aux questions classiques"], ["Communication verbale et non verbale", "Questions-pièges"], { programme: ["2.2.2"], devoir: { consigne: "Enregistrez votre présentation de 2 minutes (vidéo sur votre Drive ou OneDrive) et partagez le lien.", dateLimite: "2026-12-08", format: "lien" }, supports: [sup("ent-video", "Vidéo : entretien commenté", "Vidéo")] }),
     ],
     qcm: [
       { id: "q1", enonce: "Combien de candidatures minimum doivent être tracées en DCG 1 ?", choix: ["3", "5", "8", "10"], bonne: 1, explication: "L'objectif fixé est de 5 candidatures enregistrées dans « Mes candidatures ».", notion: "Relance" },
@@ -36,9 +59,9 @@ export const COURS_DEMO: SequenceCours[] = [
   {
     id: "sq1-2", promo: "DCG1", titre: "Observer une situation de communication professionnelle", objectif: "Préparer l'observation menée en stage avec la grille en 5 rubriques.",
     seances: [
-      s("se1-5", "Le schéma de la communication et les bruits", "2027-01-12", ["Identifier émetteur, récepteur, message, canal", "Repérer les bruits"], ["Bruits techniques, sémantiques, psychologiques, culturels", "Rétroaction"], { livrable: "observation", supports: [sup("schema", "Diaporama : schéma de la communication", "Diaporama")] }),
-      s("se1-6", "Canaux, supports et situations", "2027-01-26", ["Choisir un canal adapté à une situation", "Distinguer informer, convaincre, négocier"], ["Oral, écrit, numérique", "Situations de communication"], { livrable: "observation" }),
-      s("se1-7", "La grille d'observation en 5 rubriques", "2027-03-09", ["S'approprier les 5 rubriques", "Anonymiser ses observations"], ["Cadre & acteurs", "Canal & support", "Leviers & freins", "Bilan réflexif", "Secret professionnel"], { livrable: "observation", aFaire: "Lire la grille et préparer vos questions pour le tuteur.", publiee: false }),
+      s("se1-5", "Le schéma de la communication et les bruits", "2027-01-12", ["Identifier émetteur, récepteur, message, canal", "Repérer les bruits"], ["Bruits techniques, sémantiques, psychologiques, culturels", "Rétroaction"], { programme: ["2.1", "2.2.2"], livrable: "observation", supports: [sup("schema", "Diaporama : schéma de la communication", "Diaporama")] }),
+      s("se1-6", "Canaux, supports et situations", "2027-01-26", ["Choisir un canal adapté à une situation", "Distinguer informer, convaincre, négocier"], ["Oral, écrit, numérique", "Situations de communication"], { programme: ["2.1"], livrable: "observation" }),
+      s("se1-7", "La grille d'observation en 5 rubriques", "2027-03-09", ["S'approprier les 5 rubriques", "Anonymiser ses observations"], ["Cadre & acteurs", "Canal & support", "Leviers & freins", "Bilan réflexif", "Secret professionnel"], { programme: ["2.1"], livrable: "observation", aFaire: "Lire la grille et préparer vos questions pour le tuteur.", publiee: false }),
     ],
     qcm: [
       { id: "q4", enonce: "Combien de rubriques compte la fiche d'observation Com. Pro ?", choix: ["3", "4", "5", "6"], bonne: 2, notion: "Grille d'observation" },
@@ -48,9 +71,9 @@ export const COURS_DEMO: SequenceCours[] = [
   {
     id: "sq2-1", promo: "DCG2", titre: "De l'observation à la problématique", objectif: "Transformer une situation observée en problématique reliée à une UE du DCG.",
     seances: [
-      s("se2-1", "Qu'est-ce qu'une problématique ?", "2026-09-24", ["Distinguer sujet, question et problématique"], ["Problématique", "Hypothèses"], { livrable: "problematiques", supports: [sup("pb-diapo", "Diaporama : formuler une problématique", "Diaporama")] }),
-      s("se2-2", "Relier sa problématique à une UE du DCG", "2026-10-08", ["Mobiliser une UE technique pour l'analyse"], ["Transversalité", "Cadre théorique"], { livrable: "problematiques", aFaire: "Proposer 3 pistes de problématique sur le portail.", devoir: { consigne: "Rédigez en 10 lignes la situation observée qui fonde votre meilleure piste.", dateLimite: "2026-10-22", format: "lien-ou-texte" } }),
-      s("se2-3", "Le plan de la Partie 2", "2026-12-03", ["Construire un plan d'analyse"], ["Plan analytique", "Transitions"], { livrable: "rapport" }),
+      s("se2-1", "Qu'est-ce qu'une problématique ?", "2026-09-24", ["Distinguer sujet, question et problématique"], ["Problématique", "Hypothèses"], { programme: ["1.1"], livrable: "problematiques", supports: [sup("pb-diapo", "Diaporama : formuler une problématique", "Diaporama")] }),
+      s("se2-2", "Relier sa problématique à une UE du DCG", "2026-10-08", ["Mobiliser une UE technique pour l'analyse"], ["Transversalité", "Cadre théorique"], { programme: ["1.1"], livrable: "problematiques", aFaire: "Proposer 3 pistes de problématique sur le portail.", devoir: { consigne: "Rédigez en 10 lignes la situation observée qui fonde votre meilleure piste.", dateLimite: "2026-10-22", format: "lien-ou-texte" } }),
+      s("se2-3", "Le plan de la Partie 2", "2026-12-03", ["Construire un plan d'analyse"], ["Plan analytique", "Transitions"], { programme: ["2.2.1"], livrable: "rapport" }),
     ],
     qcm: [
       { id: "q6", enonce: "Combien de pistes de problématique propose-t-on avant d'en retenir une ?", choix: ["1", "2", "3", "5"], bonne: 2, notion: "Problématique" },
@@ -58,24 +81,38 @@ export const COURS_DEMO: SequenceCours[] = [
     ],
   },
   {
-    id: "sq2-2", promo: "DCG2", titre: "Rédiger le rapport : règles et conformité", objectif: "Respecter la structure, l'anonymisation et la charte des usages de l'IA.",
+    id: "sq2-0", promo: "DCG2", titre: "Rechercher l'information et assurer une veille", objectif: "Partie 1 du programme : trouver, évaluer et suivre l'information utile au rapport et à l'activité professionnelle.",
     seances: [
-      s("se2-4", "Partie 1 : présenter l'organisation et les missions", "2027-01-14", ["Présenter sans paraphraser le site web"], ["Organigramme", "Missions confiées"], { livrable: "rapport" }),
-      s("se2-5", "Anonymisation et charte des usages de l'IA", "2027-02-04", ["Anonymiser l'établissement et les personnes", "Remplir le tableau de traçabilité IA"], ["Anonymisation", "Annexe 1 : Charte IA"], { livrable: "charte-ia", supports: [sup("charte", "Tableau Charte IA (annexe 1)", "Document")] }),
+      s("se2-0a", "Besoins d'information et qualité des sources", "2026-09-17", ["Identifier ses besoins d'information", "Évaluer la fiabilité d'une source"], ["Sources internes et externes", "Critères de qualité d'une source"], { programme: ["1.1"], supports: [sup("sources", "Grille d'évaluation d'une source", "Document")] }),
+      s("se2-0b", "Rechercher avec méthode, y compris avec une IA", "2026-10-01", ["Utiliser mots-clés, filtres et moteurs", "Prendre du recul sur un résultat produit par une IA"], ["Outils de recherche", "Usage responsable de l'IA"], { programme: ["1.1"] }),
+      s("se2-0c", "Préparer une petite enquête de terrain", "2026-10-15", ["Construire un questionnaire ou une grille d'entretien simple"], ["Démarche d'enquête", "Outils collaboratifs"], { programme: ["1.1"] }),
+      s("se2-0d", "Mettre en place une veille informationnelle", "2026-11-05", ["Choisir un outil de veille", "Organiser la diffusion de la veille"], ["Veille informationnelle", "Outils numériques de veille"], { programme: ["1.2"], devoir: { consigne: "Mettez en place une veille sur le thème de votre problématique et partagez le lien de votre tableau de veille.", dateLimite: "2026-11-26", format: "lien" } }),
+      s("se2-0e", "Bibliographie et sitographie", "2026-11-19", ["Présenter une référence de façon homogène"], ["Normes de bibliographie", "Plagiat"], { programme: ["2.2.1", "1.1"], livrable: "rapport" }),
     ],
     qcm: [
-      { id: "q8", enonce: "Où doit figurer le tableau de la Charte des usages de l'IA ?", choix: ["En introduction", "En annexe 1", "En conclusion", "Il est facultatif"], bonne: 1, notion: "Annexe 1 : Charte IA" },
+      { id: "q10", enonce: "Lequel de ces critères sert à juger la qualité d'une source ?", choix: ["Sa longueur", "Sa fiabilité et sa traçabilité", "Sa présence en première page d'un moteur", "Le nombre d'images"], bonne: 1, notion: "Critères de qualité d'une source" },
+      { id: "q11", enonce: "Une réponse produite par une IA générative peut être reprise dans le rapport…", choix: ["telle quelle, sans le signaler", "après vérification, appropriation et déclaration dans l'Annexe n° 1", "jamais, l'IA est interdite", "seulement en annexe"], bonne: 1, explication: "Un usage sans appropriation personnelle est une fraude (arrêté, art. 9).", notion: "Usage responsable de l'IA" },
+    ],
+  },
+  {
+    id: "sq2-2", promo: "DCG2", titre: "Rédiger le rapport : règles et conformité", objectif: "Respecter la structure, l'anonymisation et la charte des usages de l'IA.",
+    seances: [
+      s("se2-4", "Partie 1 : présenter l'organisation et les missions", "2027-01-14", ["Présenter sans paraphraser le site web"], ["Organigramme", "Missions confiées"], { programme: ["2.2.1"], livrable: "rapport" }),
+      s("se2-5", "Anonymisation et charte des usages de l'IA", "2027-02-04", ["Anonymiser l'établissement et les personnes", "Remplir l'Annexe n° 1 « Usage de l'IA » (types A à D)"], ["Anonymisation", "Annexe IA"], { programme: ["2.2.1"], livrable: "charte-ia", supports: [sup("charte", "Annexe n° 1 « Usage de l'IA » (modèle SIEC)", "Document")] }),
+    ],
+    qcm: [
+      { id: "q8", enonce: "Où place-t-on l'Annexe n° 1 « Usage de l'IA » ?", choix: ["Après la bibliographie, en fin de rapport", "Au début du rapport, même sans usage de l'IA", "Seulement si l'on a utilisé une IA", "Elle est facultative"], bonne: 1, notion: "Annexe IA" },
     ],
   },
   {
     id: "sq3-1", promo: "DCG3", titre: "Préparer la soutenance", objectif: "Construire un exposé clair et réussir l'entretien avec le jury.",
     seances: [
-      s("se3-1", "Construire l'exposé", "2026-10-06", ["Tenir le temps imparti", "Mettre en valeur la problématique"], ["Structure de l'exposé", "Supports visuels"], { livrable: "soutenance" }),
-      s("se3-2", "L'entretien avec le jury", "2026-11-17", ["Anticiper les questions", "Argumenter"], ["Posture", "Argumentation"], { livrable: "soutenance" }),
-      s("se3-3", "Soutenance blanche : retours et ajustements", "2026-12-08", ["Exploiter la grille d'évaluation"], ["Auto-évaluation"], { livrable: "soutenance", aFaire: "Relire la grille d'évaluation avant votre passage." }),
+      s("se3-1", "Construire l'exposé", "2026-10-06", ["Tenir le temps imparti", "Mettre en valeur la problématique"], ["Structure de l'exposé", "Supports visuels"], { programme: ["2.2.2"], livrable: "soutenance" }),
+      s("se3-2", "L'entretien avec le jury", "2026-11-17", ["Anticiper les questions", "Argumenter"], ["Posture", "Argumentation"], { programme: ["2.2.2"], livrable: "soutenance" }),
+      s("se3-3", "Soutenance blanche : retours et ajustements", "2026-12-08", ["Exploiter la grille d'évaluation"], ["Auto-évaluation"], { programme: ["2.2.2"], livrable: "soutenance", aFaire: "Relire la grille d'évaluation avant votre passage." }),
     ],
     qcm: [
-      { id: "q9", enonce: "Combien de membres compte le jury de la soutenance blanche ?", choix: ["1", "2", "3", "4"], bonne: 1, explication: "Un enseignant UE 13 et un enseignant d'une UE technique.", notion: "Posture" },
+      { id: "q9", enonce: "Qui compose la commission de l'épreuve officielle de l'UE 13 ?", choix: ["Un enseignant seul", "Un enseignant et un professionnel", "Deux enseignants", "Le tuteur et un enseignant"], bonne: 1, explication: "Arrêté du 4 août 2025, art. 9. L'oral dure une heure au plus.", notion: "Posture" },
     ],
   },
 ];

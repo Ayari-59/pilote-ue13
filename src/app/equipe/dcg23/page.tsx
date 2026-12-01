@@ -107,7 +107,7 @@ export default function ParcoursDCG23() {
       {tab === "conformite" && (
         <>
           <div className="mb-3 flex items-center justify-between">
-            <Callout icon={ShieldCheck}>Contrôle avant inscription SIEC / Cyclades : cumul 8 semaines, attestations, pagination P1/P2/P3/Total, annexe 1 Charte IA, anonymisation, problématique validée et version définitive.</Callout>
+            <Callout icon={ShieldCheck}>Contrôle avant inscription SIEC / Cyclades : au moins 8 semaines justifiées par des attestations vérifiées, lieux de stage recevables, pagination P1/P2/P3/Total, Annexe n° 1 « Usage de l'IA » au début du rapport, anonymisation, problématique validée et version définitive.</Callout>
           </div>
           <label className="mb-3 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={onlyKo} onChange={(ev) => setOnlyKo(ev.target.checked)} className="rounded border-slate-300 text-indigo-600" /> Afficher uniquement les dossiers non conformes</label>
           <div className="grid gap-4 lg:grid-cols-2">
@@ -125,7 +125,7 @@ export default function ParcoursDCG23() {
                     ))}
                   </ul>
                   <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                    <Button size="sm" variant={e.rapport.annexeCharteIA ? "secondary" : "success"} onClick={() => actions.setConformite(e.id, { annexeCharteIA: !e.rapport.annexeCharteIA })}>{e.rapport.annexeCharteIA ? "Annuler vérif. Charte IA" : "Annexe Charte IA vérifiée"}</Button>
+                    <Button size="sm" variant={e.rapport.annexeCharteIA ? "secondary" : "success"} onClick={() => actions.setConformite(e.id, { annexeCharteIA: !e.rapport.annexeCharteIA })}>{e.rapport.annexeCharteIA ? "Annuler vérif. annexe IA" : "Annexe IA vérifiée"}</Button>
                     <Button size="sm" variant={e.rapport.anonymisation ? "secondary" : "success"} onClick={() => actions.setConformite(e.id, { anonymisation: !e.rapport.anonymisation })}>{e.rapport.anonymisation ? "Annuler anonymisation" : "Anonymisation vérifiée"}</Button>
                     <Button size="sm" variant="ghost" icon={Eye} onClick={() => setDossier(e.id)}>Dossier</Button>
                   </div>
@@ -174,7 +174,7 @@ function PartieModal({ sel, onClose }: { sel: { id: string; p: "partie1" | "part
     <Modal open onClose={onClose} size="lg" title={`${e.prenom} ${e.nom} — ${titres[sel.p]}`}>
       <div className="space-y-4">
         <p className="text-sm text-slate-600">Pagination déclarée : <b className={horsNorme ? "text-rose-600" : ""}>{part.pages} pages</b>{e.rapport.versions.length > 0 && <> · dernière version : {e.rapport.versions[e.rapport.versions.length - 1].label} du {formatDate(e.rapport.versions[e.rapport.versions.length - 1].date)}</>}</p>
-        {horsNorme && <Callout tone="rose">Pagination hors des limites réglementaires.</Callout>}
+        {horsNorme && <Callout tone="rose">Pagination hors des limites de l'annexe 1 de l'arrêté.</Callout>}
         {sel.p === "partie2" && (
           <div>
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><MessagesSquare className="h-4 w-4 text-indigo-600" />Rappel : fiche d&apos;observation Com. Pro validée en DCG 1</p>

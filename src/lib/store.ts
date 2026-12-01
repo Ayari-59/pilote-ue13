@@ -272,9 +272,16 @@ export const actions = {
     st.entretiens = (st.entretiens ?? []).filter((x) => x.id !== entretienId);
   }),
   validerPieceStage: (stageId: string, piece: "convention" | "ficheSignaletique", statut: StatutValidation) => update((d) => { findStage(d, stageId)[piece] = statut; }),
-  validerAttestationEquipe: (stageId: string, valider: boolean, signataire = "Équipe pédagogique") => update((d) => {
+  /** Vérification par l'équipe de l'attestation officielle (mentions SIEC) : seule cette étape crédite les semaines */
+  validerAttestationEquipe: (stageId: string, valider: boolean, signataire = "Équipe pédagogique", verif?: { mentions: string[]; dateEdition?: string }) => update((d) => {
     const s = findStage(d, stageId);
-    s.attestation = valider ? { statut: "Validée équipe", dateSignature: today(), signataire, fichier: s.attestation.fichier } : { statut: "Manquante" };
+    s.attestation = valider
+      ? { statut: "Validée équipe", dateSignature: today(), signataire, fichier: s.attestation.fichier, mentions: verif?.mentions, dateEdition: verif?.dateEdition }
+      : { statut: "Manquante", fichier: s.attestation.fichier };
+  }),
+  /** Lieu du stage : type d'organisme, service, pays, fonction (recevabilité UE 13) */
+  majLieuStage: (stageId: string, p: Pick<Stage, "typeOrganisme" | "service" | "serviceComptableFinancier" | "pays" | "fonction">) => update((d) => {
+    Object.assign(findStage(d, stageId), p);
   }),
   signerAttestationTuteur: (stageId: string, signataire: string) => update((d) => {
     const s = findStage(d, stageId);

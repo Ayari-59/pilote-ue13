@@ -170,7 +170,7 @@ function EditeurPlan() {
   return (
     <div className="space-y-4">
       <Callout title="Un plan propre à votre établissement">
-        Le plan proposé reprend la structure réglementaire (Partie 1 ≤ 6 p., Partie 2 ≤ 4 p., Partie 3 de 20 à 30 p., 40 p. maximum hors annexes et bibliographie, Charte IA en annexe 1) et des recommandations d&apos;usage marquées comme telles. Adaptez consignes, exemples et points de vérification : les étudiants voient la version enregistrée.
+        Le plan proposé reprend la structure de l&apos;annexe 1 de l&apos;arrêté (Partie 1 ≤ 6 p., Partie 2 ≤ 4 p., Partie 3 de 20 à 30 p., 40 p. maximum introduction et conclusion comprises, hors annexes et bibliographie ; Annexe n° 1 « Usage de l&apos;IA » au début du rapport) et des recommandations d&apos;usage marquées comme telles. Adaptez consignes, exemples et points de vérification : les étudiants voient la version enregistrée.
         {personnalisee && enregistree.majLe && <span className="mt-1 block text-xs text-slate-500">Dernière modification le {formatDateHeure(enregistree.majLe)}{enregistree.majPar ? ` par ${enregistree.majPar}` : ""}.</span>}
       </Callout>
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur">

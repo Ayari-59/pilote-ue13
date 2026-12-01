@@ -178,7 +178,7 @@ export const AIDES: Record<string, Aide> = {
   "/equipe/soutenances": {
     titre: "Soutenances blanches",
     pour: "Équipe pédagogique",
-    objectif: "Planifier les soutenances blanches des DCG 3 avec un jury de deux membres (UE 13 + UE technique) et noter avec la grille officielle.",
+    objectif: "Planifier les soutenances blanches des DCG 3 avec un jury interne (UE 13 + UE technique, plus un professionnel invité si possible) et noter avec la grille de l'établissement.",
     etapes: [
       "« Planification automatique » : choisissez la date, le premier créneau et la salle, puis « Générer ». Les jurys sont proposés en équilibrant la charge.",
       "Ajustez si besoin avec « Ajouter un créneau », « Modifier » ou « Supprimer ».",
@@ -315,7 +315,7 @@ export const AIDES: Record<string, Aide> = {
     astuces: ["Un badge vert signifie validé, orange « à revoir » : lisez le commentaire de l'équipe.", "Les fichiers de plus de 5 Mo se déposent par un lien de partage (Drive, OneDrive…).", "Les boutons « Choisir dans Google Drive » et « Choisir dans OneDrive » remplissent le lien de partage automatiquement. Avec Google Drive, vérifiez ensuite que le fichier est bien partagé avec l'équipe."],
     faq: [
       { q: "Je ne peux pas signer ma convention.", r: "Vérifiez que vous avez coché la case et recopié votre nom exactement comme affiché (majuscules et accents n'ont pas d'importance)." },
-      { q: "Mes semaines de stage ne sont pas comptées.", r: "Elles sont comptées dès que votre tuteur a signé l'attestation de stage." },
+      { q: "Mes semaines de stage ne sont pas comptées.", r: "Elles sont comptées quand l'équipe a vérifié l'attestation officielle remise par l'organisme (signée par l'employeur, avec les mentions exigées) et que le lieu de stage est recevable. Remettez-la dès la fin du stage." },
     ],
   },
   "/etudiant/guides": {
@@ -340,12 +340,12 @@ export const AIDES: Record<string, Aide> = {
   "/tuteur": {
     titre: "Mon stagiaire",
     pour: "Tuteur entreprise",
-    objectif: "Accompagner votre stagiaire : signer la convention, suivre son compteur de semaines, évaluer son stage, signer l'attestation et viser la confidentialité du rapport.",
+    objectif: "Accompagner votre stagiaire : signer la convention, suivre son compteur de semaines, évaluer son stage, confirmer la fin du stage, faire établir l'attestation officielle et viser la confidentialité du rapport.",
     etapes: [
       "Si vous suivez plusieurs stagiaires, choisissez-le dans les onglets en haut.",
       "Convention : lisez-la, cochez le consentement, recopiez votre nom, puis « Signer électroniquement ».",
       "En fin de stage : remplissez l'évaluation (1 à 5) et « Transmettre l'évaluation ».",
-      "Signez l'attestation officielle de stage : elle valide les semaines effectuées.",
+      "Confirmez la fin du stage, puis faites signer par l'employeur ou le dirigeant l'attestation officielle (modèle pré-rempli téléchargeable) : c'est elle qui justifie les semaines, après vérification par l'équipe.",
       "Quand le rapport est prêt, donnez votre visa de confidentialité.",
     ],
     astuces: ["Votre accès se fait par un lien personnel envoyé par e-mail : aucun mot de passe à retenir.", "Le « Livret d'accueil tuteur » explique votre rôle et le calendrier."],

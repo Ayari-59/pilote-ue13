@@ -5,7 +5,7 @@
 // - en mode connecté, la base recalcule ces empreintes, horodate, relève l'e-mail
 //   authentifié et l'adresse IP, et tient un journal non modifiable (supabase/signature.sql).
 import type { AppState, ConventionStage, RoleSignataire, SignatureElectronique, Stage } from "./types";
-import { ORDRE_SIGNATURE, formatDate, promoLabel } from "./rules";
+import { ORDRE_SIGNATURE, REGLES, formatDate, gratificationObligatoire, promoLabel } from "./rules";
 
 /* ---------- SHA-256 (synchrone, sur les octets UTF-8) ---------- */
 const K = new Uint32Array([
@@ -53,8 +53,11 @@ export function texteConvention(s: AppState, st: Stage, c: Pick<ConventionStage,
   const tp = s.enseignants.find((x) => x.id === e?.tuteurPedagogiqueId);
   if (!c || !e) return "";
   const grat = c.gratificationHoraire > 0
-    ? `Gratification de ${c.gratificationHoraire.toFixed(2).replace(".", ",")} € par heure de présence.`
-    : "Stage d'une durée inférieure à deux mois : pas de gratification obligatoire.";
+    ? `Gratification de ${c.gratificationHoraire.toFixed(2).replace(".", ",")} € par heure de présence, versée mensuellement.`
+    : gratificationObligatoire(s, st)
+      ? `Gratification à préciser : elle est obligatoire pour une présence de plus de deux mois dans l'organisme au cours de l'année d'enseignement (minimum légal ${REGLES.gratificationHoraireMin.toFixed(2).replace(".", ",")} € par heure en ${REGLES.gratificationAnnee}).`
+      : "Présence de deux mois au plus dans l'organisme au cours de l'année d'enseignement : pas de gratification obligatoire (Code de l'éducation, art. L124-6).";
+  const etranger = st.pays && st.pays.toLowerCase() !== "france";
   return [
     `Référence ${c.reference}`,
     `Convention de stage tripartite — ${promoLabel(st.niveau)}`,
@@ -62,21 +65,24 @@ export function texteConvention(s: AppState, st: Stage, c: Pick<ConventionStage,
     `l'organisme d'accueil ${st.entreprise} (${st.ville}), représenté par ${t ? `${t.prenom} ${t.nom}, ${t.fonction}` : "son représentant légal"} ;`,
     `et l'étudiant(e) ${e.prenom} ${e.nom}, inscrit(e) en ${promoLabel(e.promo)} — Diplôme de comptabilité et de gestion.`,
     "Article 1 — Objet",
-    "La présente convention règle les rapports entre les parties pour le stage prévu dans le cadre de l'UE 13 « Communication professionnelle » (quota de 8 semaines cumulées sur le cursus).",
+    "La présente convention règle les rapports entre les parties pour le stage prévu dans le cadre de l'UE 13 « Communication professionnelle » du diplôme de comptabilité et de gestion (au moins 8 semaines sur le cursus, arrêté du 4 août 2025). Le stage a une finalité pédagogique ; il ne peut avoir pour objet l'exécution d'une tâche régulière correspondant à un poste de travail permanent.",
     "Article 2 — Dates, durée et horaires",
-    `Du ${formatDate(st.dateDebut)} au ${formatDate(st.dateFin)}, soit ${st.semaines} semaines. Horaires : ${c.horaires}.`,
-    "Article 3 — Missions",
-    `${st.missions || "À préciser."} Le stagiaire pourra observer au moins une situation de communication professionnelle, dans le respect du secret professionnel.`,
+    `Du ${formatDate(st.dateDebut)} au ${formatDate(st.dateFin)}, soit ${st.semaines} semaines${etranger ? `, en ${st.pays}` : ""}. Horaires : ${c.horaires}. La durée de présence hebdomadaire ne dépasse pas celle des salariés de l'organisme ; toute présence la nuit, le dimanche ou un jour férié est mentionnée ici.`,
+    "Article 3 — Missions et lieu",
+    `${st.service ? `Service d'accueil : ${st.service}. ` : ""}${st.fonction ? `Fonction : ${st.fonction}. ` : ""}${st.missions || "Missions à préciser."} Les missions relèvent des services comptables et financiers ou d'un cabinet d'expertise comptable ou de commissariat aux comptes. Le stagiaire pourra observer au moins une situation de communication professionnelle, dans le respect du secret professionnel.`,
     "Article 4 — Encadrement",
     `Tuteur organisme d'accueil : ${t ? `${t.prenom} ${t.nom} (${t.email})` : "à désigner"}. Tuteur pédagogique : ${tp ? `${tp.prenom} ${tp.nom}` : "coordination UE 13"}.`,
     "Article 5 — Gratification et avantages",
     `${grat}${c.avantages ? ` Avantages : ${c.avantages}.` : ""}`,
-    "Article 6 — Protection sociale, assurance et absences",
-    "L'étudiant(e) conserve son statut et sa protection sociale d'étudiant. Chaque partie atteste être couverte en responsabilité civile. Toute absence est signalée à l'organisme d'accueil et à l'établissement.",
+    "Article 6 — Protection sociale, assurance, congés et absences",
+    "L'étudiant(e) conserve son statut et sa protection sociale d'étudiant. En cas d'accident survenu au cours du stage ou du trajet, l'organisme d'accueil le déclare à l'établissement dans les 48 heures. Chaque partie atteste être couverte en responsabilité civile. Les congés et autorisations d'absence sont accordés selon les règles applicables aux salariés de l'organisme ; toute absence est signalée à l'organisme d'accueil et à l'établissement.",
+    "Article 6 bis — Règlement intérieur, suspension et fin anticipée",
+    "Le stagiaire respecte le règlement intérieur et les règles d'hygiène et de sécurité de l'organisme d'accueil. En cas de manquement, d'interruption ou de difficulté, les parties se concertent ; la convention peut être suspendue ou résiliée par l'une d'elles après information des deux autres. En cas d'interruption, l'établissement fixe les modalités permettant de valider la période effectuée ou de la compléter.",
     "Article 7 — Confidentialité",
     "Le stagiaire s'engage à ne divulguer aucune information confidentielle ; le rapport est soumis au visa de confidentialité du tuteur.",
     "Article 8 — Attestation et évaluation",
-    "À l'issue du stage, l'organisme d'accueil délivre une attestation de stage et complète la fiche d'évaluation.",
+    "À l'issue du stage, l'employeur ou le dirigeant de l'organisme d'accueil délivre une attestation de stage datée et signée, portant le logo ou le cachet de l'organisme, l'identité du stagiaire, les dates d'entrée et de sortie, la fonction occupée, les missions effectuées et, le cas échéant, le montant de la gratification versée. Le tuteur complète la fiche d'évaluation.",
+    ...(etranger ? ["Article 8 bis — Stage à l'étranger", `Une fiche d'information présentant la réglementation de ${st.pays} sur les droits et devoirs du stagiaire est annexée à la présente convention. L'étudiant(e) vérifie sa couverture sociale et souscrit, si nécessaire, une assurance rapatriement.`] : []),
     "Article 9 — Signature électronique",
     "Les parties conviennent de signer la présente convention par voie électronique. Chaque signataire est identifié par son adresse e-mail personnelle, à laquelle un lien de connexion lui est adressé. La signature électronique simple ainsi apposée a la même valeur qu'une signature manuscrite (Code civil, art. 1367 ; règlement (UE) n° 910/2014, art. 25).",
   ].join("\n");
