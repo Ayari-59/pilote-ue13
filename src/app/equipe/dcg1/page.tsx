@@ -133,8 +133,8 @@ export default function ParcoursDCG1() {
                         <span className="text-slate-600">Fiche signalétique</span>
                         <div className="flex items-center gap-2">
                           <StatutBadge statut={st[piece]} />
-                          <Button size="sm" variant="success" disabled={st[piece] === "Validé"} onClick={() => { actions.validerPieceStage(st.id, piece, "Validé"); toast("Pièce validée"); }}>Valider</Button>
-                          <Button size="sm" variant="warning" disabled={st[piece] === "À revoir"} onClick={() => actions.validerPieceStage(st.id, piece, "À revoir")}>À revoir</Button>
+                          <Button size="sm" variant="valider" disabled={st[piece] === "Validé"} onClick={() => { actions.validerPieceStage(st.id, piece, "Validé"); toast("Pièce validée"); }}>Valider</Button>
+                          <Button size="sm" variant="revoir" disabled={st[piece] === "À revoir"} onClick={() => actions.validerPieceStage(st.id, piece, "À revoir")}>À revoir</Button>
                         </div>
                       </div>
                     ))}
@@ -143,7 +143,7 @@ export default function ParcoursDCG1() {
                       <div className="flex items-center gap-2">
                         <StatutBadge statut={st.attestation.statut} />
                         {st.attestation.statut === "Manquante" ? (
-                          <Button size="sm" variant="success" icon={CheckCircle2} onClick={() => { actions.validerAttestationEquipe(st.id, true, "Attestation papier – validée par l'équipe"); toast(`+${st.semaines} semaines créditées à ${e.prenom} ${e.nom}`); }}>Valider (+{st.semaines} sem.)</Button>
+                          <Button size="sm" variant="valider" icon={CheckCircle2} onClick={() => { actions.validerAttestationEquipe(st.id, true, "Attestation papier – validée par l'équipe"); toast(`+${st.semaines} semaines créditées à ${e.prenom} ${e.nom}`); }}>Valider (+{st.semaines} sem.)</Button>
                         ) : (
                           <Button size="sm" variant="ghost" onClick={() => actions.validerAttestationEquipe(st.id, false)}>Annuler</Button>
                         )}

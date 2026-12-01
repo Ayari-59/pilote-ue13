@@ -1,15 +1,16 @@
 "use client";
 import { LienDocument } from "./Depot";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   CheckCircle2, RotateCcw, Award, Building2, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
-  MessageSquareText, Target, Mail, AlertTriangle,
+  MessageSquareText, Target, Mail, AlertTriangle, UserRound, FolderOpen, Briefcase, History,
 } from "lucide-react";
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
   REGLES, RUBRIQUES_FICHE, semainesValidees, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
-  problematiqueRetenue, libelleUE, calculerAlertes, echeances, parametresDe,
+  problematiqueRetenue, libelleUE, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
 } from "@/lib/rules";
+import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
 import type { GuideId } from "@/lib/types";
 import { BadgeConvention } from "./Convention";
 import { Badge, Button, Callout, Modal, ProgressBar, StatutBadge, Textarea, cx, Stars } from "./ui";
@@ -54,8 +55,8 @@ export function ValidationControl({ statut, commentaire, onValidate, disabled }:
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <StatutBadge statut={statut} />
-        <Button size="sm" variant="success" icon={CheckCircle2} disabled={disabled || statut === "Non déposé"} onClick={() => onValidate("Validé", com || undefined)}>Valider</Button>
-        <Button size="sm" variant="warning" icon={RotateCcw} disabled={disabled || statut === "Non déposé"} onClick={() => { if (!edit) setEdit(true); else onValidate("À revoir", com || undefined); }}>À revoir</Button>
+        <Button size="sm" variant="valider" icon={CheckCircle2} disabled={disabled || statut === "Non déposé"} onClick={() => onValidate("Validé", com || undefined)}>Valider</Button>
+        <Button size="sm" variant="revoir" icon={RotateCcw} disabled={disabled || statut === "Non déposé"} onClick={() => { if (!edit) setEdit(true); else onValidate("À revoir", com || undefined); }}>À revoir</Button>
         <Button size="sm" variant="ghost" icon={MessageSquareText} onClick={() => setEdit((v) => !v)}>Commentaire</Button>
       </div>
       {edit && (
@@ -119,7 +120,7 @@ export function StageResume({ s, st }: { s: AppState; st: Stage }) {
   );
 }
 
-/** Dossier pluriannuel complet d'un étudiant */
+/** Dossier pluriannuel complet d'un étudiant : en-tête, informations, documents, stages, rapport, historique */
 export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; etudiantId: string | null; onClose: () => void }) {
   const e = s.etudiants.find((x) => x.id === etudiantId);
   if (!e) return null;
@@ -130,75 +131,113 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
   const pb = problematiqueRetenue(e);
   const alertes = calculerAlertes(s).filter((a) => a.etudiantId === e.id);
   const nbCand = s.candidatures.filter((c) => c.etudiantId === e.id).length;
+
+  // Documents rattachés à l'étudiant (dépôts réels uniquement)
+  const documents: { libelle: string; statut?: string; date?: string; doc?: { fichier?: string; chemin?: string; lien?: string } }[] = [
+    { libelle: "Curriculum vitae", statut: e.cv.statut, date: e.cv.dateDepot, doc: e.cv },
+    { libelle: "Lettre de motivation", statut: e.lm.statut, date: e.lm.dateDepot, doc: e.lm },
+    ...(ficheRequise(e) ? [{ libelle: "Fiche d'observation Com. Pro", statut: e.ficheObservation.statut, date: e.ficheObservation.dateDepot }] : []),
+    ...e.rapport.versions.map((v) => ({ libelle: `Rapport — version ${v.label}`, statut: "Déposé", date: v.date, doc: v })),
+    ...stages.filter((st) => st.attestation.fichier).map((st) => ({ libelle: `Attestation — ${st.entreprise}`, statut: st.attestation.statut, date: st.attestation.dateSignature, doc: { fichier: st.attestation.fichier } })),
+  ];
+
+  // Historique : uniquement des dates déjà enregistrées dans le dossier
+  const evts: EvenementHistorique[] = [];
+  const ajoute = (date: string | undefined, texte: ReactNode, ton?: EvenementHistorique["ton"]) => { if (date) evts.push({ date, texte, ton }); };
+  ajoute(e.cv.dateDepot, "CV déposé"); ajoute(e.cv.valideLe, "CV validé par l'équipe", "succes");
+  ajoute(e.lm.dateDepot, "Lettre de motivation déposée"); ajoute(e.lm.valideLe, "Lettre de motivation validée", "succes");
+  ajoute(e.ficheObservation.dateDepot, "Fiche d'observation déposée"); ajoute(e.ficheObservation.valideLe, "Fiche d'observation validée", "succes");
+  for (const v of e.rapport.versions) ajoute(v.date, `Rapport : version ${v.label} déposée`);
+  for (const st of stages) {
+    ajoute(st.dateDebut, `Début : ${libelleStage(st).toLowerCase()} chez ${st.entreprise}`);
+    if (stageTermine(st)) ajoute(st.dateFin, `Fin du stage chez ${st.entreprise}`);
+    for (const r of ORDRE_SIGNATURE) { const sg = st.conventionDoc?.signatures[r]; if (sg) ajoute(sg.date, `Convention ${st.conventionDoc!.reference} signée : ${LIBELLE_SIGNATAIRE[r].toLowerCase()}`, "succes"); }
+    for (const j of st.journalConvention ?? []) ajoute(j.date, `${j.action} (${j.par})`);
+    ajoute(st.attestation.dateSignature, `Attestation signée (${st.entreprise})`, "succes");
+    if (st.pointMiParcours.fait) ajoute(st.pointMiParcours.date, `Point mi-parcours (${st.entreprise})`);
+    if (st.visite?.statut === "Effectuée") ajoute(st.visite.compteRendu?.date ?? st.visite.date, `Visite de stage effectuée (${st.entreprise})`, st.visite.compteRendu?.alerte ? "alerte" : "succes");
+    ajoute(st.evaluation?.date, `Évaluation du tuteur reçue (${st.entreprise})`);
+  }
+  for (const j of e.journal) ajoute(j.date, <>Journal de bord : {j.texte}</>);
+
   return (
-    <Modal open onClose={onClose} size="xl" title={<span className="flex items-center gap-2">Dossier pluriannuel — {e.prenom} {e.nom} <Badge tone="indigo">{promoLabel(e.promo)}</Badge></span>}
+    <Modal open onClose={onClose} size="xl" title="Dossier étudiant"
       footer={<><Button variant="secondary" icon={Printer} onClick={imprimerModale}>Imprimer</Button><Button onClick={onClose}>Fermer</Button></>}>
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="space-y-3 md:col-span-1">
-          <div className="rounded-lg border border-slate-200 p-3 text-sm">
-            <p className="flex items-center gap-1.5 text-slate-600"><Mail className="h-3.5 w-3.5" />{e.email}</p>
-            <p className="mt-2"><StatutBadge statut={e.statutInscription} /><BadgeAlternant s={s} etudiantId={e.id} /></p>
-            <div className="mt-3"><ProfilEleve key={e.id} s={s} etudiantId={e.id} /></div>
-            <p className="mt-2 text-xs text-slate-500">Tuteur pédagogique : <span className="font-medium text-slate-700">{tp ? `${tp.prenom} ${tp.nom}` : "non attribué"}</span></p>
-            <p className="mt-1 text-xs text-slate-500">Candidatures : <span className="font-medium text-slate-700">{nbCand}</span></p>
-          </div>
-          <div className="rounded-lg border border-slate-200 p-3"><JaugeSemaines s={s} e={e} /></div>
-          <div className="rounded-lg border border-slate-200 p-3 text-sm">
-            <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Livrables DCG 1</p>
-            <div className="space-y-1.5">
-              <div className="flex justify-between"><span>CV</span><StatutBadge statut={e.cv.statut} /></div>
-              <div className="flex justify-between"><span>Lettre de motivation</span><StatutBadge statut={e.lm.statut} /></div>
-              <div className="flex justify-between"><span>Fiche Com. Pro</span>{e.statutInscription === "Inscrit cursus complet" ? <StatutBadge statut={e.ficheObservation.statut} /> : <Badge tone="violet">Non requise</Badge>}</div>
-            </div>
-          </div>
-          {alertes.length > 0 && (
+      <div className="space-y-6">
+        <EnTeteFiche initiales={`${e.prenom[0]}${e.nom[0]}`} titre={`${e.prenom} ${e.nom}`}
+          sousTitre={<a href={`mailto:${e.email}`} className="inline-flex items-center gap-1.5 hover:text-indigo-700"><Mail className="h-3.5 w-3.5" />{e.email}</a>}
+          badges={<><Badge tone="indigo">{promoLabel(e.promo)}</Badge><StatutBadge statut={e.statutInscription} /><BadgeAlternant s={s} etudiantId={e.id} />
+            {alertes.length ? <Badge tone={alertes.some((a) => a.gravite === "bloquant") ? "rose" : "amber"} icon={AlertTriangle}>{alertes.length} alerte{alertes.length > 1 ? "s" : ""}</Badge> : <Badge tone="emerald" icon={CheckCircle2}>Dossier à jour</Badge>}</>}
+          actions={<a href={`mailto:${e.email}`}><Button size="sm" variant="secondary" icon={Mail}>Écrire</Button></a>} />
+
+        {alertes.length > 0 && (
+          <SectionFiche titre="Points à traiter" icone={AlertTriangle}>
             <div className="space-y-1.5">
               {alertes.map((a) => <Callout key={a.id} tone={a.gravite === "bloquant" ? "rose" : "amber"} icon={AlertTriangle}>{a.message.split(" : ").slice(1).join(" : ")}</Callout>)}
             </div>
-          )}
-        </div>
-        <div className="space-y-4 md:col-span-2">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Stages ({stages.length})</p>
-            <div className="space-y-2">{stages.length ? stages.map((st) => <StageResume key={st.id} s={s} st={st} />) : <p className="text-sm text-slate-400">Aucun stage enregistré.</p>}</div>
-          </div>
-          {(e.promo !== "DCG1") && (
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Rapport</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[
-                  { l: "Partie 1", v: pag.p1, max: `≤ ${REGLES.pagesMaxP1}`, ok: pag.okP1, st: e.rapport.partie1.statut },
-                  { l: "Partie 2", v: pag.p2, max: `≤ ${REGLES.pagesMaxP2}`, ok: pag.okP2, st: e.rapport.partie2.statut },
-                  { l: "Partie 3", v: pag.p3, max: `${REGLES.pagesMinP3}–${REGLES.pagesMaxP3}`, ok: pag.okP3 && (pag.p3 === 0 || pag.p3Plancher), st: e.rapport.partie3.statut },
-                  { l: "Total", v: pag.total, max: `≤ ${REGLES.pagesMaxTotal}`, ok: pag.okTotal, st: "" },
-                ].map((x) => (
-                  <div key={x.l} className={cx("rounded-lg border p-2.5", x.ok ? "border-slate-200" : "border-rose-300 bg-rose-50")}>
-                    <p className="text-xs text-slate-500">{x.l} <span className="text-slate-400">({x.max} p.)</span></p>
-                    <p className={cx("text-lg font-semibold", x.ok ? "text-slate-900" : "text-rose-700")}>{x.v} p.</p>
-                    {x.st && <StatutBadge statut={x.st} />}
-                  </div>
+          </SectionFiche>
+        )}
+
+        <div className="grid gap-6 md:grid-cols-3">
+          <div className="space-y-6 md:col-span-1">
+            <SectionFiche titre="Informations principales" icone={UserRound}>
+              <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 px-3">
+                <Info libelle="Tuteur pédagogique">{tp ? `${tp.prenom} ${tp.nom}` : <span className="font-normal text-slate-400">Non attribué</span>}</Info>
+                <Info libelle="Candidatures">{nbCand}</Info>
+                <Info libelle="Stages et contrats">{stages.length}</Info>
+              </dl>
+              <div className="mt-3"><ProfilEleve key={e.id} s={s} etudiantId={e.id} /></div>
+            </SectionFiche>
+            <SectionFiche titre="Progression réglementaire" icone={CalendarDays}>
+              <div className="rounded-lg border border-slate-200 p-3"><JaugeSemaines s={s} e={e} /></div>
+            </SectionFiche>
+            <SectionFiche titre="Documents" icone={FolderOpen}>
+              <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                {documents.map((d) => (
+                  <li key={d.libelle} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+                    <span className="min-w-0">
+                      <span className="block truncate text-slate-800">{d.doc && (d.doc.chemin || d.doc.lien) ? <LienDocument doc={{ ...d.doc, fichier: d.libelle }} /> : d.libelle}</span>
+                      {d.date && <span className="block text-xs text-slate-400">{formatDate(d.date)}</span>}
+                    </span>
+                    {d.statut && <StatutBadge statut={d.statut} />}
+                  </li>
                 ))}
-              </div>
-              {pb && <p className="mt-2 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" /><span className="font-medium">Problématique :</span> {pb.intitule} <Badge tone="indigo">{pb.ue} · {libelleUE(pb.ue)}</Badge></p>}
-              {e.rapport.versions.length > 0 && (
-                <p className="mt-2 text-xs text-slate-500"><FileCheck2 className="mr-1 inline h-3.5 w-3.5" />Versions : {e.rapport.versions.map((v, i) => <span key={v.id}>{i > 0 && " · "}{v.chemin || v.lien ? <LienDocument doc={{ ...v, fichier: `${v.label} (${formatDate(v.date)})` }} /> : `${v.label} (${formatDate(v.date)})`}</span>)}</p>
-              )}
-            </div>
-          )}
-          {e.promo === "DCG3" && (
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Conformité pré-SIEC / Cyclades — {conf.score}/{conf.points.length}</p>
-              <ul className="grid gap-1 sm:grid-cols-2">
-                {conf.points.map((p) => <li key={p.id} className="flex items-start gap-1.5 text-xs">{p.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-rose-500" />}<span className={p.ok ? "text-slate-700" : "text-rose-700"}>{p.libelle}</span></li>)}
               </ul>
-            </div>
-          )}
-          {e.journal.length > 0 && (
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Journal de bord (derniers éléments)</p>
-              <ul className="space-y-1 text-sm">{e.journal.slice(0, 3).map((j) => <li key={j.id} className="text-slate-600"><span className="text-xs text-slate-400">{formatDate(j.date)} —</span> {j.texte}</li>)}</ul>
-            </div>
-          )}
+            </SectionFiche>
+          </div>
+
+          <div className="space-y-6 md:col-span-2">
+            <SectionFiche titre={`Stages et contrats (${stages.length})`} icone={Briefcase}>
+              <div className="space-y-2">{stages.length ? stages.map((st) => <StageResume key={st.id} s={s} st={st} />) : <p className="text-sm text-slate-400">Aucun stage enregistré.</p>}</div>
+            </SectionFiche>
+            {e.promo !== "DCG1" && (
+              <SectionFiche titre="Rapport de stage" icone={FileCheck2}>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    { l: "Partie 1", v: pag.p1, max: `≤ ${REGLES.pagesMaxP1}`, ok: pag.okP1, st: e.rapport.partie1.statut },
+                    { l: "Partie 2", v: pag.p2, max: `≤ ${REGLES.pagesMaxP2}`, ok: pag.okP2, st: e.rapport.partie2.statut },
+                    { l: "Partie 3", v: pag.p3, max: `${REGLES.pagesMinP3}–${REGLES.pagesMaxP3}`, ok: pag.okP3 && (pag.p3 === 0 || pag.p3Plancher), st: e.rapport.partie3.statut },
+                    { l: "Total", v: pag.total, max: `≤ ${REGLES.pagesMaxTotal}`, ok: pag.okTotal, st: "" },
+                  ].map((x) => (
+                    <div key={x.l} className={cx("rounded-lg border p-2.5", x.ok ? "border-slate-200" : "border-rose-300 bg-rose-50")}>
+                      <p className="text-xs text-slate-500">{x.l} <span className="text-slate-400">({x.max} p.)</span></p>
+                      <p className={cx("font-display text-lg font-bold", x.ok ? "text-slate-900" : "text-rose-700")}>{x.v} p.</p>
+                      {x.st && <StatutBadge statut={x.st} />}
+                    </div>
+                  ))}
+                </div>
+                {pb && <p className="mt-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" /><span className="font-medium">Problématique :</span> {pb.intitule} <Badge tone="indigo">{pb.ue} · {libelleUE(pb.ue)}</Badge></p>}
+              </SectionFiche>
+            )}
+            {e.promo === "DCG3" && (
+              <SectionFiche titre={`Conformité pré-SIEC / Cyclades — ${conf.score}/${conf.points.length}`} icone={ShieldCheck}>
+                <ul className="grid gap-1 sm:grid-cols-2">
+                  {conf.points.map((p) => <li key={p.id} className="flex items-start gap-1.5 text-xs">{p.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-rose-500" />}<span className={p.ok ? "text-slate-700" : "text-rose-700"}>{p.libelle}</span></li>)}
+                </ul>
+              </SectionFiche>
+            )}
+            <SectionFiche titre="Historique" icone={History}><Historique evenements={evts} max={6} /></SectionFiche>
+          </div>
         </div>
       </div>
     </Modal>

@@ -91,9 +91,9 @@ export default function ParcoursDCG23() {
                       <p className="mt-1 text-xs text-slate-500">Rattachement : <Badge tone="sky">{p.ue} — {libelleUE(p.ue)}</Badge></p>
                       {p.commentaire && <p className="mt-1 text-xs italic text-amber-700">{p.commentaire}</p>}
                       <div className="mt-2 flex flex-wrap gap-1.5">
-                        <Button size="sm" variant="success" icon={CheckCircle2} disabled={p.statut === "Validée"} onClick={() => actions.setStatutProblematique(e.id, p.id, "Validée")}>Valider</Button>
+                        <Button size="sm" variant="valider" icon={CheckCircle2} disabled={p.statut === "Validée"} onClick={() => actions.setStatutProblematique(e.id, p.id, "Validée")}>Valider</Button>
                         <Button size="sm" variant="primary" icon={Star} disabled={p.statut === "Retenue"} onClick={() => { actions.setStatutProblematique(e.id, p.id, "Retenue"); toast("Problématique retenue pour la Partie 3"); }}>Retenir</Button>
-                        <Button size="sm" variant="warning" icon={RotateCcw} onClick={() => { const c = window.prompt("Commentaire de reformulation :", p.commentaire ?? ""); if (c !== null) actions.setStatutProblematique(e.id, p.id, "À revoir", c); }}>À revoir</Button>
+                        <Button size="sm" variant="revoir" icon={RotateCcw} onClick={() => { const c = window.prompt("Commentaire de reformulation :", p.commentaire ?? ""); if (c !== null) actions.setStatutProblematique(e.id, p.id, "À revoir", c); }}>À revoir</Button>
                       </div>
                     </li>
                   ))}

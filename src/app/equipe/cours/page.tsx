@@ -152,7 +152,7 @@ function RendusDevoir({ promo, seance, onClose }: { promo: Promo; seance: Seance
                   {r.commentaire && <p className="text-xs text-slate-500">Votre retour : {r.commentaire}</p>}
                   <div className="flex flex-wrap items-center gap-2">
                     <Input className="max-w-md" aria-label={`Commentaire pour ${e.prenom} ${e.nom}`} placeholder="Commentaire (facultatif)" value={com[e.id] ?? ""} onChange={(ev) => setCom({ ...com, [e.id]: ev.target.value })} />
-                    <Button size="sm" variant="success" icon={CheckCircle2} onClick={() => { actions.corrigerDevoir(e.id, seance.id, "Validé", com[e.id]); toast(`Devoir de ${e.prenom} validé`); }}>Valider</Button>
+                    <Button size="sm" variant="valider" icon={CheckCircle2} onClick={() => { actions.corrigerDevoir(e.id, seance.id, "Validé", com[e.id]); toast(`Devoir de ${e.prenom} validé`); }}>Valider</Button>
                     <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => { actions.corrigerDevoir(e.id, seance.id, "À revoir", com[e.id]); toast(`Devoir de ${e.prenom} à revoir`, "info"); }}>À revoir</Button>
                   </div>
                 </div>

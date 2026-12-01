@@ -16,6 +16,9 @@ import Visites from "@/app/equipe/visites/page";
 import Tuteurs from "@/app/equipe/tuteurs/page";
 import Guides from "@/app/equipe/guides/page";
 import Calendrier from "@/app/equipe/calendrier/page";
+import EtudiantsEquipe from "@/app/equipe/etudiants/page";
+import Entreprises from "@/app/equipe/entreprises/page";
+import Evaluations from "@/app/equipe/evaluations/page";
 import CoursEquipe from "@/app/equipe/cours/page";
 import CoursEtudiant from "@/app/etudiant/cours/page";
 import Etudiant from "@/app/etudiant/page";
@@ -35,7 +38,7 @@ if (__APERCU__) {
 
 const PAGES: Record<string, React.ComponentType> = {
   "/": Home, "/plateforme": Plateforme, "/admin": Admin, "/admin/import": AdminImport, "/equipe": Equipe, "/equipe/dcg1": Dcg1, "/equipe/dcg23": Dcg23, "/equipe/conventions": Conventions, "/equipe/soutenances": Soutenances,
-  "/equipe/tutorats": Tutorats, "/equipe/visites": Visites, "/equipe/tuteurs": Tuteurs, "/equipe/guides": Guides, "/equipe/calendrier": Calendrier, "/equipe/cours": CoursEquipe, "/etudiant/cours": CoursEtudiant, "/etudiant": Etudiant,
+  "/equipe/tutorats": Tutorats, "/equipe/visites": Visites, "/equipe/tuteurs": Tuteurs, "/equipe/guides": Guides, "/equipe/calendrier": Calendrier, "/equipe/etudiants": EtudiantsEquipe, "/equipe/entreprises": Entreprises, "/equipe/evaluations": Evaluations, "/equipe/cours": CoursEquipe, "/etudiant/cours": CoursEtudiant, "/etudiant": Etudiant,
   "/etudiant/guides": EtudiantGuides, "/tuteur": Tuteur, "/tuteur/livret": Livret,
 };
 

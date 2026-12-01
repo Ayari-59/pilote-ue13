@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Scale, Wand2, GraduationCap, Clock, UserCheck } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import { chargeTutorat, problematiqueRetenue, promoLabel, attributionAutomatique } from "@/lib/rules";
-import { Badge, Button, Callout, Card, FilterChips, Modal, PageHeader, ProgressBar, SearchInput, Select, toast, Avatar } from "@/components/ui";
+import { Badge, Button, Callout, Card, FilterChips, Modal, PageHeader, ProgressBar, SearchInput, Select, StatCard, toast, Avatar } from "@/components/ui";
 
 export default function Tutorats() {
   const s = useAppState();
@@ -28,9 +28,9 @@ export default function Tutorats() {
         actions={<Button icon={Wand2} disabled={!sans.length} onClick={() => setApercu(true)}>Attribution automatique équitable ({sans.length})</Button>} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Card><p className="text-xs uppercase text-slate-500">Étudiants suivis</p><p className="text-2xl font-semibold">{totalSuivis}</p><p className="text-xs text-slate-500">sur {totalCapacite} places de tutorat</p></Card>
-        <Card><p className="text-xs uppercase text-slate-500">Sans tuteur pédagogique</p><p className={`text-2xl font-semibold ${sans.length ? "text-amber-600" : "text-emerald-600"}`}>{sans.length}</p><p className="text-xs text-slate-500">DCG 2 et DCG 3</p></Card>
-        <Card><p className="text-xs uppercase text-slate-500">Heures d&apos;enseignement UE 13</p><p className="text-2xl font-semibold">{s.enseignants.reduce((n, t) => n + t.heuresUE13, 0)} h</p><p className="text-xs text-slate-500">face à face pédagogique (hors suivi)</p></Card>
+        <StatCard label="Étudiants suivis" icon={UserCheck} value={totalSuivis} hint={`sur ${totalCapacite} places de tutorat`} />
+        <StatCard label="Sans tuteur pédagogique" icon={GraduationCap} tone={sans.length ? "amber" : "emerald"} value={sans.length} hint="DCG 2 et DCG 3" />
+        <StatCard label="Heures d'enseignement UE 13" icon={Clock} tone="sky" value={`${s.enseignants.reduce((n, t) => n + t.heuresUE13, 0)} h`} hint="face à face pédagogique (hors suivi)" />
       </div>
 
       <Card title="Charge par enseignant" icon={UserCheck} padded={false}>
