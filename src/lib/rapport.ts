@@ -63,7 +63,7 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
         "Une accroche liée au terrain (un fait, un chiffre, une situation vécue).",
         "Les stages réalisés en une phrase : organisation(s), durée, service.",
         "Le fil conducteur jusqu'à la problématique de la Partie 3.",
-        `Une page environ, comptée dans les ${REGLES.pagesMaxP1} pages de la Partie 1 : les ${REGLES.pagesMaxTotal} pages de développement s'entendent introduction et conclusion comprises.`,
+        `Une page environ, comptée dans les ${REGLES.pagesMaxP1} pages de la Partie 1. L'arrêté fixe « un développement de ${REGLES.pagesMaxTotal} pages maximum comprenant trois parties distinctes » sans parler de l'introduction ; par prudence, l'établissement l'inclut dans ce total.`,
         "L'annonce des trois parties.",
       ],
       blocs: [
@@ -229,7 +229,7 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
         "Un bilan des apports des trois parties, sans les résumer une à une.",
         "Les compétences développées et ce qui reste à travailler.",
         "Le lien avec votre projet de poursuite d'études ou professionnel.",
-        `Une page environ, comptée dans les pages de la Partie 3 (${REGLES.pagesMaxP3} pages au plus) : le total reste de ${REGLES.pagesMaxTotal} pages, introduction et conclusion comprises.`,
+        `Une page environ, comptée dans les pages de la Partie 3 (${REGLES.pagesMaxP3} pages au plus) : par choix de l'établissement, le total de ${REGLES.pagesMaxTotal} pages inclut introduction et conclusion.`,
       ],
       blocs: [
         { id: "conc-bilan", titre: "Bilan", consigne: "Ce que le stage et le rapport vous ont appris, appuyé sur un ou deux exemples." },

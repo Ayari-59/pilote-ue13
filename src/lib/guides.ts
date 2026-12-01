@@ -92,7 +92,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       ] },
       { id: "g2-d", titre: "Consignes rédactionnelles", hypothese: true, contenu: [
         "Règle de l'établissement : police lisible 12 pt, interligne 1,5, marges 2,5 cm, pagination continue.",
-        "Le développement compte 40 pages maximum, introduction et conclusion comprises ; les annexes et la bibliographie ne sont pas comptées.",
+        "Le développement compte 40 pages maximum en trois parties (annexe 1 de l'arrêté) ; l'établissement y inclut l'introduction et la conclusion. Les annexes et la bibliographie ne sont pas comptées.",
         "Toute utilisation d'une IA est déclarée dans l'Annexe n° 1 officielle du SIEC (types A à D, pages concernées), placée au début du rapport et signée.",
       ] },
     ],
@@ -147,7 +147,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     checklist: [
       { id: "c3-1", libelle: "8 semaines de stage justifiées (attestations)" },
       { id: "c3-2", libelle: "Partie 3 entre 20 et 30 pages" },
-      { id: "c3-3", libelle: "Développement ≤ 40 pages, introduction et conclusion comprises" },
+      { id: "c3-3", libelle: "Développement ≤ 40 pages, introduction et conclusion comprises (consigne de l'établissement)" },
       { id: "c3-4", libelle: "Annexe n° 1 « Usage de l'IA » (modèle SIEC) signée, au début du rapport" },
       { id: "c3-5", libelle: "Établissement de formation anonymisé" },
       { id: "c3-6", libelle: "Soutenance blanche réalisée" },

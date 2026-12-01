@@ -193,7 +193,7 @@ export function controlePagination(p1: number, p2: number, p3: number) {
   if (p2 > REGLES.pagesMaxP2) erreurs.push(`Partie 2 : ${p2} p. (maximum ${REGLES.pagesMaxP2} p.)`);
   if (p3 < REGLES.pagesMinP3) erreurs.push(`Partie 3 : ${p3} p. (attendu : de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.)`);
   if (p3 > REGLES.pagesMaxP3) erreurs.push(`Partie 3 : ${p3} p. (maximum ${REGLES.pagesMaxP3} p.)`);
-  if (p1 + p2 + p3 > REGLES.pagesMaxTotal) erreurs.push(`Total : ${p1 + p2 + p3} p. (maximum ${REGLES.pagesMaxTotal} p. de développement, introduction et conclusion comprises, hors annexes et bibliographie)`);
+  if (p1 + p2 + p3 > REGLES.pagesMaxTotal) erreurs.push(`Total : ${p1 + p2 + p3} p. (maximum ${REGLES.pagesMaxTotal} p. de développement ; l'établissement y inclut introduction et conclusion ; hors annexes et bibliographie)`);
   return erreurs;
 }
 
@@ -218,7 +218,7 @@ export function conformiteSIEC(s: AppState, e: Etudiant) {
     { id: "p1", libelle: `Partie 1 ≤ ${REGLES.pagesMaxP1} p. (${pag.p1} p.)`, ok: pag.p1 > 0 && pag.okP1 },
     { id: "p2", libelle: `Partie 2 ≤ ${REGLES.pagesMaxP2} p. (${pag.p2} p.)`, ok: pag.p2 > 0 && pag.okP2 },
     { id: "p3", libelle: `Partie 3 entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} p. (${pag.p3} p.)`, ok: pag.p3 >= REGLES.pagesMinP3 && pag.p3 <= REGLES.pagesMaxP3 },
-    { id: "tot", libelle: `Développement ≤ ${REGLES.pagesMaxTotal} p., introduction et conclusion comprises, hors annexes (${pag.total} p.)`, ok: pag.total > 0 && pag.okTotal },
+    { id: "tot", libelle: `Développement ≤ ${REGLES.pagesMaxTotal} p., introduction et conclusion comprises (choix de l'établissement), hors annexes (${pag.total} p.)`, ok: pag.total > 0 && pag.okTotal },
     { id: "ia", libelle: "Annexe n° 1 « Usage de l'IA » (modèle SIEC, signée) au début du rapport", ok: e.rapport.annexeCharteIA },
     { id: "ano", libelle: "Anonymisation de l'établissement de formation", ok: e.rapport.anonymisation },
     { id: "pb", libelle: "Problématique reliée à une UE validée", ok: !!problematiqueRetenue(e) },
@@ -366,6 +366,8 @@ export function parametresDe(s: AppState): Parametres {
     alternance: { ...ALTERNANCE_DEFAUT, ...p.alternance },
   };
 }
+/** UE proposées pour la problématique de la Partie 3 : UE techniques, plus l'UE 13 si l'établissement l'autorise */
+export const uesProblematique = (s: AppState) => UES.filter((u) => u.technique || (u.code === "UE 13" && !!parametresDe(s).ue13EnPartie3));
 export const dureeCreneau = (p: Parametres) => p.soutenances.dureeExposeMin + p.soutenances.dureeEntretienMin + p.soutenances.pauseMin;
 
 /** Décale une date ISO (AAAA-MM-JJ) d'un nombre d'années, en gardant le 28/02 pour un 29/02 */
