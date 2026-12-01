@@ -9,7 +9,7 @@ import { Repeat,
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, controlePagination, compterPagesPdf, UES, libelleUE, ficheRequise,
-  pagination, profilAlternance, type RubriqueKey,
+  pagination, profilAlternance, semainesValidees, type RubriqueKey,
 } from "@/lib/rules";
 import type { Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE, VersionRapport } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -18,6 +18,7 @@ import { lienValide, modeDepot, supprimerFichier, televerser, verifierFichier, t
 import { FicheObservationView, JaugeSemaines, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
+import { Bandeau } from "@/components/donnees";
 
 export default function PortailEtudiant() {
   const s = useAppState();
@@ -42,9 +43,18 @@ export default function PortailEtudiant() {
 
   return (
     <div>
-      <PageHeader icon={ClipboardList} title={`Bonjour ${e.prenom} — ${promoLabel(e.promo)}`}
-        subtitle={`Portail étudiant UE 13 · ${e.statutInscription}${profilAlternance(s, e.id) ? ` · Alternant (${profilAlternance(s, e.id)!.toLowerCase()})` : ""}${tp ? ` · Tuteur pédagogique : ${tp.prenom} ${tp.nom}` : ""}`}
-        actions={<Link href="/etudiant/guides" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><BookOpen className="h-4 w-4" />Guides de ma promotion</Link>} />
+      <Bandeau surtitre={`Portail étudiant · ${promoLabel(e.promo)}`} titre={`Bonjour ${e.prenom}`}
+        actions={<Link href="/etudiant/guides"><Button variant="secondary" icon={BookOpen}>Guides de ma promotion</Button></Link>}
+        chiffres={[
+          { libelle: "Semaines de stage validées", valeur: `${semainesValidees(s, e)} / ${REGLES.semainesMinimum}` },
+          { libelle: "Stages et contrats", valeur: stages.length },
+          ...(e.promo === "DCG1"
+            ? [{ libelle: "Candidatures", valeur: `${nbCand} / ${REGLES.candidaturesMinDCG1}` }]
+            : [{ libelle: "Parties du rapport validées", valeur: `${[e.rapport.partie1, e.rapport.partie2, ...(e.promo === "DCG3" ? [e.rapport.partie3] : [])].filter((x) => x.statut === "Validé").length} / ${e.promo === "DCG3" ? 3 : 2}` }]),
+          { libelle: "Tuteur pédagogique", valeur: tp ? `${tp.prenom} ${tp.nom}` : "—" },
+        ]}>
+        {e.statutInscription}{profilAlternance(s, e.id) ? ` · Alternant (${profilAlternance(s, e.id)!.toLowerCase()})` : ""}
+      </Bandeau>
 
       <ProchainesEcheances s={s} guides={[e.promo]} />
 

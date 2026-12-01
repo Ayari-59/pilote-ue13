@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  LayoutDashboard, Users, CalendarCheck, FileSignature, Send, AlertTriangle, AlertCircle, ArrowRight,
+  Users, CalendarCheck, FileSignature, Send, AlertTriangle, AlertCircle, ArrowRight,
   GraduationCap, CheckCircle2, Briefcase, Clock, FileText, Mic, Plus, MapPin, Upload, ChevronRight, type LucideIcon,
 } from "lucide-react";
 import { useAppState } from "@/lib/store";
@@ -10,9 +10,11 @@ import {
   calculerAlertes, semainesValidees, REGLES, stagesDe, stageTermine, stageCredite, conformiteSIEC, promoLabel, formatDate, etatConvention, today,
   type Alerte,
 } from "@/lib/rules";
-import { Badge, Button, Card, FilterChips, PageHeader, ProgressBar, SearchInput, EmptyState, cx } from "@/components/ui";
+import { Badge, Button, Card, FilterChips, ProgressBar, SearchInput, EmptyState, cx } from "@/components/ui";
 import { DossierEtudiantModal, ProchainesEcheances } from "@/components/shared";
-import { Indicateur } from "@/components/donnees";
+import { Bandeau, Indicateur } from "@/components/donnees";
+import { Anneau, BarresH, COULEURS } from "@/components/graphiques";
+import { calculerStatistiques } from "@/lib/statistiques";
 import type { Promo } from "@/lib/types";
 
 const TYPES: { value: Alerte["type"] | "tous"; label: string }[] = [
@@ -70,6 +72,10 @@ export default function VueEnsemble() {
   const soutenancesAOrganiser = dcg3.filter((e) => !s.soutenances.some((x) => x.etudiantId === e.id)).length;
   const conformes8 = dcg3.filter((e) => semainesValidees(s, e) >= REGLES.semainesMinimum).length;
   const prets = dcg3.filter((e) => conformiteSIEC(s, e).pret).length;
+  const stats = useMemo(() => calculerStatistiques(s, s.etudiants), [s]);
+  const secteurs = stats.blocs.find((b) => b.id === "secteurs")?.lignes ?? [];
+  const enSignature = s.stages.filter((st) => ["Attente étudiant", "Attente tuteur", "Attente établissement"].includes(etatConvention(st))).length;
+  const nonCreees = s.stages.filter((st) => etatConvention(st) === "Non créée").length;
   const stagesTermines = s.stages.filter(stageTermine);
   const attestOk = stagesTermines.filter(stageCredite).length;
 
@@ -90,12 +96,16 @@ export default function VueEnsemble() {
 
   return (
     <div>
-      <PageHeader icon={LayoutDashboard} eyebrow={`Année ${s.anneeUniversitaire}`} title="Tableau de bord"
-        subtitle={`Situation de l'UE 13 à ce jour. Clôture des inscriptions DCG 3 : ${formatDate(s.dateClotureInscriptionsDCG3)}.`}
+      <Bandeau surtitre={`Année ${s.anneeUniversitaire}`} titre="Tableau de bord"
         actions={<>
           <Link href="/equipe/etudiants"><Button variant="secondary" icon={Users}>Étudiants</Button></Link>
-          <Link href="/equipe/conventions"><Button icon={FileSignature}>Conventions{aSigner ? ` (${aSigner} à signer)` : ""}</Button></Link>
-        </>} />
+          <Link href="/equipe/conventions"><Button icon={FileSignature} className="bg-jalon-500 hover:bg-jalon-600">Conventions{aSigner ? ` (${aSigner} à signer)` : ""}</Button></Link>
+        </>}>
+        {alertes.length
+          ? <>Situation de l&apos;UE 13 à ce jour : <b className="text-white">{bloquants} action{bloquants > 1 ? "s" : ""} bloquante{bloquants > 1 ? "s" : ""}</b> et {alertes.length - bloquants} point{alertes.length - bloquants > 1 ? "s" : ""} à surveiller. </>
+          : <>Tous les dossiers sont à jour. </>}
+        Clôture des inscriptions DCG 3 : <b className="text-white">{formatDate(s.dateClotureInscriptionsDCG3)}</b>.
+      </Bandeau>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Indicateur label="Étudiants suivis" icon={GraduationCap} value={s.etudiants.length} href="/equipe/etudiants"
@@ -105,6 +115,28 @@ export default function VueEnsemble() {
         <Indicateur label="Conventions signées" icon={CheckCircle2} tone="emerald" value={conventionsSignees} hint={`sur ${s.stages.length} stages et contrats`} href="/equipe/conventions" />
         <Indicateur label="Rapports à corriger" icon={FileText} tone={rapportsACorriger ? "amber" : "emerald"} value={rapportsACorriger} hint="Partie déposée, en attente de relecture" href="/equipe/dcg23" />
         <Indicateur label="Soutenances à organiser" icon={Mic} tone={soutenancesAOrganiser ? "amber" : "emerald"} value={soutenancesAOrganiser} hint={`Étudiants de DCG 3 sans créneau`} href="/equipe/soutenances" />
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card icon={FileSignature} title="Conventions de l'année" subtitle={`${s.stages.length} stages et contrats`}>
+          <Anneau taille={132} epaisseur={16} centre={`${s.stages.length ? Math.round((conventionsSignees / s.stages.length) * 100) : 0} %`} sousCentre="signées"
+            segments={[
+              { libelle: "Signées", valeur: conventionsSignees, couleur: COULEURS.jalon },
+              { libelle: "En signature", valeur: enSignature, couleur: COULEURS.ambre },
+              { libelle: "Non créées", valeur: nonCreees, couleur: COULEURS.corail },
+            ]} />
+        </Card>
+        <Card icon={FileText} title="Rapport de stage · DCG 3" subtitle={`${dcg3.length} étudiants, étape par étape`}>
+          <BarresH base={dcg3.length} max={dcg3.length || 1} degrade donnees={[
+            { libelle: "Problématique retenue", valeur: dcg3.filter((e) => e.rapport.problematiques.some((x) => x.statut === "Validée" || x.statut === "Retenue")).length },
+            { libelle: "Partie 3 validée", valeur: dcg3.filter((e) => e.rapport.partie3.statut === "Validé").length },
+            { libelle: "Version déposée", valeur: dcg3.filter((e) => e.rapport.versions.length > 0).length },
+            { libelle: "Dossier prêt SIEC", valeur: prets, couleur: COULEURS.jalon },
+          ]} />
+        </Card>
+        <Card icon={Briefcase} title="Stages par secteur" subtitle="Les secteurs les plus représentés">
+          {secteurs.length ? <BarresH donnees={secteurs.slice(0, 5).map((l, i) => ({ libelle: l.libelle, valeur: l.valeur, couleur: [COULEURS.bleu, COULEURS.ciel, COULEURS.violet, COULEURS.jalon, COULEURS.ambre][i] }))} /> : <EmptyState icon={Briefcase} title="Aucun secteur renseigné" />}
+        </Card>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-5">

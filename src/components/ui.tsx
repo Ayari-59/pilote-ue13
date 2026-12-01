@@ -75,7 +75,7 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { 
   return (
     <div className="mb-6 flex flex-col gap-4 border-b border-slate-200/80 pb-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
       <div className="flex min-w-0 items-start gap-4">
-        {Icon && <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-carte ring-1 ring-slate-200 sm:flex"><Icon className="h-5 w-5" strokeWidth={1.75} /></div>}
+        {Icon && <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-nuit-900 text-jalon-300 shadow-carte sm:flex"><Icon className="h-5 w-5" strokeWidth={1.9} /></div>}
         <div className="min-w-0">
           {eyebrow && <p className="mb-1 text-surtitre font-semibold uppercase text-jalon-600">{eyebrow}</p>}
           <h1 className="text-titre-page-mobile font-bold text-slate-900 sm:text-titre-page">{title}</h1>
@@ -89,9 +89,9 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { 
 
 export function Card({ title, icon: Icon, actions, children, className, padded = true, subtitle }: { title?: ReactNode; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean }) {
   return (
-    <section className={cx("rounded-xl border border-slate-200/90 bg-white shadow-carte print:shadow-none", className)}>
+    <section className={cx("rounded-2xl border border-slate-200/70 bg-white shadow-carte print:shadow-none", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-100 px-4 py-3.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             {Icon && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100"><Icon className="h-[15px] w-[15px]" strokeWidth={2} /></span>}
             <div className="min-w-0">
@@ -108,13 +108,13 @@ export function Card({ title, icon: Icon, actions, children, className, padded =
 }
 
 export function StatCard({ label, value, hint, icon: Icon, tone = "indigo" }: { label: string; value: ReactNode; hint?: ReactNode; icon: LucideIcon; tone?: "indigo" | "emerald" | "amber" | "rose" | "slate" | "sky" | "violet" }) {
-  const c = { indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100", emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100", amber: "bg-amber-50 text-amber-600 ring-amber-100", rose: "bg-rose-50 text-rose-600 ring-rose-100", slate: "bg-slate-50 text-slate-500 ring-slate-200", sky: "bg-sky-50 text-sky-600 ring-sky-100", violet: "bg-violet-50 text-violet-600 ring-violet-100" }[tone];
+  const c = { indigo: "bg-indigo-100 text-indigo-700 ring-indigo-200/60", emerald: "bg-emerald-100 text-emerald-700 ring-emerald-200/60", amber: "bg-amber-100 text-amber-700 ring-amber-200/60", rose: "bg-rose-100 text-rose-700 ring-rose-200/60", slate: "bg-slate-100 text-slate-600 ring-slate-200", sky: "bg-sky-100 text-sky-700 ring-sky-200/60", violet: "bg-violet-100 text-violet-700 ring-violet-200/60" }[tone];
   const point = { indigo: "bg-indigo-500", emerald: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500", slate: "bg-slate-400", sky: "bg-sky-500", violet: "bg-violet-500" }[tone];
   return (
-    <div className="flex flex-col rounded-xl border border-slate-200/90 bg-white p-4 shadow-carte sm:p-5">
+    <div className="flex flex-col rounded-2xl border border-slate-200/70 bg-white p-4 shadow-carte sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-medium leading-snug text-slate-600 sm:text-[13px]">{label}</p>
-        <span className={cx("hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset sm:flex", c)}><Icon className="h-4 w-4" strokeWidth={1.9} /></span>
+        <span className={cx("hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset sm:flex", c)}><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
       </div>
       <p className="font-display mt-2 text-[1.75rem] font-bold leading-none tracking-[-0.02em] text-slate-900 sm:mt-3 sm:text-[2rem]">{value}</p>
       {hint && <div className="mt-auto flex items-start gap-1.5 pt-3 text-xs leading-snug text-slate-500"><span className={cx("mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full", point)} /><div className="min-w-0">{hint}</div></div>}

@@ -6,6 +6,7 @@ import { NOTE_MAX_SOUTENANCE, promoLabel } from "@/lib/rules";
 import { calculerStatistiques, comparerProfils, filtrerEtudiants, part, statistiquesCsv, type FiltreProfil, type FiltrePromo, type LigneStat } from "@/lib/statistiques";
 import { Button, Callout, Card, cx, FilterChips, PageHeader } from "@/components/ui";
 import { Indicateur } from "@/components/donnees";
+import { Anneau, BarresH, Colonnes, COULEURS } from "@/components/graphiques";
 
 /** Statistiques de l'établissement : lecture seule, calculées à la volée sur les données de l'année en cours */
 export default function Statistiques() {
@@ -60,6 +61,7 @@ export default function Statistiques() {
         <div className="mt-6 grid gap-6 xl:grid-cols-2">
           {stats.blocs.map((b) => (
             <Card key={b.id} title={b.titre} subtitle={b.note} padded={false}>
+              <GraphiqueBloc id={b.id} lignes={b.lignes} />
               <TableStat lignes={b.lignes} colonneValeur={b.colonneValeur} vide={b.id === "soutenances" ? "Aucune soutenance planifiée" : "Aucun stage enregistré"} />
             </Card>
           ))}
@@ -128,4 +130,35 @@ function TableStat({ lignes, colonneValeur = "Nombre", vide }: { lignes: LigneSt
       </tbody>
     </table>
   );
+}
+
+/** Graphique d'en-tête de chaque bloc : mêmes chiffres que le tableau, rendus lisibles d'un coup d'œil */
+function GraphiqueBloc({ id, lignes }: { id: string; lignes: LigneStat[] }) {
+  const v = (debut: string) => lignes.find((l) => l.libelle.startsWith(debut))?.valeur ?? 0;
+  let contenu: React.ReactNode = null;
+  if (id === "documents") {
+    const total = lignes.find((l) => l.libelle === "Stages enregistrés")?.valeur ?? 0;
+    if (!total) return null;
+    const signees = v("Conventions signées");
+    contenu = <Anneau taille={128} epaisseur={16} centre={`${Math.round((signees / total) * 100)} %`} sousCentre="signées" segments={[
+      { libelle: "Signées", valeur: signees, couleur: COULEURS.jalon },
+      { libelle: "En cours de signature", valeur: v("En cours de signature"), couleur: COULEURS.ambre },
+      { libelle: "Non créées", valeur: v("Convention non créée"), couleur: COULEURS.corail },
+    ]} />;
+  } else if (id === "secteurs" || id === "entreprises") {
+    const l = (id === "entreprises" ? lignes.filter((x) => x.detail) : lignes).slice(0, 5);
+    if (!l.length) return null;
+    const palette = [COULEURS.bleu, COULEURS.ciel, COULEURS.violet, COULEURS.jalon, COULEURS.ambre];
+    contenu = <BarresH donnees={l.map((x, i) => ({ libelle: x.libelle, valeur: x.valeur, couleur: id === "secteurs" ? palette[i] : COULEURS.bleu }))} unite={id === "entreprises" ? "élève(s)" : undefined} />;
+  } else if (id === "rapport") {
+    const l = lignes.filter((x) => x.base);
+    if (!l.length) return null;
+    contenu = <BarresH max={100} donnees={l.map((x) => ({ libelle: x.libelle.replace(/ \(DCG.*\)$/, ""), valeur: part(x.valeur, x.base) ?? 0, couleur: (part(x.valeur, x.base) ?? 0) >= 80 ? COULEURS.jalon : (part(x.valeur, x.base) ?? 0) >= 50 ? COULEURS.bleu : COULEURS.ambre }))} unite="%" />;
+  } else if (id === "soutenances") {
+    const tranches = lignes.filter((x) => x.detail);
+    if (!tranches.length || !tranches.some((x) => x.valeur)) return null;
+    contenu = <Colonnes hauteur={140} donnees={tranches.map((x, i) => ({ libelle: x.libelle.replace("à moins de", "–").replace("Moins de", "< ").replace(" et plus", " +"), valeur: x.valeur, couleur: i < 2 ? COULEURS.corail : i < 3 ? COULEURS.ambre : COULEURS.jalon }))} />;
+  }
+  if (!contenu) return null;
+  return <div className="border-b border-slate-100 px-4 py-5 sm:px-6">{contenu}</div>;
 }

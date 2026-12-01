@@ -5,7 +5,7 @@
 /* ------------------------------------------------------------------ Socle visuel SupStage
    Fond neutre légèrement bleuté, texte ardoise, chiffres tabulaires : une interface
    « de gestion » sobre, lisible et stable (les colonnes de chiffres ne bougent pas). */
-:root { color-scheme: light; --fond: #f5f7fa; }
+:root { color-scheme: light; --fond: #f4f4f0; }
 html, body { background: var(--fond); }
 body {
   @apply text-slate-800 antialiased;

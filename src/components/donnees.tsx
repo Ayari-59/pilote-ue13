@@ -176,7 +176,7 @@ export function TableDonnees<T>({
 export function Indicateur({ href, ...p }: Parameters<typeof StatCard>[0] & { href?: string }) {
   if (!href) return <StatCard {...p} />;
   return (
-    <Link href={href} className="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 [&>div]:h-full [&>div]:transition-colors hover:[&>div]:border-slate-300">
+    <Link href={href} className="group block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 [&>div]:h-full [&>div]:transition-colors hover:[&>div]:border-slate-300">
       <StatCard {...p} />
     </Link>
   );
@@ -308,11 +308,48 @@ export function PageSquelette() {
         <Squelette className="mt-3 h-4 w-96 max-w-full" />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="rounded-xl border border-slate-200/90 bg-white p-5"><Squelette className="h-3 w-24" /><Squelette className="mt-4 h-8 w-16" /><Squelette className="mt-4 h-3 w-32" /></div>)}
+        {[0, 1, 2, 3].map((i) => <div key={i} className="rounded-2xl border border-slate-200/70 bg-white p-5"><Squelette className="h-3 w-24" /><Squelette className="mt-4 h-8 w-16" /><Squelette className="mt-4 h-3 w-32" /></div>)}
       </div>
-      <div className="mt-6 rounded-xl border border-slate-200/90 bg-white p-5">
+      <div className="mt-6 rounded-2xl border border-slate-200/70 bg-white p-5">
         {[0, 1, 2, 3, 4].map((i) => <Squelette key={i} className="mb-3 h-4 w-full last:mb-0" />)}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- Bandeau d'accueil
+/** En-tête de page « vitrine » sur fond marine : titre, phrase de situation, actions et chiffres clés.
+ *  Le tracé du S du logo sert de filigrane. Réservé aux pages d'accueil des espaces. */
+export function Bandeau({ surtitre, titre, children, actions, chiffres }: {
+  surtitre?: string; titre: string; children?: ReactNode; actions?: ReactNode;
+  chiffres?: { libelle: string; valeur: ReactNode; detail?: string }[];
+}) {
+  return (
+    <section className="relative mb-6 overflow-hidden rounded-2xl bg-nuit-900 px-5 py-6 text-white shadow-flottant sm:mb-8 sm:px-8 sm:py-8">
+      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(rgba(255,255,255,.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.7)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:radial-gradient(ellipse_at_85%_20%,black,transparent_65%)]" />
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-jalon-500/20 blur-3xl" />
+      <svg aria-hidden viewBox="0 0 48 48" className="pointer-events-none absolute -bottom-28 right-6 hidden h-80 w-80 opacity-[0.08] md:block">
+        <path d="M33 13H20.5a6.5 6.5 0 0 0 0 13h7a6.5 6.5 0 0 1 0 13H15" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="33" cy="13" r="2.4" fill="#3FD1BB" /><circle cx="24" cy="26" r="1.8" fill="#3FD1BB" /><circle cx="15" cy="39" r="2.4" fill="#3FD1BB" />
+      </svg>
+      <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 max-w-2xl">
+          {surtitre && <p className="mb-1.5 text-surtitre font-semibold uppercase text-jalon-300">{surtitre}</p>}
+          <h1 className="font-display text-[1.6rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]">{titre}</h1>
+          {children && <div className="mt-2 text-sm leading-relaxed text-slate-300 sm:text-[15px]">{children}</div>}
+        </div>
+        {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
+      </div>
+      {chiffres && chiffres.length > 0 && (
+        <dl className="relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-4">
+          {chiffres.map((c) => (
+            <div key={c.libelle} className="bg-nuit-900/80 px-4 py-3 backdrop-blur">
+              <dt className="text-xs text-slate-400">{c.libelle}</dt>
+              <dd className="font-display mt-0.5 text-xl font-bold tracking-[-0.01em] text-white">{c.valeur}{c.detail && <span className="ml-1.5 text-xs font-medium text-jalon-300">{c.detail}</span>}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
   );
 }

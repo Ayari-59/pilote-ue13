@@ -20,7 +20,7 @@ let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' :
   const signe = (st) => st.contrat ? !!st.conventionManuelle : !!st.conventionManuelle || (!!st.conventionDoc && ['etudiant', 'tuteur', 'etablissement'].every((r) => st.conventionDoc.signatures[r]));
   const nSignes = stages.filter(signe).length;
   const pc = (v, b) => `${Math.round(v / b * 100)} %`;
-  const carte = (label) => p.locator('div.flex-col.rounded-xl').filter({ hasText: label }).first();
+  const carte = (label) => p.locator('div.flex-col.rounded-2xl').filter({ hasText: label }).first();
   const tEff = await carte('Effectif').innerText();
   ok(`effectif = ${s.etudiants.length}`, tEff.includes(String(s.etudiants.length)));
   const tConv = await carte('Conventions ou contrats signés').innerText();
