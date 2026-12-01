@@ -42,7 +42,7 @@ export function Anneau({ segments, centre, sousCentre, taille = 148, epaisseur =
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           {centre !== undefined && <span className="font-display text-2xl font-extrabold leading-none tracking-[-0.02em] text-slate-900">{centre}</span>}
-          {sousCentre && <span className="mt-1 max-w-[70%] text-[11px] leading-tight text-slate-500">{sousCentre}</span>}
+          {sousCentre && <span className="mt-1 max-w-[70%] text-xs leading-tight text-slate-500">{sousCentre}</span>}
         </div>
       </div>
       {legende && (
@@ -52,7 +52,7 @@ export function Anneau({ segments, centre, sousCentre, taille = 148, epaisseur =
               <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: s.couleur ?? SUITE[i % SUITE.length] }} />
               <span className="min-w-0 flex-1 text-slate-600">{s.libelle}</span>
               <span className="tabular font-semibold text-slate-900">{s.valeur}</span>
-              <span className="tabular w-10 text-right text-xs text-slate-400">{fmtPct(s.valeur, total)} %</span>
+              <span className="tabular w-10 text-right text-xs text-slate-500">{fmtPct(s.valeur, total)} %</span>
             </li>
           ))}
         </ul>
@@ -75,7 +75,7 @@ export function BarresH({ donnees, base, couleur = COULEURS.bleu, degrade = fals
           <li key={d.libelle}>
             <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="min-w-0 truncate text-slate-700">{d.libelle}</span>
-              <span className="tabular shrink-0 font-semibold text-slate-900">{d.valeur}{base !== undefined && <span className="font-normal text-slate-400"> / {base}</span>}{unite && <span className="font-normal text-slate-400"> {unite}</span>}</span>
+              <span className="tabular shrink-0 font-semibold text-slate-900">{d.valeur}{base !== undefined && <span className="font-normal text-slate-500"> / {base}</span>}{unite && <span className="font-normal text-slate-500"> {unite}</span>}</span>
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-[#EEF1F5]" aria-hidden>
               <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.max(d.valeur ? 2 : 0, w)}%`, background: d.couleur ?? couleur, opacity: opac }} />
@@ -102,7 +102,7 @@ export function Colonnes({ donnees, hauteur = 150, couleur = COULEURS.bleu }: { 
         ))}
       </div>
       <div className="mt-2 flex gap-2 border-t border-slate-200 pt-2 sm:gap-3">
-        {donnees.map((d) => <span key={d.libelle} className="flex-1 text-center text-[11px] leading-tight text-slate-500">{d.libelle}</span>)}
+        {donnees.map((d) => <span key={d.libelle} className="flex-1 text-center text-xs leading-tight text-slate-500">{d.libelle}</span>)}
       </div>
     </div>
   );
@@ -117,7 +117,7 @@ export function JaugeCercle({ valeur, base, couleur = COULEURS.jalon, taille = 4
         <circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke="#EEF1F5" strokeWidth={e} />
         <circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={couleur} strokeWidth={e} strokeLinecap="round" strokeDasharray={`${p * c} ${c}`} />
       </svg>
-      <span className="tabular absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-700">{Math.round(p * 100)}%</span>
+      <span className="tabular absolute inset-0 flex items-center justify-center text-[11px] font-bold text-slate-700">{Math.round(p * 100)}%</span>
     </div>
   );
 }

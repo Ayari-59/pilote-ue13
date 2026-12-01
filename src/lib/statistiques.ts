@@ -120,7 +120,7 @@ export function calculerStatistiques(s: AppState, etudiants: Etudiant[]): Statis
   ];
 
   const blocs: BlocStat[] = [
-    { id: "documents", titre: "Conventions et documents", lignes: docs, note: "Stages de l'année en cours. Une convention signée à la main et validée par l'équipe compte comme signée." },
+    { id: "documents", titre: "Conventions et documents", lignes: docs, note: "Conventions de stage de l'année, hors contrats d'alternance (comptés à part ; l'indicateur « Conventions et contrats signés » réunit les deux). Une convention signée à la main et validée par l'équipe compte comme signée." },
     { id: "secteurs", titre: "Stages par secteur", colonneValeur: "Stages", lignes: secteurs, note: "Stages et contrats d'alternance, selon le secteur saisi sur la fiche du stage." },
     { id: "entreprises", titre: "Entreprises d'accueil", lignes: entreprises, note: "En retrait : les 10 organisations qui accueillent le plus d'élèves." },
     { id: "rapport", titre: "Rapport de stage", lignes: rapport, note: "Statuts posés par l'équipe sur chaque partie ; versions déposées par l'élève." },

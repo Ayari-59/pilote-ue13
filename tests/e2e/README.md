@@ -22,6 +22,7 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
 - Signature manuscrite des conventions, en mode démonstration : `node convention-manuelle.js` (11).
 - Alternants, en mode démonstration : `node alternance.js` (49).
 - Statistiques, sur le site statique de démonstration : `node statistiques.js` (22).
+- Accessibilité (axe-core, WCAG 2.1 AA, 28 écrans ordinateur et téléphone + clavier), sur le site statique de démonstration : `node accessibilite.js` (59). À lancer avant chaque mise en production.
 - `docs.js` (dépôt de PDF) nécessite un espace Vercel Blob : il se vérifie sur la version de test Vercel.
 
 `reel.js` ouvre de vraies sessions (demande de code + saisie du code). Chaque connexion de test utilise une

@@ -41,8 +41,8 @@ export default function ParcoursDCG1() {
 
   return (
     <div>
-      <PageHeader icon={Briefcase} title="Parcours DCG 1 — Employabilité, immersion & observation"
-        subtitle="Validation des outils de candidature, suivi de la prospection, pièces du stage n°1 et fiche d'observation d'une situation de communication professionnelle (passerelle vers la Partie 2)." />
+      <PageHeader eyebrow="Étudiants" icon={Briefcase} title="Parcours DCG 1"
+        subtitle="Employabilité, immersion et observation : validation des outils de candidature, suivi de la prospection, pièces du stage n°1 et fiche d'observation d'une situation de communication professionnelle (passerelle vers la Partie 2)." />
       <Tabs active={tab} onChange={setTab} tabs={[
         { id: "cv", label: "CV & lettres de motivation", icon: FileUser },
         { id: "crm", label: "Suivi des candidatures", icon: Target },
@@ -69,7 +69,7 @@ export default function ParcoursDCG1() {
                   <div key={t}>
                     <div className="mb-1.5 flex items-center justify-between text-sm">
                       <span className="font-medium text-slate-700">{t === "cv" ? "Curriculum vitae" : "Lettre de motivation"}</span>
-                      <span className="text-xs text-slate-400">{e[t].fichier ? <><LienDocument doc={e[t]} /> · {formatDate(e[t].dateDepot)}</> : "Aucun fichier"}</span>
+                      <span className="text-xs text-slate-500">{e[t].fichier ? <><LienDocument doc={e[t]} /> · {formatDate(e[t].dateDepot)}</> : "Aucun fichier"}</span>
                     </div>
                     <ValidationControl statut={e[t].statut} commentaire={e[t].commentaire} onValidate={valider(e, t)} />
                   </div>
@@ -84,7 +84,7 @@ export default function ParcoursDCG1() {
         <Card padded={false}>
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Démarches</th><th className="px-3 py-2.5">Relances</th><th className="px-3 py-2.5">Entretiens</th><th className="px-3 py-2.5">Acceptée</th><th className="px-3 py-2.5">Dernière action</th><th /></tr>
+              <tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Démarches</th><th className="px-3 py-2.5">Relances</th><th className="px-3 py-2.5">Entretiens</th><th className="px-3 py-2.5">Acceptée</th><th className="px-3 py-2.5">Dernière action</th><th><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {liste.map((e) => {
@@ -133,8 +133,13 @@ export default function ParcoursDCG1() {
                         <span className="text-slate-600">Fiche signalétique</span>
                         <div className="flex items-center gap-2">
                           <StatutBadge statut={st[piece]} />
-                          <Button size="sm" variant="valider" disabled={st[piece] === "Validé"} onClick={() => { actions.validerPieceStage(st.id, piece, "Validé"); toast("Pièce validée"); }}>Valider</Button>
-                          <Button size="sm" variant="revoir" disabled={st[piece] === "À revoir"} onClick={() => actions.validerPieceStage(st.id, piece, "À revoir")}>À revoir</Button>
+                          {st[piece] === "Validé"
+                            ? <Button size="sm" variant="ghost" onClick={() => actions.validerPieceStage(st.id, piece, "Déposé")}>Annuler la validation</Button>
+                            : st[piece] === "Non déposé" ? <Button size="sm" variant="secondary" onClick={() => { actions.validerPieceStage(st.id, piece, "Validé"); toast("Pièce validée"); }}>Reçue sur papier : valider</Button>
+                            : <>
+                                <Button size="sm" variant="primary" onClick={() => { actions.validerPieceStage(st.id, piece, "Validé"); toast("Pièce validée"); }}>Valider</Button>
+                                {st[piece] !== "À revoir" && <Button size="sm" variant="secondary" onClick={() => actions.validerPieceStage(st.id, piece, "À revoir")}>Demander une correction</Button>}
+                              </>}
                         </div>
                       </div>
                     ))}
@@ -162,7 +167,7 @@ export default function ParcoursDCG1() {
         <Card padded={false}>
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Stage</th><th className="px-3 py-2.5">Rubriques renseignées</th><th className="px-3 py-2.5">Déposée le</th><th className="px-3 py-2.5">Statut</th><th /></tr>
+              <tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Stage</th><th className="px-3 py-2.5">Rubriques renseignées</th><th className="px-3 py-2.5">Déposée le</th><th className="px-3 py-2.5">Statut</th><th><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {liste.map((e) => {
@@ -227,7 +232,7 @@ function CrmModal({ etudiantId, onClose }: { etudiantId: string | null; onClose:
           <tbody className="divide-y divide-slate-100">
             {cs.map((c) => (
               <tr key={c.id}>
-                <td className="py-2 font-medium">{c.entreprise}<span className="block text-xs font-normal text-slate-400">{c.ville}</span></td>
+                <td className="py-2 font-medium">{c.entreprise}<span className="block text-xs font-normal text-slate-500">{c.ville}</span></td>
                 <td className="text-xs">{c.typeStructure}</td><td className="text-xs">{c.canal}</td><td className="text-xs">{formatDate(c.date)}</td>
                 <td><Button size="sm" variant="ghost" icon={PhoneCall} onClick={() => actions.relancerCandidature(c.id)}>{c.relances}</Button></td>
                 <td><StatutBadge statut={c.statut} /></td>

@@ -47,7 +47,7 @@ function Suivi({ onNotes }: { onNotes: (e: Etudiant) => void }) {
             <thead><tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
               <th className="py-2 pr-3">Étudiant</th>
               {parties.map((p) => <th key={p.id} className="px-2 py-2">{p.court}</th>)}
-              <th className="px-2 py-2">Global</th><th className="py-2 pl-2"></th>
+              <th className="px-2 py-2">Global</th><th className="py-2 pl-2"><span className="sr-only">Actions</span></th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
               {eleves.map((e) => {
@@ -64,7 +64,7 @@ function Suivi({ onNotes }: { onNotes: (e: Etudiant) => void }) {
                         <td key={p.id} className="px-2 py-2">
                           <span className={cx("inline-block rounded-md px-2 py-0.5 text-xs font-medium", TON_ETAT[et.tone])} title={et.label}>{et.label}</span>
                           <span className="ml-1 text-xs text-slate-500">{faits}/{p.verifications.length}</span>
-                          {pg !== undefined && <span className={cx("ml-1 text-xs", pagesHorsLimite(p, pg) ? "font-semibold text-rose-600" : "text-slate-400")}>· {pg} p.</span>}
+                          {pg !== undefined && <span className={cx("ml-1 text-xs", pagesHorsLimite(p, pg) ? "font-semibold text-rose-600" : "text-slate-500")}>· {pg} p.</span>}
                         </td>
                       );
                     })}
@@ -95,7 +95,7 @@ function EditeurPartie({ p, onChange, onSupprimer, onMonter, onDescendre }: {
         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert}>
           <span className="font-semibold text-slate-800">{p.court}</span>
           <span className="text-slate-500"> · {p.titre}</span>
-          <span className="ml-2 text-xs text-slate-400">{libellePages(p)} · {p.promos.map(promoLabel).join(", ") || "aucune année"}</span>
+          <span className="ml-2 text-xs text-slate-500">{libellePages(p)} · {p.promos.map(promoLabel).join(", ") || "aucune année"}</span>
         </button>
         <Button size="sm" variant="ghost" icon={ArrowUp} aria-label="Monter" disabled={!onMonter} onClick={onMonter} />
         <Button size="sm" variant="ghost" icon={ArrowDown} aria-label="Descendre" disabled={!onDescendre} onClick={onDescendre} />
@@ -219,7 +219,7 @@ export default function PlanRapportEquipe() {
   const trame = trameDe(s);
   return (
     <div>
-      <PageHeader icon={FileText} title="Plan du rapport & guidage de la rédaction"
+      <PageHeader eyebrow="Rapports & soutenances" icon={FileText} title="Plan du rapport & guidage de la rédaction"
         subtitle="Le plan balisé que voient les étudiants (consignes, exemples, erreurs fréquentes, auto-vérification), modifiable par l'équipe, et l'avancement de chacun."
         actions={<Button variant="secondary" icon={Download} onClick={() => { telechargerDoc("trame-rapport-balisee.doc", "Rapport de stage UE 13 — trame balisée", trameWord(trame)); toast("Trame balisée téléchargée (.doc)"); }}>Trame balisée (.doc)</Button>} />
       <Tabs active={tab} onChange={setTab} tabs={[

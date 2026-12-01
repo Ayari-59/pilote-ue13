@@ -37,9 +37,9 @@ export default function Conventions() {
   const colonnes: Colonne<Stage>[] = [
     { id: "etu", titre: "Étudiant", mobile: "titre", tri: (st) => nomEtu(st.etudiantId), rendu: (st) => <span className="font-medium text-slate-900">{nomEtu(st.etudiantId)}</span> },
     { id: "stage", titre: "Stage", tri: (st) => st.entreprise,
-      rendu: (st) => <span><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> {st.contrat && <Badge tone="violet">{st.contrat.type === "Apprentissage" ? "Apprentissage" : "Contrat pro"}</Badge>} <span className="text-slate-700">{st.entreprise}</span><span className="block text-xs text-slate-400">{st.contrat ? `Alternance · ${st.contrat.rythme}` : st.conventionDoc?.reference ?? "—"}</span></span> },
+      rendu: (st) => <span><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> {st.contrat && <Badge tone="violet">{st.contrat.type === "Apprentissage" ? "Apprentissage" : "Contrat pro"}</Badge>} <span className="text-slate-700">{st.entreprise}</span><span className="block text-xs text-slate-500">{st.contrat ? `Alternance · ${st.contrat.rythme}` : st.conventionDoc?.reference ?? "—"}</span></span> },
     { id: "debut", titre: "Début", tri: (st) => st.dateDebut,
-      rendu: (st) => { const j = joursAvantDebut(st); return <span className="whitespace-nowrap text-xs">{formatDate(st.dateDebut)}{etatConvention(st) !== "Signée" && !stageTermine(st) && <span className={j <= 0 ? "ml-1 font-semibold text-rose-600" : j <= delai ? "ml-1 font-semibold text-amber-600" : "ml-1 text-slate-400"}>{j <= 0 ? "commencé" : `J-${j}`}</span>}</span>; } },
+      rendu: (st) => { const j = joursAvantDebut(st); return <span className="whitespace-nowrap text-xs">{formatDate(st.dateDebut)}{etatConvention(st) !== "Signée" && !stageTermine(st) && <span className={j <= 0 ? "ml-1 font-semibold text-rose-600" : j <= delai ? "ml-1 font-semibold text-amber-700" : "ml-1 text-slate-500"}>{j <= 0 ? "commencé" : `J-${j}`}</span>}</span>; } },
     { id: "avancement", titre: "Avancement", tri: (st) => ORDRE_SIGNATURE.filter((r) => st.conventionDoc?.signatures[r]).length + (st.conventionManuelle ? 3 : 0),
       rendu: (st) => {
         const prochain = prochainSignataire(st);

@@ -25,8 +25,8 @@ export default function ParcoursDCG23() {
 
   return (
     <div>
-      <PageHeader icon={FileText} title="Parcours DCG 2 & DCG 3 — Rédaction, conformité & soutenances"
-        subtitle={`Rapport de ${REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie : Partie 1 ≤ ${REGLES.pagesMaxP1} p., Partie 2 ≤ ${REGLES.pagesMaxP2} p., Partie 3 de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.`} />
+      <PageHeader eyebrow="Étudiants" icon={FileText} title="Parcours DCG 2 & 3"
+        subtitle={`Rédaction, conformité et soutenances. Rapport de ${REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie : Partie 1 ≤ ${REGLES.pagesMaxP1} p., Partie 2 ≤ ${REGLES.pagesMaxP2} p., Partie 3 de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.`} />
       <Tabs active={tab} onChange={setTab} tabs={[
         { id: "redaction", label: "Suivi Parties 1 / 2 / 3", icon: FileText },
         { id: "pb", label: "Pistes de problématiques", icon: Lightbulb },
@@ -47,7 +47,7 @@ export default function ParcoursDCG23() {
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                <tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Fiche DCG 1</th><th className="px-3 py-2.5">Partie 1 (≤ {REGLES.pagesMaxP1})</th><th className="px-3 py-2.5">Partie 2 (≤ {REGLES.pagesMaxP2})</th><th className="px-3 py-2.5">Partie 3 ({REGLES.pagesMinP3}–{REGLES.pagesMaxP3})</th><th className="px-3 py-2.5">Total (≤ {REGLES.pagesMaxTotal})</th><th /></tr>
+                <tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Fiche DCG 1</th><th className="px-3 py-2.5">Partie 1 (≤ {REGLES.pagesMaxP1})</th><th className="px-3 py-2.5">Partie 2 (≤ {REGLES.pagesMaxP2})</th><th className="px-3 py-2.5">Partie 3 ({REGLES.pagesMinP3}–{REGLES.pagesMaxP3})</th><th className="px-3 py-2.5">Total (≤ {REGLES.pagesMaxTotal})</th><th><span className="sr-only">Actions</span></th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {base.map((e) => {
@@ -60,7 +60,7 @@ export default function ParcoursDCG23() {
                   );
                   return (
                     <tr key={e.id} className="hover:bg-slate-50">
-                      <td className="px-5 py-2.5"><p className="font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></p><p className="text-xs text-slate-400">{promoLabel(e.promo)}</p></td>
+                      <td className="px-5 py-2.5"><p className="font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></p><p className="text-xs text-slate-500">{promoLabel(e.promo)}</p></td>
                       <td className="px-3 py-2.5">{ficheRequise(e) ? <StatutBadge statut={e.ficheObservation.statut} /> : <Badge tone="violet">Non requise</Badge>}</td>
                       <td className="px-3 py-2.5">{cell("partie1", pag.p1, pag.okP1)}</td>
                       <td className="px-3 py-2.5">{cell("partie2", pag.p2, pag.okP2)}</td>
@@ -80,7 +80,7 @@ export default function ParcoursDCG23() {
         <div className="grid gap-4 lg:grid-cols-2">
           {base.map((e) => (
             <Card key={e.id} title={`${e.prenom} ${e.nom}`} subtitle={`${promoLabel(e.promo)} · ${e.rapport.problematiques.length} / 3 pistes`}>
-              {e.rapport.problematiques.length === 0 ? <p className="text-sm text-slate-400">Aucune piste déposée.</p> : (
+              {e.rapport.problematiques.length === 0 ? <p className="text-sm text-slate-500">Aucune piste déposée.</p> : (
                 <ul className="space-y-3">
                   {e.rapport.problematiques.map((p) => (
                     <li key={p.id} className={cx("rounded-lg border p-3", p.statut === "Retenue" ? "border-indigo-300 bg-indigo-50/50" : "border-slate-200")}>

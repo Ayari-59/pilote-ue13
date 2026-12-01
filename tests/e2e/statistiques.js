@@ -23,7 +23,7 @@ let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' :
   const carte = (label) => p.locator('div.flex-col.rounded-2xl').filter({ hasText: label }).first();
   const tEff = await carte('Effectif').innerText();
   ok(`effectif = ${s.etudiants.length}`, tEff.includes(String(s.etudiants.length)));
-  const tConv = await carte('Conventions ou contrats signés').innerText();
+  const tConv = await carte('Conventions et contrats signés').innerText();
   ok(`conventions ou contrats signés = ${pc(nSignes, stages.length)} (${nSignes}/${stages.length})`, tConv.includes(pc(nSignes, stages.length)) && tConv.includes(`${nSignes} sur ${stages.length}`));
   const dcg3 = s.etudiants.filter((e) => e.promo === 'DCG3');
   const def = dcg3.filter((e) => e.rapport.versions.some((v) => v.label === 'Définitive')).length;
