@@ -35,7 +35,7 @@ export default function RapportEtudiant() {
 
   return (
     <div>
-      <PageHeader icon={FileText} title="Mon rapport de stage"
+      <PageHeader eyebrow="Mon espace" icon={FileText} title="Mon rapport de stage"
         subtitle={`Plan balisé du rapport UE 13, consignes et exemples partie par partie, et auto-vérification avant chaque dépôt · ${promoLabel(e.promo)}`}
         actions={<>
           <Button variant="secondary" icon={Download} onClick={() => { telechargerDoc("trame-rapport-balisee.doc", "Rapport de stage UE 13 — trame balisée", trameWord(trame)); toast("Trame balisée téléchargée (.doc)"); }}>Trame balisée (.doc)</Button>

@@ -53,7 +53,7 @@ export function CircuitSignature({ st }: { st: Stage }) {
 function CorpsConvention({ texte, c }: { texte: string; c: ConventionStage }) {
   const lignes = texte.split("\n");
   return (
-    <div className="max-h-96 overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 text-sm leading-relaxed text-slate-700 print:max-h-none">
+    <div tabIndex={0} role="region" aria-label="Texte de la convention" className="max-h-96 overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 text-sm leading-relaxed text-slate-700 print:max-h-none">
       {lignes.map((l, i) => i === 0 ? <p key={i} className="text-center text-xs uppercase tracking-wider text-slate-500">{l}</p>
         : i === 1 ? <h3 key={i} className="mt-1 text-center text-base font-semibold text-slate-900">{l}</h3>
         : /^Article \d+/.test(l) ? <p key={i} className="mt-3 font-semibold text-slate-800">{l}</p>
@@ -159,6 +159,7 @@ export function ConventionPanel({ s, st, role, signataire, sansEncartManuelle = 
             if (actions.signerConvention(st.id, role, qui.nom, qui.qualite, email, texte)) { toast(prochain === "etablissement" ? "Convention signée par les trois parties" : "Signature enregistrée, horodatée et scellée"); setNomSaisi(""); setLu(false); }
             else toast("Signature impossible : ce n'est pas votre tour, ou le document a été modifié", "error");
           }}>Signer électroniquement</Button>
+          {email && (!lu || !nomOk) && <p className="text-xs text-slate-500">Pour activer la signature : {!lu ? "cochez la case de lecture" : ""}{!lu && !nomOk ? " et " : ""}{!nomOk ? "recopiez votre nom" : ""}.</p>}
           {!email && <p className="text-xs text-rose-600">Aucune adresse e-mail n&apos;est enregistrée pour ce signataire : la signature est impossible.</p>}
         </div>
       ) : (

@@ -20,7 +20,7 @@ export default function Soutenances() {
 
   return (
     <div>
-      <PageHeader icon={Mic} title="Planning des soutenances blanches"
+      <PageHeader eyebrow="Rapports & soutenances" icon={Mic} title="Planning des soutenances blanches"
         subtitle={`Entraînement à l'épreuve : ${parametresDe(s).soutenances.dureeExposeMin} min d'exposé + ${parametresDe(s).soutenances.dureeEntretienMin} min d'entretien (choix de l'établissement). Jury interne : 1 enseignant UE 13 + 1 enseignant d'UE technique, et si possible un professionnel invité, le tuteur pédagogique ne pouvant pas évaluer son propre tutoré.`}
         actions={<>
           <Button variant="secondary" icon={Wand2} disabled={!sansSoutenance.length} onClick={() => setAuto(true)}>Planifier automatiquement ({sansSoutenance.length})</Button>
@@ -40,7 +40,7 @@ export default function Soutenances() {
         {list.length === 0 ? <div className="p-5"><EmptyState title="Aucune soutenance planifiée" /></div> : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Date</th><th className="px-3 py-2.5">Étudiant</th><th className="px-3 py-2.5">Jury UE 13</th><th className="px-3 py-2.5">Jury technique et professionnel</th><th className="px-3 py-2.5">Contrôle</th><th className="px-3 py-2.5">Note</th><th /></tr></thead>
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Date</th><th className="px-3 py-2.5">Étudiant</th><th className="px-3 py-2.5">Jury UE 13</th><th className="px-3 py-2.5">Jury technique et professionnel</th><th className="px-3 py-2.5">Contrôle</th><th className="px-3 py-2.5">Note</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {list.map((so) => {
                   const e = s.etudiants.find((x) => x.id === so.etudiantId);
@@ -48,12 +48,12 @@ export default function Soutenances() {
                   const note = noteSoutenance(so);
                   return (
                     <tr key={so.id} className="hover:bg-slate-50">
-                      <td className="px-5 py-2.5"><p className="font-medium">{formatDate(so.date)}</p><p className="text-xs text-slate-400"><Clock className="mr-0.5 inline h-3 w-3" />{so.heure} · salle {so.salle}</p></td>
-                      <td className="px-3 py-2.5">{e ? `${e.prenom} ${e.nom}` : "—"}<p className="text-xs text-slate-400">Tuteur péda. : {e?.tuteurPedagogiqueId ? nom(e.tuteurPedagogiqueId) : "—"}</p></td>
+                      <td className="px-5 py-2.5"><p className="font-medium">{formatDate(so.date)}</p><p className="text-xs text-slate-500"><Clock className="mr-0.5 inline h-3 w-3" />{so.heure} · salle {so.salle}</p></td>
+                      <td className="px-3 py-2.5">{e ? `${e.prenom} ${e.nom}` : "—"}<p className="text-xs text-slate-500">Tuteur péda. : {e?.tuteurPedagogiqueId ? nom(e.tuteurPedagogiqueId) : "—"}</p></td>
                       <td className="px-3 py-2.5">{nom(so.juryUE13Id)}</td>
                       <td className="px-3 py-2.5">{nom(so.juryTechniqueId)}{so.membrePro && <p className="text-xs text-slate-400">+ {so.membrePro}</p>}</td>
                       <td className="px-3 py-2.5">{err.length ? <Badge tone="rose" icon={AlertTriangle}>{err.length} anomalie(s)</Badge> : <Badge tone="emerald">Conforme</Badge>}</td>
-                      <td className="px-3 py-2.5">{note !== null ? <Badge tone="indigo">{note} / {NOTE_MAX_SOUTENANCE}</Badge> : <span className="text-xs text-slate-400">—</span>}</td>
+                      <td className="px-3 py-2.5">{note !== null ? <Badge tone="indigo">{note} / {NOTE_MAX_SOUTENANCE}</Badge> : <span className="text-xs text-slate-500">—</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
                         <Button size="sm" variant="secondary" icon={ClipboardCheck} onClick={() => setGrille(so.id)}>Grille</Button>{" "}
                         <Button size="sm" variant="ghost" icon={Printer} disabled={!so.grille} onClick={() => setSynthese(so.id)}>Synthèse</Button>
@@ -136,7 +136,7 @@ function GrilleModal({ id, onClose }: { id: string; onClose: () => void }) {
           <p className="mb-2 text-xs font-semibold uppercase text-indigo-700">{b}</p>
           {CRITERES_SOUTENANCE.filter((c) => c.bloc === b).map((c) => (
             <div key={c.key} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2">
-              <span className="text-sm text-slate-700">{c.libelle} <span className="text-xs text-slate-400">/ {c.max}</span></span>
+              <span className="text-sm text-slate-700">{c.libelle} <span className="text-xs text-slate-500">/ {c.max}</span></span>
               <div className="flex gap-1">
                 {Array.from({ length: c.max * 2 + 1 }, (_, i) => i / 2).map((v) => (
                   <button key={v} type="button" onClick={() => setCrit({ ...crit, [c.key]: v })}
@@ -169,7 +169,7 @@ function SyntheseModal({ id, onClose }: { id: string; onClose: () => void }) {
             <p className="text-lg font-semibold">{e?.prenom} {e?.nom}</p>
             <p className="text-slate-500">{e && promoLabel(e.promo)} · UE 13 Communication professionnelle · Session 2027</p>
           </div>
-          <div className="text-right"><p className="text-3xl font-bold text-indigo-700">{note}<span className="text-base text-slate-400"> / {NOTE_MAX_SOUTENANCE}</span></p><p className="text-xs text-slate-500">soit {(note / NOTE_MAX_SOUTENANCE * 20).toFixed(1)} / 20</p></div>
+          <div className="text-right"><p className="text-3xl font-bold text-indigo-700">{note}<span className="text-base text-slate-500"> / {NOTE_MAX_SOUTENANCE}</span></p><p className="text-xs text-slate-500">soit {(note / NOTE_MAX_SOUTENANCE * 20).toFixed(1)} / 20</p></div>
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <p><span className="text-slate-500">Date :</span> {formatDate(so.date)} à {so.heure} — salle {so.salle}</p>

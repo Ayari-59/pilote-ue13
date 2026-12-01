@@ -43,7 +43,7 @@ export default function Plateforme() {
   if (cloud.etat !== "pret" || !cloud.superadmin || !sb) {
     return (
       <div>
-        <PageHeader icon={Landmark} title="Console plateforme" subtitle="Gestion des établissements utilisant SupStage." />
+        <PageHeader eyebrow="Plateforme" icon={Landmark} title="Console plateforme" subtitle="Gestion des établissements utilisant SupStage." />
         <Callout tone="amber" title="Réservé à l'administrateur de la plateforme">Cette console est disponible sur le site en ligne, pour un compte déclaré comme administrateur de la plateforme. En démonstration, chaque espace correspond à un seul établissement fictif.</Callout>
       </div>
     );
@@ -64,7 +64,7 @@ export default function Plateforme() {
 
   return (
     <div>
-      <PageHeader icon={Landmark} title="Console plateforme"
+      <PageHeader eyebrow="Plateforme" icon={Landmark} title="Console plateforme"
         subtitle="Créez les établissements et nommez leurs administrateurs. Par confidentialité, la plateforme ne voit que des chiffres : les données des élèves restent visibles uniquement par chaque établissement."
         actions={<div className="flex gap-2"><Button variant="secondary" icon={RefreshCw} onClick={() => void recharger()}>Actualiser</Button><Button icon={Plus} onClick={() => setCreation(true)}>Nouvel établissement</Button></div>} />
 
@@ -105,19 +105,19 @@ export default function Plateforme() {
                   <p className="w-full text-xs text-slate-500">Dernière connexion : {st?.derniere_activite ? formatDateHeure(st.derniere_activite) : "aucune"}</p>
                 </div>
                 <div className="text-sm">
-                  <p className="flex items-center gap-1.5 font-medium text-slate-800"><HardDrive className="h-4 w-4 text-slate-400" /> Documents</p>
+                  <p className="flex items-center gap-1.5 font-medium text-slate-800"><HardDrive className="h-4 w-4 text-slate-500" /> Documents</p>
                   <p className="mt-1 text-xs text-slate-600">{STOCKAGE[e.stockage] ?? e.stockage}</p>
                   {enEdition ? (
                     <div className="mt-2 flex items-center gap-2"><span className="text-xs text-slate-600">Quota</span><Input type="number" min={0} value={edition.quota} onChange={(x) => setEdition({ ...edition, quota: x.target.value })} className="w-24" /><span className="text-xs text-slate-600">Mo</span></div>
                   ) : <p className="text-xs text-slate-600">Quota de stockage intégré : <b>{e.quota_mo} Mo</b></p>}
                 </div>
                 <div className="text-sm">
-                  <p className="flex items-center gap-1.5 font-medium text-slate-800"><ShieldCheck className="h-4 w-4 text-slate-400" /> Administrateur(s)</p>
+                  <p className="flex items-center gap-1.5 font-medium text-slate-800"><ShieldCheck className="h-4 w-4 text-slate-500" /> Administrateur(s)</p>
                   <ul className="mt-1 space-y-1">
                     {ad.map((a) => (
                       <li key={a.ref_id} className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
                         {a.email}{!a.actif && <Badge tone="rose">désactivé</Badge>}
-                        <span className="text-slate-400">· {a.derniere_connexion ? `connecté le ${formatDateHeure(a.derniere_connexion)}` : "jamais connecté"}</span>
+                        <span className="text-slate-500">· {a.derniere_connexion ? `connecté le ${formatDateHeure(a.derniere_connexion)}` : "jamais connecté"}</span>
                       </li>
                     ))}
                     {ad.length === 0 && <li className="text-xs text-rose-600">Aucun administrateur</li>}

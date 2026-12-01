@@ -2,19 +2,18 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Users, CalendarCheck, FileSignature, Send, AlertTriangle, AlertCircle, ArrowRight,
-  GraduationCap, CheckCircle2, Briefcase, Clock, FileText, Mic, Plus, MapPin, Upload, ChevronRight, type LucideIcon,
+  Users, FileSignature, AlertTriangle, AlertCircle, ArrowRight,
+  GraduationCap, CheckCircle2, Clock, FileText, Mic, ChevronRight, BarChart3,
 } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import {
-  calculerAlertes, semainesValidees, REGLES, stagesDe, stageTermine, stageCredite, conformiteSIEC, promoLabel, formatDate, etatConvention, today,
+  calculerAlertes, semainesValidees, REGLES, stagesDe, stageTermine, conformiteSIEC, promoLabel, formatDate, etatConvention, today,
   type Alerte,
 } from "@/lib/rules";
-import { Badge, Button, Card, FilterChips, ProgressBar, SearchInput, EmptyState, cx } from "@/components/ui";
+import { Badge, Button, Card, FilterChips, ProgressBar, SearchInput, EmptyState, Tabs, cx } from "@/components/ui";
 import { DossierEtudiantModal, ProchainesEcheances } from "@/components/shared";
 import { Bandeau, Indicateur } from "@/components/donnees";
-import { Anneau, BarresH, COULEURS } from "@/components/graphiques";
-import { calculerStatistiques } from "@/lib/statistiques";
+import { Anneau, COULEURS } from "@/components/graphiques";
 import type { Promo } from "@/lib/types";
 
 const TYPES: { value: Alerte["type"] | "tous"; label: string }[] = [
@@ -47,27 +46,19 @@ const ACTION_ALERTE: Record<Alerte["type"], { titre: string; href: string; bouto
   anonymisation: { titre: "Rapports à anonymiser", href: "/equipe/dcg23", bouton: "Rapports" },
 };
 
-const RACCOURCIS: { label: string; href: string; icon: LucideIcon }[] = [
-  { label: "Enregistrer un stage", href: "/equipe/conventions", icon: Plus },
-  { label: "Signer les conventions", href: "/equipe/conventions", icon: FileSignature },
-  { label: "Planifier les visites", href: "/equipe/visites", icon: MapPin },
-  { label: "Organiser les soutenances", href: "/equipe/soutenances", icon: Mic },
-  { label: "Relire les rapports", href: "/equipe/dcg23", icon: FileText },
-  { label: "Importer des étudiants", href: "/admin/import", icon: Upload },
-];
 
 export default function VueEnsemble() {
   const s = useAppState();
   const [filtre, setFiltre] = useState<Alerte["type"] | "tous">("tous");
   const [q, setQ] = useState("");
   const [dossier, setDossier] = useState<string | null>(null);
+  const [vue, setVue] = useState<"action" | "etudiant" | "liste">("action");
 
   const alertes = useMemo(() => calculerAlertes(s), [s]);
   const bloquants = alertes.filter((a) => a.gravite === "bloquant").length;
   const t = today();
 
   // Indicateurs : uniquement des comptages sur les données existantes
-  const stagesEnCours = s.stages.filter((st) => st.dateDebut <= t && !stageTermine(st));
   const conventionsSignees = s.stages.filter((st) => etatConvention(st) === "Signée").length;
   const conventionsAttente = s.stages.filter((st) => etatConvention(st) !== "Signée" && !stageTermine(st)).length;
   const aSigner = s.stages.filter((st) => etatConvention(st) === "Attente établissement").length;
@@ -76,12 +67,8 @@ export default function VueEnsemble() {
   const soutenancesAOrganiser = dcg3.filter((e) => !s.soutenances.some((x) => x.etudiantId === e.id)).length;
   const conformes8 = dcg3.filter((e) => semainesValidees(s, e) >= REGLES.semainesMinimum).length;
   const prets = dcg3.filter((e) => conformiteSIEC(s, e).pret).length;
-  const stats = useMemo(() => calculerStatistiques(s, s.etudiants), [s]);
-  const secteurs = stats.blocs.find((b) => b.id === "secteurs")?.lignes ?? [];
   const enSignature = s.stages.filter((st) => ["Attente étudiant", "Attente tuteur", "Attente établissement"].includes(etatConvention(st))).length;
   const nonCreees = s.stages.filter((st) => etatConvention(st) === "Non créée").length;
-  const stagesTermines = s.stages.filter(stageTermine);
-  const attestOk = stagesTermines.filter(stageCredite).length;
 
   // Actions prioritaires : alertes regroupées par nature, les bloquantes d'abord
   const groupes = (Object.keys(ACTION_ALERTE) as Alerte["type"][])
@@ -93,8 +80,7 @@ export default function VueEnsemble() {
   const aAccompagner = s.etudiants
     .map((e) => { const l = alertes.filter((a) => a.etudiantId === e.id); return { e, l, b: l.filter((a) => a.gravite === "bloquant").length }; })
     .filter((x) => x.l.length > 0)
-    .sort((a, b) => b.b - a.b || b.l.length - a.l.length)
-    .slice(0, 6);
+    .sort((a, b) => b.b - a.b || b.l.length - a.l.length);
 
   const alertesFiltrees = alertes.filter((a) => (filtre === "tous" || a.type === filtre) && (!q || a.message.toLowerCase().includes(q.toLowerCase())));
 
@@ -111,17 +97,99 @@ export default function VueEnsemble() {
         Clôture des inscriptions DCG 3 : <b className="text-white">{formatDate(s.dateClotureInscriptionsDCG3)}</b>.
       </Bandeau>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      {/* 1. Quatre chiffres qui appellent une action */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicateur label="Étudiants suivis" icon={GraduationCap} value={s.etudiants.length} href="/equipe/etudiants"
           hint={<span className="flex flex-wrap gap-x-2">{(["DCG1", "DCG2", "DCG3"] as Promo[]).map((p) => <span key={p} className="whitespace-nowrap">{promoLabel(p)} : <b className="text-slate-700">{s.etudiants.filter((e) => e.promo === p).length}</b></span>)}</span>} />
-        <Indicateur label="Stages en cours" icon={Briefcase} tone="sky" value={stagesEnCours.length} hint={`${s.stages.filter((st) => st.dateDebut > t).length} à venir`} href="/equipe/visites" />
-        <Indicateur label="Conventions en attente" icon={Clock} tone={conventionsAttente ? "amber" : "emerald"} value={conventionsAttente} hint={aSigner ? `${aSigner} à signer par l'établissement` : "Rien à signer de votre côté"} href="/equipe/conventions" />
-        <Indicateur label="Conventions signées" icon={CheckCircle2} tone="emerald" value={conventionsSignees} hint={`sur ${s.stages.length} stages et contrats`} href="/equipe/conventions" />
-        <Indicateur label="Rapports à corriger" icon={FileText} tone={rapportsACorriger ? "amber" : "emerald"} value={rapportsACorriger} hint="Partie déposée, en attente de relecture" href="/equipe/dcg23" />
-        <Indicateur label="Soutenances à organiser" icon={Mic} tone={soutenancesAOrganiser ? "amber" : "emerald"} value={soutenancesAOrganiser} hint={`Étudiants de DCG 3 sans créneau`} href="/equipe/soutenances" />
+        <Indicateur label="Conventions en attente" icon={Clock} tone={conventionsAttente ? "amber" : "emerald"} value={conventionsAttente} hint={aSigner ? `dont ${aSigner} à signer par l'établissement` : "Rien à signer de votre côté"} href="/equipe/conventions" />
+        <Indicateur label="Rapports à corriger" icon={FileText} tone={rapportsACorriger ? "amber" : "emerald"} value={rapportsACorriger} hint="Partie déposée, à relire" href="/equipe/dcg23" />
+        <Indicateur label="Soutenances à organiser" icon={Mic} tone={soutenancesAOrganiser ? "amber" : "emerald"} value={soutenancesAOrganiser} hint="Étudiants de DCG 3 sans créneau" href="/equipe/soutenances" />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      {/* 2. Une seule liste « À traiter », trois façons de la lire */}
+      <Card className="mt-6" icon={AlertTriangle} title="À traiter" padded={false}
+        subtitle={alertes.length ? `${bloquants} bloquant${bloquants > 1 ? "s" : ""} · ${alertes.length - bloquants} à surveiller` : "Tout est à jour"}>
+        {alertes.length === 0 ? <div className="p-5"><EmptyState icon={CheckCircle2} title="Aucune action en attente">Tous les dossiers sont à jour.</EmptyState></div> : (
+          <div className="px-4 pt-2 sm:px-5">
+            <Tabs active={vue} onChange={setVue} tabs={[
+              { id: "action", label: "Par action" },
+              { id: "etudiant", label: `Par étudiant (${aAccompagner.length})` },
+              { id: "liste", label: `Liste complète (${alertes.length})` },
+            ]} />
+            {vue === "action" && (
+              <ul className="-mx-4 -mt-5 divide-y divide-slate-100 sm:-mx-5">
+                {groupes.map((g) => (
+                  <li key={g.type}>
+                    <Link href={ACTION_ALERTE[g.type].href} className="group flex items-center gap-3 px-4 py-3 hover:bg-slate-50/80 sm:px-5">
+                      <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset", g.bloquant ? "bg-rose-50 text-rose-600 ring-rose-100" : "bg-amber-50 text-amber-700 ring-amber-100")}>
+                        {g.bloquant ? <AlertCircle className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-slate-900">{ACTION_ALERTE[g.type].titre}</span>
+                        <span className="block text-xs text-slate-500">{g.bloquant ? "Bloquant" : "À surveiller"} · {g.n} dossier{g.n > 1 ? "s" : ""}</span>
+                      </span>
+                      <span className="hidden items-center gap-1 text-xs font-medium text-indigo-600 group-hover:underline sm:inline-flex">Ouvrir {ACTION_ALERTE[g.type].bouton.toLowerCase()}<ChevronRight className="h-3.5 w-3.5" /></span>
+                      <ChevronRight className="h-4 w-4 text-slate-400 sm:hidden" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {vue === "etudiant" && (
+              <ul className="-mx-4 -mt-5 divide-y divide-slate-100 sm:-mx-5">
+                {aAccompagner.map(({ e, l, b }) => (
+                  <li key={e.id}>
+                    <button type="button" onClick={() => setDossier(e.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50/80 sm:px-5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600">{e.prenom[0]}{e.nom[0]}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-slate-900">{e.prenom} {e.nom} <span className="font-normal text-slate-500">· {promoLabel(e.promo)}</span></span>
+                        <span className="mt-0.5 block space-y-0.5">
+                          {l.map((a) => <span key={a.id} className="flex items-start gap-1.5 text-xs text-slate-600">{a.gravite === "bloquant" ? <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0 text-rose-500" /> : <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0 text-amber-600" />}{a.message.split(" : ").slice(1).join(" : ") || a.message}</span>)}
+                        </span>
+                      </span>
+                      <span className="hidden shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 sm:inline-flex">Dossier <ArrowRight className="h-3 w-3" /></span>
+                      {b > 0 && <span className="sr-only">{b} bloquant(s)</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {vue === "liste" && (
+              <div className="pb-4">
+                <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <FilterChips options={TYPES.filter((t) => t.value === "tous" || alertes.some((a) => a.type === t.value)).map((t) => ({ ...t, count: t.value === "tous" ? alertes.length : alertes.filter((a) => a.type === t.value).length }))} value={filtre} onChange={setFiltre} />
+                  <SearchInput value={q} onChange={setQ} placeholder="Filtrer les alertes…" />
+                </div>
+                {alertesFiltrees.length === 0 ? <EmptyState icon={CheckCircle2} title="Aucune alerte pour ce filtre" /> : (
+                  <ul className="divide-y divide-slate-100">
+                    {alertesFiltrees.map((a) => {
+                      const e = s.etudiants.find((x) => x.id === a.etudiantId);
+                      return (
+                        <li key={a.id} className="flex items-start gap-3 py-2.5">
+                          {a.gravite === "bloquant" ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />}
+                          <p className="flex-1 text-sm text-slate-700">{a.message}</p>
+                          {e && <Badge tone="indigo">{promoLabel(e.promo)}</Badge>}
+                          <button type="button" className="no-print -my-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50" onClick={() => setDossier(a.etudiantId)}>Dossier <ArrowRight className="h-3 w-3" /></button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {/* 3. Calendrier */}
+      <div className="mt-6"><ProchainesEcheances s={s} /></div>
+
+      {/* 4. Vue d'ensemble : l'analyse vient après l'action (détail dans Statistiques) */}
+      <div className="mb-3 mt-2 flex items-end justify-between gap-3">
+        <h2 className="text-base font-bold text-slate-900">Vue d&apos;ensemble</h2>
+        <Link href="/equipe/statistiques" className="-my-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50">Toutes les statistiques <ArrowRight className="h-3 w-3" /></Link>
+      </div>
+      <div className="hidden grid-cols-1 gap-6 md:grid lg:grid-cols-3">
         <Card icon={FileSignature} title="Conventions de l'année" subtitle={`${s.stages.length} stages et contrats`}>
           <Anneau taille={132} epaisseur={16} centre={`${s.stages.length ? Math.round((conventionsSignees / s.stages.length) * 100) : 0} %`} sousCentre="signées"
             segments={[
@@ -130,73 +198,12 @@ export default function VueEnsemble() {
               { libelle: "Non créées", valeur: nonCreees, couleur: COULEURS.corail },
             ]} />
         </Card>
-        <Card icon={FileText} title="Rapport de stage · DCG 3" subtitle={`${dcg3.length} étudiants, étape par étape`}>
-          <BarresH base={dcg3.length} max={dcg3.length || 1} degrade donnees={[
-            { libelle: "Problématique retenue", valeur: dcg3.filter((e) => e.rapport.problematiques.some((x) => x.statut === "Validée" || x.statut === "Retenue")).length },
-            { libelle: "Partie 3 validée", valeur: dcg3.filter((e) => e.rapport.partie3.statut === "Validé").length },
-            { libelle: "Version déposée", valeur: dcg3.filter((e) => e.rapport.versions.length > 0).length },
-            { libelle: "Dossier prêt SIEC", valeur: prets, couleur: COULEURS.jalon },
-          ]} />
-        </Card>
-        <Card icon={Briefcase} title="Stages par secteur" subtitle="Les secteurs les plus représentés">
-          {secteurs.length ? <BarresH donnees={secteurs.slice(0, 5).map((l, i) => ({ libelle: l.libelle, valeur: l.valeur, couleur: [COULEURS.bleu, COULEURS.ciel, COULEURS.violet, COULEURS.jalon, COULEURS.ambre][i] }))} /> : <EmptyState icon={Briefcase} title="Aucun secteur renseigné" />}
-        </Card>
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-5">
-        <Card className="xl:col-span-3" icon={AlertTriangle} title="Actions prioritaires" subtitle={alertes.length ? `${bloquants} bloquante${bloquants > 1 ? "s" : ""} · ${alertes.length - bloquants} à surveiller` : undefined} padded={false}>
-          {groupes.length === 0 ? <div className="p-5"><EmptyState icon={CheckCircle2} title="Aucune action en attente">Tous les dossiers sont à jour.</EmptyState></div> : (
-            <ul className="divide-y divide-slate-100">
-              {groupes.map((g) => (
-                <li key={g.type}>
-                  <Link href={ACTION_ALERTE[g.type].href} className="group flex items-center gap-3 px-4 py-3 hover:bg-slate-50/80 sm:px-5">
-                    <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset", g.bloquant ? "bg-rose-50 text-rose-600 ring-rose-100" : "bg-amber-50 text-amber-600 ring-amber-100")}>
-                      {g.bloquant ? <AlertCircle className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-slate-900">{ACTION_ALERTE[g.type].titre}</span>
-                      <span className="block text-xs text-slate-500">{g.bloquant ? "Bloquant" : "À surveiller"} · {g.n} dossier{g.n > 1 ? "s" : ""}</span>
-                    </span>
-                    <span className="tabular hidden rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 sm:inline">{g.n}</span>
-                    <span className="hidden items-center gap-1 text-xs font-medium text-indigo-600 group-hover:underline sm:inline-flex">{ACTION_ALERTE[g.type].bouton}<ChevronRight className="h-3.5 w-3.5" /></span>
-                    <ChevronRight className="h-4 w-4 text-slate-300 sm:hidden" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card className="xl:col-span-2" icon={Users} title="Étudiants à accompagner" subtitle="Les plus d'alertes en premier" padded={false}
-          actions={<Link href="/equipe/etudiants" className="text-xs font-medium text-indigo-600 hover:underline">Tous les étudiants</Link>}>
-          {aAccompagner.length === 0 ? <div className="p-5"><EmptyState icon={CheckCircle2} title="Aucun étudiant en difficulté" /></div> : (
-            <ul className="divide-y divide-slate-100">
-              {aAccompagner.map(({ e, l, b }) => (
-                <li key={e.id}>
-                  <button type="button" onClick={() => setDossier(e.id)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50/80 sm:px-5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600">{e.prenom[0]}{e.nom[0]}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-slate-900">{e.prenom} {e.nom} <span className="font-normal text-slate-400">· {promoLabel(e.promo)}</span></span>
-                      <span className="block truncate text-xs text-slate-500">{l[0].message.split(" : ").slice(1).join(" : ")}</span>
-                    </span>
-                    <Badge tone={b ? "rose" : "amber"}>{l.length}</Badge>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
-
-      <div className="mt-6"><ProchainesEcheances s={s} /></div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
-        <Card className="xl:col-span-3" icon={GraduationCap} title="Avancement par promotion">
+        <Card className="lg:col-span-2" icon={GraduationCap} title="Avancement par promotion" subtitle="Part des étudiants ayant franchi chaque étape">
           <div className="grid gap-6 md:grid-cols-3">
             {(["DCG1", "DCG2", "DCG3"] as const).map((p) => {
               const list = s.etudiants.filter((e) => e.promo === p);
               const n = list.length || 1;
-              const stats = p === "DCG1"
+              const etapes = p === "DCG1"
                 ? [
                     { l: "CV & LM validés", v: list.filter((e) => e.cv.statut === "Validé" && e.lm.statut === "Validé").length },
                     { l: `≥ ${REGLES.candidaturesMinDCG1} candidatures`, v: list.filter((e) => s.candidatures.filter((c) => c.etudiantId === e.id).length >= REGLES.candidaturesMinDCG1).length },
@@ -211,55 +218,21 @@ export default function VueEnsemble() {
                 : [
                     { l: "8 semaines validées", v: conformes8 },
                     { l: "Version déposée", v: list.filter((e) => e.rapport.versions.length > 0).length },
-                    { l: "Prêts SIEC", v: prets },
+                    { l: "Prêts SIEC / Cyclades", v: prets },
                   ];
               return (
                 <div key={p}>
-                  <p className="mb-3 text-sm font-semibold text-slate-800">{promoLabel(p)} <span className="font-normal text-slate-400">· {list.length} étudiants</span></p>
-                  <div className="space-y-3">{stats.map((x) => <ProgressBar key={x.l} label={`${x.l} (${x.v}/${list.length})`} value={x.v} max={n} />)}</div>
+                  <p className="mb-3 text-sm font-semibold text-slate-800">{promoLabel(p)} <span className="font-normal text-slate-500">· {list.length} étudiants</span></p>
+                  <div className="space-y-3">{etapes.map((x) => <ProgressBar key={x.l} label={`${x.l} (${x.v}/${list.length})`} value={x.v} max={n} />)}</div>
                 </div>
               );
             })}
           </div>
         </Card>
-
-        <Card className="xl:col-span-2" icon={Send} title="Raccourcis">
-          <div className="grid grid-cols-2 gap-2">
-            {RACCOURCIS.map((r) => (
-              <Link key={r.label} href={r.href} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-200 transition-colors hover:bg-slate-50 hover:text-slate-900">
-                <r.icon className="h-4 w-4 shrink-0 text-indigo-600" />{r.label}
-              </Link>
-            ))}
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
-            <p><CalendarCheck className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />Quota 8 sem. (DCG 3) : <b className="text-slate-800">{conformes8}/{dcg3.length}</b></p>
-            <p><FileSignature className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />Attestations : <b className="text-slate-800">{attestOk}/{stagesTermines.length}</b></p>
-            <p className="col-span-2"><Send className="mr-1 inline h-3.5 w-3.5 text-indigo-600" />Dossiers prêts SIEC / Cyclades : <b className="text-slate-800">{prets}/{dcg3.length}</b></p>
-          </div>
-        </Card>
       </div>
-
-      <Card className="mt-6" icon={AlertTriangle} title="Toutes les alertes" subtitle="Détail par étudiant, filtrable par type"
-        actions={<SearchInput value={q} onChange={setQ} placeholder="Filtrer les alertes…" />}>
-        <div className="mb-4">
-          <FilterChips options={TYPES.filter((t) => t.value === "tous" || alertes.some((a) => a.type === t.value)).map((t) => ({ ...t, count: t.value === "tous" ? alertes.length : alertes.filter((a) => a.type === t.value).length }))} value={filtre} onChange={setFiltre} />
-        </div>
-        {alertesFiltrees.length === 0 ? <EmptyState icon={CheckCircle2} title="Aucune alerte pour ce filtre" /> : (
-          <ul className="divide-y divide-slate-100">
-            {alertesFiltrees.map((a) => {
-              const e = s.etudiants.find((x) => x.id === a.etudiantId);
-              return (
-                <li key={a.id} className="flex items-start gap-3 py-2.5">
-                  {a.gravite === "bloquant" ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
-                  <p className="flex-1 text-sm text-slate-700">{a.message}</p>
-                  {e && <Badge tone="indigo">{promoLabel(e.promo)}</Badge>}
-                  <button type="button" className="no-print inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline" onClick={() => setDossier(a.etudiantId)}>Dossier <ArrowRight className="h-3 w-3" /></button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+      <Link href="/equipe/statistiques" className="flex items-center justify-between rounded-2xl border border-slate-200/70 bg-white px-4 py-3.5 text-sm font-medium text-slate-800 shadow-carte md:hidden">
+        <span className="flex items-center gap-2.5"><BarChart3 className="h-4 w-4 text-indigo-600" />Conventions, avancement, secteurs</span><ChevronRight className="h-4 w-4 text-slate-400" />
+      </Link>
 
       <DossierEtudiantModal s={s} etudiantId={dossier} onClose={() => setDossier(null)} />
     </div>

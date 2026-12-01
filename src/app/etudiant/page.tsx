@@ -30,9 +30,9 @@ export default function PortailEtudiant() {
 
   const livrables = e.promo === "DCG1"
     ? [
-        { l: "CV", st: e.cv.statut }, { l: "Lettre de motivation", st: e.lm.statut },
-        { l: `Candidatures (${nbCand}/${REGLES.candidaturesMinDCG1})`, st: nbCand >= REGLES.candidaturesMinDCG1 ? "Validé" : "À revoir" },
-        { l: "Fiche Com. Pro", st: e.ficheObservation.statut },
+        { l: "CV", st: e.cv.statut, a: "cv-lm" }, { l: "Lettre de motivation", st: e.lm.statut, a: "cv-lm" },
+        { l: `Candidatures (${nbCand}, objectif ${REGLES.candidaturesMinDCG1})`, st: nbCand >= REGLES.candidaturesMinDCG1 ? "Validé" : "À revoir", a: "candidatures" },
+        { l: "Fiche Com. Pro", st: e.ficheObservation.statut, a: "fiche" },
       ]
     : [
         ...(ficheRequise(e) ? [{ l: "Fiche Com. Pro DCG 1", st: e.ficheObservation.statut }] : []),
@@ -49,9 +49,9 @@ export default function PortailEtudiant() {
           { libelle: "Semaines de stage validées", valeur: `${semainesValidees(s, e)} / ${REGLES.semainesMinimum}` },
           { libelle: "Stages et contrats", valeur: stages.length },
           ...(e.promo === "DCG1"
-            ? [{ libelle: "Candidatures", valeur: `${nbCand} / ${REGLES.candidaturesMinDCG1}` }]
+            ? [{ libelle: nbCand >= REGLES.candidaturesMinDCG1 ? `Candidatures · objectif de ${REGLES.candidaturesMinDCG1} atteint` : `Candidatures · objectif ${REGLES.candidaturesMinDCG1}`, valeur: nbCand }]
             : [{ libelle: "Parties du rapport validées", valeur: `${[e.rapport.partie1, e.rapport.partie2, ...(e.promo === "DCG3" ? [e.rapport.partie3] : [])].filter((x) => x.statut === "Validé").length} / ${e.promo === "DCG3" ? 3 : 2}` }]),
-          { libelle: "Tuteur pédagogique", valeur: tp ? `${tp.prenom} ${tp.nom}` : "—" },
+          { libelle: "Tuteur pédagogique", valeur: tp ? `${tp.prenom} ${tp.nom}` : "Non attribué" },
         ]}>
         {e.statutInscription}{profilAlternance(s, e.id) ? ` · Alternant (${profilAlternance(s, e.id)!.toLowerCase()})` : ""}
       </Bandeau>
@@ -64,7 +64,9 @@ export default function PortailEtudiant() {
           <p className="mt-2 text-xs text-slate-500">{REGLES.semainesMinimum} semaines de stage minimum cumulées sur le cursus, à justifier par attestation employeur avant la clôture des inscriptions en DCG 3 ({formatDate(s.dateClotureInscriptionsDCG3)}).</p>
         </Card>
         <Card title="Mes livrables" icon={FileStack}>
-          <ul className="space-y-2">{livrables.map((l) => <li key={l.l} className="flex items-center justify-between text-sm"><span>{l.l}</span><StatutBadge statut={l.st} /></li>)}</ul>
+          <ul className="-mx-2 space-y-0.5">{livrables.map((l) => <li key={l.l}>{"a" in l && l.a
+            ? <a href={`#${l.a}`} onClick={(ev) => { ev.preventDefault(); document.getElementById(l.a as string)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="flex min-h-9 items-center justify-between gap-2 rounded-md px-2 text-sm text-slate-800 hover:bg-slate-50"><span>{l.l}</span><StatutBadge statut={l.st} /></a>
+            : <div className="flex min-h-9 items-center justify-between gap-2 px-2 text-sm"><span>{l.l}</span><StatutBadge statut={l.st} /></div>}</li>)}</ul>
         </Card>
       </div>
 
@@ -130,7 +132,7 @@ export default function PortailEtudiant() {
 
 function DocumentsCandidature({ e }: { e: Etudiant }) {
   return (
-    <Card title="CV & lettre de motivation" icon={Upload}>
+    <Card id="cv-lm" className="scroll-mt-20" title="CV & lettre de motivation" icon={Upload}>
       <div className="grid gap-4 sm:grid-cols-2">
         {(["cv", "lm"] as const).map((t) => (
           <div key={t} className="rounded-lg border border-slate-200 p-4">
@@ -160,9 +162,9 @@ function MesCandidatures({ e }: { e: Etudiant }) {
   const [f, setF] = useState(vide);
   const cs = s.candidatures.filter((c) => c.etudiantId === e.id).sort((a, b) => b.date.localeCompare(a.date));
   return (
-    <Card title="Mes candidatures" icon={Target} subtitle={`${cs.length} démarche(s) · objectif minimum : ${REGLES.candidaturesMinDCG1}`}
-      actions={<Badge tone={cs.length >= REGLES.candidaturesMinDCG1 ? "emerald" : "amber"}>{cs.length} / {REGLES.candidaturesMinDCG1}</Badge>}>
-      <form className="grid gap-3 rounded-lg bg-slate-50 p-4 sm:grid-cols-3 lg:grid-cols-6" onSubmit={(ev) => {
+    <Card id="candidatures" className="scroll-mt-20" title="Mes candidatures" icon={Target} subtitle={`${cs.length} démarche(s) · objectif minimum : ${REGLES.candidaturesMinDCG1}`}
+      actions={<Badge tone={cs.length >= REGLES.candidaturesMinDCG1 ? "emerald" : "amber"}>{cs.length >= REGLES.candidaturesMinDCG1 ? "Objectif atteint" : `${REGLES.candidaturesMinDCG1 - cs.length} à envoyer`}</Badge>}>
+      <form className="grid gap-3 rounded-lg bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(ev) => {
         ev.preventDefault();
         if (!f.entreprise.trim()) return;
         actions.ajouterCandidature({ ...f, etudiantId: e.id, relances: 0 });
@@ -178,14 +180,14 @@ function MesCandidatures({ e }: { e: Etudiant }) {
       {cs.length === 0 ? <div className="mt-4"><EmptyState title="Aucune candidature enregistrée" /></div> : (
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-2">Organisation</th><th>Type</th><th>Canal</th><th>Date</th><th>Relances</th><th>Statut</th><th /></tr></thead>
+            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-2">Organisation</th><th>Type</th><th>Canal</th><th>Date</th><th>Relances</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {cs.map((c) => (
                 <tr key={c.id}>
-                  <td className="py-2 font-medium">{c.entreprise}<span className="block text-xs font-normal text-slate-400">{c.ville}</span></td>
+                  <td className="py-2 font-medium">{c.entreprise}<span className="block text-xs font-normal text-slate-500">{c.ville}</span></td>
                   <td className="text-xs">{c.typeStructure}</td><td className="text-xs">{c.canal}</td><td className="text-xs">{formatDate(c.date)}</td>
                   <td><Button size="sm" variant="ghost" icon={PhoneCall} title="Enregistrer une relance" onClick={() => { actions.relancerCandidature(c.id); toast("Relance enregistrée"); }}>{c.relances}</Button></td>
-                  <td><Select value={c.statut} onChange={(ev) => actions.majCandidature(c.id, { statut: ev.target.value as StatutCandidature })} className="py-1 text-xs">{STATUTS.map((t) => <option key={t}>{t}</option>)}</Select></td>
+                  <td><Select aria-label={`Statut de la candidature ${c.entreprise}`} value={c.statut} onChange={(ev) => actions.majCandidature(c.id, { statut: ev.target.value as StatutCandidature })} className="py-1 text-xs">{STATUTS.map((t) => <option key={t}>{t}</option>)}</Select></td>
                   <td className="text-right"><Button size="sm" variant="ghost" icon={Trash2} aria-label="Supprimer" onClick={() => actions.supprimerCandidature(c.id)} /></td>
                 </tr>
               ))}
@@ -202,9 +204,17 @@ function FicheForm({ e }: { e: Etudiant }) {
   const [f, setF] = useState<Record<RubriqueKey, string>>({ cadreActeurs: fo.cadreActeurs, canalSupport: fo.canalSupport, natureSituation: fo.natureSituation, leviersFreins: fo.leviersFreins, bilanReflexif: fo.bilanReflexif });
   const verrou = fo.statut === "Validé" || fo.statut === "Déposé";
   const remplies = Object.values(f).filter((v) => v.trim().length >= 20).length;
+  // Fiche repliée par défaut : elle n'allonge plus la page tant qu'on ne la remplit pas
+  const [ouvert, setOuvert] = useState(fo.statut === "À revoir");
   return (
-    <Card title="Fiche d'observation d'une situation de communication professionnelle" icon={MessagesSquare}
+    <Card id="fiche" className="scroll-mt-20" title="Fiche d'observation d'une situation de communication professionnelle" icon={MessagesSquare}
       subtitle="5 rubriques guidées — passerelle directe vers la Partie 2 du rapport en DCG 2" actions={<StatutBadge statut={fo.statut} />}>
+      {!ouvert ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-600">{verrou ? (fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${remplies} rubrique${remplies > 1 ? "s" : ""} complétée${remplies > 1 ? "s" : ""} sur 5.`} À rédiger après une situation observée pendant le stage.</p>
+          <Button variant="secondary" icon={MessagesSquare} onClick={() => setOuvert(true)}>{verrou ? "Voir la fiche" : remplies ? "Reprendre la fiche" : "Remplir la fiche"}</Button>
+        </div>
+      ) : <>
       {fo.commentaire && <div className="mb-3"><Callout tone={fo.statut === "Validé" ? "emerald" : "amber"} title="Retour de l'équipe">{fo.commentaire}</Callout></div>}
       {verrou && <div className="mb-3"><Callout icon={Lock}>{fo.statut === "Validé" ? "Fiche validée : elle sera rappelée en DCG 2 pour la Partie 2." : "Fiche déposée, en attente de validation par l'équipe."}</Callout></div>}
       <div className="space-y-4">
@@ -223,6 +233,7 @@ function FicheForm({ e }: { e: Etudiant }) {
           </div>
         </div>
       )}
+      </>}
     </Card>
   );
 }
@@ -238,10 +249,10 @@ function Journal({ e }: { e: Etudiant }) {
         <Button type="submit" icon={Plus}>Ajouter</Button>
       </form>
       <ul className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-        {e.journal.length === 0 && <li className="text-sm text-slate-400">Aucune entrée.</li>}
+        {e.journal.length === 0 && <li className="text-sm text-slate-500">Aucune entrée.</li>}
         {e.journal.map((j) => (
           <li key={j.id} className="group flex items-start justify-between gap-2 rounded-lg border border-slate-200 p-2.5 text-sm">
-            <div><p className="text-xs text-slate-400">{formatDate(j.date)}</p><p className="text-slate-700">{j.texte}</p></div>
+            <div><p className="text-xs text-slate-500">{formatDate(j.date)}</p><p className="text-slate-700">{j.texte}</p></div>
             <button type="button" onClick={() => actions.supprimerJournal(e.id, j.id)} className="text-slate-300 opacity-0 transition group-hover:opacity-100 hover:text-rose-500" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
           </li>
         ))}
@@ -269,7 +280,7 @@ function Problematiques({ e }: { e: Etudiant }) {
         <form className="mt-3 space-y-2 rounded-lg bg-slate-50 p-3" onSubmit={(ev) => { ev.preventDefault(); if (f.intitule.trim()) { actions.ajouterProblematique(e.id, { intitule: f.intitule.trim(), ue: f.ue }); setF({ ...f, intitule: "" }); toast("Piste proposée"); } }}>
           <Field label="Intitulé de la problématique"><Input value={f.intitule} onChange={(ev) => setF({ ...f, intitule: ev.target.value })} placeholder="Comment… ? En quoi… ?" /></Field>
           <div className="flex gap-2">
-            <Select value={f.ue} onChange={(ev) => setF({ ...f, ue: ev.target.value as UE })}>{UES.filter((u) => u.technique).map((u) => <option key={u.code} value={u.code}>{u.code} — {u.libelle}</option>)}</Select>
+            <Select aria-label="UE de la problématique" value={f.ue} onChange={(ev) => setF({ ...f, ue: ev.target.value as UE })}>{UES.filter((u) => u.technique).map((u) => <option key={u.code} value={u.code}>{u.code} — {u.libelle}</option>)}</Select>
             <Button type="submit" icon={Plus}>Proposer</Button>
           </div>
         </form>

@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock, FileCheck2, Download } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees } from "@/lib/rules";
+import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, today } from "@/lib/rules";
 import type { Stage } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { EvaluationEtoiles, JaugeSemaines, ProchainesEcheances, VisitePrevue } from "@/components/shared";
@@ -33,6 +33,8 @@ export default function EspaceTuteur() {
         {t.fonction} · accès externe sécurisé, sans mot de passe.
       </Bandeau>
 
+      {stages.length > 0 && <AFaire stages={stages} choisir={(id, ancre) => { setSel(id); setTimeout(() => document.getElementById(ancre)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} />}
+
       <ProchainesEcheances s={s} guides={["TUTEUR"]} />
 
       {stages.length === 0 ? <EmptyState title="Aucun stagiaire rattaché à votre compte" /> : (
@@ -42,7 +44,7 @@ export default function EspaceTuteur() {
               {stages.map((st) => { const e = s.etudiants.find((x) => x.id === st.etudiantId); return (
                 <button key={st.id} type="button" onClick={() => setSel(st.id)}
                   className={cx("rounded-lg px-3 py-2 text-left text-sm ring-1 ring-inset transition", st.id === stage.id ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")}>
-                  <span className="font-medium">{e?.prenom} {e?.nom}</span><span className={cx("block text-xs", st.id === stage.id ? "text-indigo-100" : "text-slate-400")}>{libelleStage(st)} · {formatDate(st.dateDebut)}</span>
+                  <span className="font-medium">{e?.prenom} {e?.nom}</span><span className={cx("block text-xs", st.id === stage.id ? "text-indigo-100" : "text-slate-500")}>{libelleStage(st)} · {formatDate(st.dateDebut)}</span>
                 </button>
               ); })}
             </div>
@@ -51,6 +53,47 @@ export default function EspaceTuteur() {
         </>
       )}
     </div>
+  );
+}
+
+type Tache = { id: string; stageId: string; ancre: string; titre: string; detail: string; urgent: boolean; bouton: string; icone: typeof PenLine };
+
+/** Ce que le tuteur doit faire maintenant, tous stagiaires confondus : affiché en tête de l'espace. */
+function AFaire({ stages, choisir }: { stages: Stage[]; choisir: (stageId: string, ancre: string) => void }) {
+  const s = useAppState();
+  const t = today();
+  const taches: Tache[] = stages.flatMap((st) => {
+    const e = s.etudiants.find((x) => x.id === st.etudiantId);
+    const nom = e ? `${e.prenom} ${e.nom}` : "le stagiaire";
+    const l: Tache[] = [];
+    if (!st.contrat && st.conventionDoc && !st.conventionDoc.signatures.tuteur && !st.conventionManuelle && st.conventionDoc.signatures.etudiant)
+      l.push({ id: st.id + "-conv", stageId: st.id, ancre: "tache-convention", titre: `Signer la convention de ${nom}`, detail: `${libelleStage(st)} · début le ${formatDate(st.dateDebut)}`, urgent: true, bouton: "Signer", icone: FileSignature });
+    if (st.dateDebut <= t && !st.evaluation)
+      l.push({ id: st.id + "-eval", stageId: st.id, ancre: "tache-evaluation", titre: `Évaluer ${nom}`, detail: `4 critères notés de 1 à 5 · fin le ${formatDate(st.dateFin)}`, urgent: st.dateFin <= t, bouton: "Évaluer", icone: Award });
+    if (st.dateFin <= t && st.attestation.statut === "Manquante")
+      l.push({ id: st.id + "-att", stageId: st.id, ancre: "tache-attestation", titre: `Signer l'attestation de ${nom}`, detail: `Indispensable pour créditer ${st.semaines} semaines`, urgent: true, bouton: "Signer", icone: PenLine });
+    if (!st.visaConfidentialite && e && problematiqueRetenue(e))
+      l.push({ id: st.id + "-visa", stageId: st.id, ancre: "tache-visa", titre: `Viser la confidentialité du rapport de ${nom}`, detail: "Une case à cocher", urgent: false, bouton: "Viser", icone: ShieldCheck });
+    return l;
+  }).sort((a, b) => Number(b.urgent) - Number(a.urgent));
+
+  return (
+    <Card className="mb-6" icon={CheckCircle2} title="Ce que vous avez à faire" subtitle={taches.length ? `${taches.length} action${taches.length > 1 ? "s" : ""} en attente de votre part` : undefined} padded={taches.length === 0}>
+      {taches.length === 0 ? <p className="text-sm text-slate-600">Rien à faire pour l&apos;instant. Vous recevrez un e-mail lorsqu&apos;une signature ou une évaluation vous sera demandée.</p> : (
+        <ul className="divide-y divide-slate-100">
+          {taches.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:px-5">
+              <span className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset", x.urgent ? "bg-amber-50 text-amber-700 ring-amber-100" : "bg-slate-50 text-slate-600 ring-slate-200")}><x.icone className="h-4 w-4" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-slate-900">{x.titre}</span>
+                <span className="block text-xs text-slate-500">{x.detail}</span>
+              </span>
+              <Button className="w-full sm:w-auto" variant={x.urgent ? "primary" : "secondary"} onClick={() => choisir(x.stageId, x.ancre)}>{x.bouton}</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -73,14 +116,14 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
 
   return (
     <div className="grid gap-5 lg:grid-cols-3">
-      <div className="space-y-5 lg:col-span-1">
+      <div className="space-y-5 lg:sticky lg:top-20 lg:col-span-1 lg:self-start">
         <Card title={stage.contrat ? "Fiche de l'alternant" : "Fiche du stagiaire"} icon={UserRound}>
           <p className="text-lg font-semibold text-slate-900">{e.prenom} {e.nom}</p>
           <div className="mt-1 flex flex-wrap gap-1.5"><Badge tone="indigo">{promoLabel(e.promo)}</Badge><Badge>{libelleStage(stage)}</Badge></div>
           <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex gap-2"><Building2 className="h-4 w-4 shrink-0 text-slate-400" /><dd>{stage.entreprise}, {stage.ville}</dd></div>
-            <div className="flex gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-slate-400" /><dd>{formatDate(stage.dateDebut)} → {formatDate(stage.dateFin)} · {stage.semaines} semaines{stage.contrat ? ` en entreprise (${stage.contrat.rythme})` : ""}</dd></div>
-            <div className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-slate-400" /><dd>{e.email}</dd></div>
+            <div className="flex gap-2"><Building2 className="h-4 w-4 shrink-0 text-slate-500" /><dd>{stage.entreprise}, {stage.ville}</dd></div>
+            <div className="flex gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-slate-500" /><dd>{formatDate(stage.dateDebut)} → {formatDate(stage.dateFin)} · {stage.semaines} semaines{stage.contrat ? ` en entreprise (${stage.contrat.rythme})` : ""}</dd></div>
+            <div className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-slate-500" /><dd>{e.email}</dd></div>
           </dl>
           {stage.visite?.enseignantId && stage.visite.statut !== "Annulée" && <div className="mt-3 rounded-lg bg-sky-50 p-3"><VisitePrevue s={s} st={stage} /></div>}
           <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
@@ -98,18 +141,18 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
         </Card>
       </div>
 
-      <div className="space-y-5 lg:col-span-2">
+      <div className="order-first space-y-5 lg:order-none lg:col-span-2">
         {stage.contrat ? (
           <Card title="Contrat d'alternance et entretiens de suivi" icon={Repeat} subtitle="Les entretiens réunissent l'enseignant référent, vous et l'alternant, à plusieurs moments de l'année" actions={<BadgeConvention st={stage} />}>
             <EncartAlternance s={s} st={stage} pour="tuteur" />
           </Card>
         ) : (
-          <Card title="Convention de stage" icon={FileSignature} actions={<BadgeConvention st={stage} />}>
+          <Card className="scroll-mt-20" id="tache-convention" title="Convention de stage" icon={FileSignature} actions={<BadgeConvention st={stage} />}>
             <ConventionPanel s={s} st={stage} role="tuteur" signataire={{ nom: signataire.split(",")[0], qualite: `${signataire.split(", ").slice(1).join(", ")}, ${stage.entreprise}` }} />
           </Card>
         )}
 
-        <Card title={stage.contrat ? "Évaluation professionnelle de l'alternant" : "Évaluation professionnelle de fin de stage"} icon={Award} subtitle="Synchronisée immédiatement dans le dossier pluriannuel de l'étudiant"
+        <Card className="scroll-mt-20" id="tache-evaluation" title={stage.contrat ? "Évaluation professionnelle de l'alternant" : "Évaluation professionnelle de fin de stage"} icon={Award} subtitle="Synchronisée immédiatement dans le dossier pluriannuel de l'étudiant"
           actions={stage.evaluation ? <Badge tone="emerald" icon={CheckCircle2}>Transmise le {formatDate(stage.evaluation.date)}</Badge> : <Badge>À compléter</Badge>}>
           <p className="mb-2 text-xs text-slate-500">1 = insuffisant · 3 = conforme aux attentes · 5 = excellent</p>
           <EvaluationEtoiles label="Compétences techniques (comptabilité, gestion, outils)" value={ev.competencesTechniques} onChange={(n) => setEv({ ...ev, competencesTechniques: n })} />
@@ -117,12 +160,13 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           <EvaluationEtoiles label="Autonomie & prise d'initiative" value={ev.autonomie} onChange={(n) => setEv({ ...ev, autonomie: n })} />
           <EvaluationEtoiles label="Appréciation globale" value={ev.appreciationGlobale} onChange={(n) => setEv({ ...ev, appreciationGlobale: n })} />
           <div className="mt-3"><Field label="Commentaire libre"><Textarea rows={3} value={ev.commentaire} onChange={(x) => setEv({ ...ev, commentaire: x.target.value })} placeholder="Points forts, axes de progrès…" /></Field></div>
-          <div className="mt-3 flex justify-end">
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
+            {!evalComplete && <span className="text-xs text-slate-500">Notez les 4 critères pour transmettre l&apos;évaluation.</span>}
             <Button icon={Award} disabled={!evalComplete} onClick={() => { actions.enregistrerEvaluation(stage.id, ev); toast("Évaluation transmise au dossier de l'étudiant"); }}>{stage.evaluation ? "Mettre à jour l'évaluation" : "Transmettre l'évaluation"}</Button>
           </div>
         </Card>
 
-        <Card title={stage.contrat ? "Fin de contrat et attestation de l'employeur" : "Fin de stage et attestation"} icon={PenLine} actions={<StatutBadge statut={stage.attestation.statut} />}>
+        <Card className="scroll-mt-20" id="tache-attestation" title={stage.contrat ? "Fin de contrat et attestation de l'employeur" : "Fin de stage et attestation"} icon={PenLine} actions={<StatutBadge statut={stage.attestation.statut} />}>
           <div className="space-y-3">
             {signee ? (
               <Callout tone="emerald" icon={CheckCircle2} title="Fin de stage confirmée">
@@ -139,6 +183,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
                     : <>a effectué un stage du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit une durée effective de <b>{stage.semaines} semaines</b>.</>}
                 </div>
                 <Checkbox checked={certif} onChange={setCertif} label="Je certifie l'exactitude des informations ci-dessus." />
+                {!certif && <p className="text-xs text-slate-500">Cochez la case de certification pour activer la confirmation.</p>}
                 <Button variant="success" icon={PenLine} disabled={!certif} onClick={() => { actions.signerAttestationTuteur(stage.id, signataire); toast("Fin de stage confirmée : l'équipe vérifiera l'attestation officielle"); }}>Confirmer la fin du stage</Button>
               </>
             )}
@@ -149,12 +194,12 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           </div>
         </Card>
 
-        <Card title="Visa de confidentialité" icon={ShieldCheck} actions={stage.visaConfidentialite ? <Badge tone="emerald" icon={Lock}>Visa donné</Badge> : <Badge tone="amber">En attente</Badge>}>
+        <Card className="scroll-mt-20" id="tache-visa" title="Visa de confidentialité" icon={ShieldCheck} actions={stage.visaConfidentialite ? <Badge tone="emerald" icon={Lock}>Visa donné</Badge> : <Badge tone="amber">En attente</Badge>}>
           {pb ? <p className="mb-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" />Sujet du rapport : <b>{pb.intitule}</b> <span className="text-xs text-slate-500">({pb.ue} — {libelleUE(pb.ue)})</span></p>
             : <p className="mb-3 text-sm text-slate-500">Le sujet du rapport n&apos;est pas encore arrêté ; le visa porte sur l&apos;utilisation des informations observées pendant le stage.</p>}
           <Checkbox checked={stage.visaConfidentialite} onChange={(v) => { actions.setVisaConfidentialite(stage.id, v); toast(v ? "Visa de confidentialité enregistré" : "Visa retiré", v ? "success" : "info"); }}
             label="Je confirme que le sujet du rapport et les informations utilisées respectent le secret professionnel et les intérêts de l'organisation." />
-          {stage.visaConfidentialiteDate && <p className="mt-2 text-xs text-slate-400">Horodatage : {formatDateHeure(stage.visaConfidentialiteDate)}</p>}
+          {stage.visaConfidentialiteDate && <p className="mt-2 text-xs text-slate-500">Horodatage : {formatDateHeure(stage.visaConfidentialiteDate)}</p>}
         </Card>
       </div>
     </div>

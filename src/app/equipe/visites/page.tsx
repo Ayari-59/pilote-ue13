@@ -43,11 +43,11 @@ export default function VisitesStage() {
 
   return (
     <div>
-      <PageHeader icon={MapPin} title="Visites de stage"
+      <PageHeader eyebrow="Suivi des stages" icon={MapPin} title="Visites de stage"
         subtitle="Répartition des visites entre les professeurs, planification, consignes et compte rendu de visite. Les visites concernent les stages de DCG 1 et de DCG 2."
         actions={<>
-          <Button variant="secondary" icon={BookOpen} onClick={() => setConsignesOuvertes(true)}>Consignes du professeur visiteur</Button>
-          <Button icon={Wand2} disabled={!propositions.length} onClick={() => setApercu(true)}>Répartition automatique ({propositions.length})</Button>
+          <Button variant="secondary" icon={BookOpen} onClick={() => setConsignesOuvertes(true)}>Consignes du visiteur</Button>
+          <Button icon={Wand2} disabled={!propositions.length} onClick={() => setApercu(true)}>Répartir automatiquement ({propositions.length})</Button>
         </>} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -71,7 +71,7 @@ export default function VisitesStage() {
                 const max = p.visites.maxParEnseignant;
                 return (
                   <tr key={t.id}>
-                    <td className="px-5 py-3"><div className="flex items-center gap-2"><Avatar prenom={t.prenom} nom={t.nom} /><div><p className="font-medium">{t.prenom} {t.nom}{t.id === moi && <Badge tone="indigo" className="ml-1">Vous</Badge>}</p><p className="text-xs text-slate-400">{t.fonction}</p></div></div></td>
+                    <td className="px-5 py-3"><div className="flex items-center gap-2"><Avatar prenom={t.prenom} nom={t.nom} /><div><p className="font-medium">{t.prenom} {t.nom}{t.id === moi && <Badge tone="indigo" className="ml-1">Vous</Badge>}</p><p className="text-xs text-slate-500">{t.fonction}</p></div></div></td>
                     <td className="px-3 py-3"><div className="mb-1 flex justify-between text-xs"><span className="font-semibold">{n}{max ? ` / ${max}` : ""} visite(s)</span>{max > 0 && n >= max && <Badge tone="rose">Complet</Badge>}</div>{max > 0 && <ProgressBar value={n} max={max} size="sm" tone={n >= max ? "rose" : n / max > 0.7 ? "amber" : "emerald"} />}</td>
                     <td className="px-3 py-3 text-xs">{siennes.filter((st) => statutDe(st) === "Effectuée").length}</td>
                     <td className="px-3 py-3 text-xs text-slate-600">{[...new Set(siennes.map((st) => st.ville).filter(Boolean))].join(", ") || "—"}</td>
@@ -92,18 +92,18 @@ export default function VisitesStage() {
           ...(alertes.length ? [{ value: "alertes" as const, label: "Alertes", count: alertes.length }] : []),
           ...(moi ? [{ value: "miennes" as const, label: "Mes visites", count: stages.filter((st) => st.visite?.enseignantId === moi).length }] : []),
         ]} /><SearchInput value={q} onChange={setQ} placeholder="Élève, entreprise, ville…" /></>}>
-        {liste.length === 0 ? <p className="px-5 py-8 text-center text-sm text-slate-400">Aucune visite dans ce filtre. Les visites apparaissent dès qu&apos;un stage de DCG 1 ou DCG 2 est enregistré.</p> : (
+        {liste.length === 0 ? <p className="px-5 py-8 text-center text-sm text-slate-500">Aucune visite dans ce filtre. Les visites apparaissent dès qu&apos;un stage de DCG 1 ou DCG 2 est enregistré.</p> : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Élève</th><th className="px-3 py-2.5">Entreprise et période</th><th className="px-3 py-2.5">Professeur visiteur</th><th className="px-3 py-2.5">Date, heure et mode</th><th className="px-3 py-2.5">Statut</th><th /></tr></thead>
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Élève</th><th className="px-3 py-2.5">Entreprise et période</th><th className="px-3 py-2.5">Professeur visiteur</th><th className="px-3 py-2.5">Date, heure et mode</th><th className="px-3 py-2.5">Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {liste.map((st) => {
                   const e = etu(st); const v = st.visite; const statut = statutDe(st);
                   const horsPeriode = v?.date && (v.date < st.dateDebut || v.date > st.dateFin);
                   return (
-                    <tr key={st.id} className={statut === "Annulée" ? "text-slate-400" : undefined}>
+                    <tr key={st.id} className={statut === "Annulée" ? "text-slate-500" : undefined}>
                       <td className="px-5 py-2.5"><p className="font-medium">{e ? `${e.prenom} ${e.nom}` : "—"}</p><Badge tone="indigo">{promoLabel(st.niveau)}</Badge></td>
-                      <td className="px-3 py-2.5"><p>{st.entreprise}</p><p className="text-xs text-slate-400">{st.ville}</p><p className="text-xs text-slate-500">{formatDate(st.dateDebut)} → {formatDate(st.dateFin)}</p></td>
+                      <td className="px-3 py-2.5"><p>{st.entreprise}</p><p className="text-xs text-slate-500">{st.ville}</p><p className="text-xs text-slate-500">{formatDate(st.dateDebut)} → {formatDate(st.dateFin)}</p></td>
                       <td className="px-3 py-2.5">
                         <Select aria-label="Professeur visiteur" className="min-w-[12rem]" value={v?.enseignantId ?? ""} disabled={statut === "Effectuée"} onChange={(ev) => choisirProf(st, ev.target.value)}>
                           <option value="">— Non attribué —</option>
@@ -116,7 +116,7 @@ export default function VisitesStage() {
                           <Input type="time" aria-label="Heure de visite" className="w-24" value={v?.heure ?? ""} disabled={statut === "Effectuée"} onChange={(ev) => actions.majVisite(st.id, { heure: ev.target.value || undefined })} />
                           <Select aria-label="Mode de visite" className="w-[15rem]" value={v?.mode ?? "Sur place"} disabled={statut === "Effectuée"} onChange={(ev) => actions.majVisite(st.id, { mode: ev.target.value as ModeVisite })}>{MODES.map((m) => <option key={m} value={m}>{m}</option>)}</Select>
                         </div>
-                        {horsPeriode && <p className="mt-1 text-xs text-amber-600">En dehors de la période du stage</p>}
+                        {horsPeriode && <p className="mt-1 text-xs text-amber-700">En dehors de la période du stage</p>}
                       </td>
                       <td className="px-3 py-2.5"><Badge tone={toneStatut[statut]}>{statut}</Badge>{v?.compteRendu?.alerte && <Badge tone="rose" icon={AlertTriangle} className="ml-1">Alerte</Badge>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
@@ -140,7 +140,7 @@ export default function VisitesStage() {
         <table className="mt-4 min-w-full text-sm">
           <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-2">Élève</th><th>Entreprise</th><th>Professeur proposé</th><th>Motif</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
-            {propositions.map((r) => { const st = s.stages.find((x) => x.id === r.stageId)!; const e = etu(st); return <tr key={r.stageId}><td className="py-2 font-medium">{e?.prenom} {e?.nom}</td><td className="text-xs">{st.entreprise}<span className="block text-slate-400">{st.ville}</span></td><td>{nomEns(s, r.enseignantId)}</td><td className="text-xs text-slate-500">{r.raison}</td></tr>; })}
+            {propositions.map((r) => { const st = s.stages.find((x) => x.id === r.stageId)!; const e = etu(st); return <tr key={r.stageId}><td className="py-2 font-medium">{e?.prenom} {e?.nom}</td><td className="text-xs">{st.entreprise}<span className="block text-slate-500">{st.ville}</span></td><td>{nomEns(s, r.enseignantId)}</td><td className="text-xs text-slate-500">{r.raison}</td></tr>; })}
           </tbody>
         </table>
         {propositions.length < sansProf.length && <div className="mt-3"><Callout tone="amber">{sansProf.length - propositions.length} visite(s) ne peuvent pas être réparties : tous les professeurs ont atteint le maximum.</Callout></div>}
@@ -185,7 +185,7 @@ function ConsignesCard({ s }: { s: AppState }) {
         <div className="space-y-3">
           {brouillon.map((c, i) => (
             <div key={i} className="flex gap-2 rounded-lg border border-slate-200 p-3">
-              <span className="mt-2 text-xs font-semibold text-slate-400">{i + 1}</span>
+              <span className="mt-2 text-xs font-semibold text-slate-500">{i + 1}</span>
               <div className="flex-1 space-y-2">
                 <Input aria-label={`Titre de la consigne ${i + 1}`} value={c.titre} onChange={(e) => setBrouillon(brouillon.map((x, k) => k === i ? { ...x, titre: e.target.value } : x))} />
                 <Textarea aria-label={`Texte de la consigne ${i + 1}`} value={c.texte} onChange={(e) => setBrouillon(brouillon.map((x, k) => k === i ? { ...x, texte: e.target.value } : x))} />
@@ -254,7 +254,7 @@ function FicheVisite({ s, stageId, onClose }: { s: AppState; stageId: string; on
             <div className="md:col-span-2"><dt className="text-xs text-slate-500">{lien}</dt><dd className="whitespace-pre-line">{cr.lienUE13 || "—"}</dd></div>
             <div className="md:col-span-2"><dt className="text-xs text-slate-500">Points de vigilance</dt><dd className="whitespace-pre-line">{cr.pointsVigilance || "—"}{cr.alerte && <Badge tone="rose" icon={AlertTriangle} className="ml-2">Alerte transmise à la coordination</Badge>}</dd></div>
             <div className="md:col-span-2"><dt className="text-xs text-slate-500">Suite à donner</dt><dd className="whitespace-pre-line">{cr.suite || "—"}</dd></div>
-            <p className="text-xs text-slate-400 md:col-span-2">Rédigé par {cr.redigePar}{cr.redigeLe ? ` le ${formatDate(cr.redigeLe.slice(0, 10))}` : ""}</p>
+            <p className="text-xs text-slate-500 md:col-span-2">Rédigé par {cr.redigePar}{cr.redigeLe ? ` le ${formatDate(cr.redigeLe.slice(0, 10))}` : ""}</p>
           </dl>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">

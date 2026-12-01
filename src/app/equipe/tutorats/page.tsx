@@ -23,9 +23,9 @@ export default function Tutorats() {
 
   return (
     <div>
-      <PageHeader icon={Scale} title="Équité & répartition des tutorats"
+      <PageHeader eyebrow="Suivi des stages" icon={Scale} title="Équité & répartition des tutorats"
         subtitle="Compteur en temps réel du suivi individuel de rapport par enseignant, distinct des heures d'enseignement UE 13. L'attribution automatique croise l'UE de la problématique et la spécialité / charge disponible."
-        actions={<Button icon={Wand2} disabled={!sans.length} onClick={() => setApercu(true)}>Attribution automatique équitable ({sans.length})</Button>} />
+        actions={<Button icon={Wand2} disabled={!sans.length} onClick={() => setApercu(true)}>Attribuer automatiquement ({sans.length})</Button>} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <StatCard label="Étudiants suivis" icon={UserCheck} value={totalSuivis} hint={`sur ${totalCapacite} places de tutorat`} />
@@ -43,9 +43,9 @@ export default function Tutorats() {
                 const tutores = s.etudiants.filter((e) => e.tuteurPedagogiqueId === t.id);
                 return (
                   <tr key={t.id}>
-                    <td className="px-5 py-3"><div className="flex items-center gap-2"><Avatar prenom={t.prenom} nom={t.nom} /><div><p className="font-medium">{t.prenom} {t.nom}</p><p className="text-xs text-slate-400">{t.fonction}</p></div></div></td>
+                    <td className="px-5 py-3"><div className="flex items-center gap-2"><Avatar prenom={t.prenom} nom={t.nom} /><div><p className="font-medium">{t.prenom} {t.nom}</p><p className="text-xs text-slate-500">{t.fonction}</p></div></div></td>
                     <td className="px-3 py-3"><div className="flex flex-wrap gap-1">{t.specialites.map((u) => <Badge key={u} tone={u === "UE 13" ? "indigo" : "sky"}>{u}</Badge>)}</div></td>
-                    <td className="px-3 py-3">{t.heuresUE13 ? <span className="font-medium">{t.heuresUE13} h / an</span> : <span className="text-xs text-slate-400">—</span>}</td>
+                    <td className="px-3 py-3">{t.heuresUE13 ? <span className="font-medium">{t.heuresUE13} h / an</span> : <span className="text-xs text-slate-500">—</span>}</td>
                     <td className="px-3 py-3"><div className="mb-1 flex justify-between text-xs"><span className="font-semibold">{n} / {t.capaciteTutorat} étudiants</span>{n >= t.capaciteTutorat && <Badge tone="rose">Complet</Badge>}</div><ProgressBar value={n} max={t.capaciteTutorat} size="sm" tone={n >= t.capaciteTutorat ? "rose" : n / t.capaciteTutorat > 0.7 ? "amber" : "emerald"} /></td>
                     <td className="px-3 py-3 text-xs text-slate-600">{tutores.map((e) => `${e.prenom} ${e.nom[0]}.`).join(", ") || "—"}</td>
                   </tr>
@@ -67,9 +67,9 @@ export default function Tutorats() {
                 <tr key={e.id}>
                   <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}</td>
                   <td className="px-3 py-2.5"><Badge tone="indigo">{promoLabel(e.promo)}</Badge></td>
-                  <td className="px-3 py-2.5 text-xs">{pb ? <><Badge tone="sky">{pb.ue}</Badge> <span className="text-slate-600">{pb.intitule.slice(0, 60)}{pb.intitule.length > 60 ? "…" : ""}</span></> : <span className="text-slate-400">Aucune piste</span>}</td>
+                  <td className="px-3 py-2.5 text-xs">{pb ? <><Badge tone="sky">{pb.ue}</Badge> <span className="text-slate-600">{pb.intitule.slice(0, 60)}{pb.intitule.length > 60 ? "…" : ""}</span></> : <span className="text-slate-500">Aucune piste</span>}</td>
                   <td className="px-3 py-2.5">
-                    <Select value={e.tuteurPedagogiqueId ?? ""} onChange={(ev) => { actions.setTuteurPedagogique(e.id, ev.target.value); toast("Tuteur pédagogique mis à jour"); }} className="max-w-xs">
+                    <Select aria-label={`Tuteur pédagogique de ${e.prenom} ${e.nom}`} value={e.tuteurPedagogiqueId ?? ""} onChange={(ev) => { actions.setTuteurPedagogique(e.id, ev.target.value); toast("Tuteur pédagogique mis à jour"); }} className="max-w-xs">
                       <option value="">— Non attribué —</option>
                       {s.enseignants.map((t) => { const n = chargeTutorat(s, t.id); return <option key={t.id} value={t.id} disabled={n >= t.capaciteTutorat && e.tuteurPedagogiqueId !== t.id}>{t.prenom} {t.nom} ({n}/{t.capaciteTutorat}){pb && t.specialites.includes(pb.ue) ? " ★" : ""}</option>; })}
                     </Select>

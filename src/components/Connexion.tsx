@@ -21,7 +21,7 @@ const GARANTIES = [
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-[#f4f4f0]">
-      <div className="relative hidden w-[44%] max-w-[640px] flex-col justify-between overflow-hidden bg-nuit-900 px-12 py-11 text-white lg:flex">
+      <aside aria-label="Présentation de SupStage" className="relative hidden w-[44%] max-w-[640px] flex-col justify-between overflow-hidden bg-nuit-900 px-12 py-11 text-white lg:flex">
         {/* Trame discrète + tracé du S en filigrane */}
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_70%_30%,black,transparent_70%)]" />
         <svg aria-hidden viewBox="0 0 48 48" className="pointer-events-none absolute -bottom-40 -right-40 h-[520px] w-[520px] opacity-[0.045]">
@@ -52,9 +52,9 @@ function Cadre({ children }: { children: React.ReactNode }) {
         <ul className="relative flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-6 text-xs text-slate-400">
           {GARANTIES.map((g) => <li key={g.texte} className="flex items-center gap-1.5"><g.icone className="h-3.5 w-3.5 text-jalon-300" />{g.texte}</li>)}
         </ul>
-      </div>
+      </aside>
 
-      <div className="flex flex-1 flex-col px-4 py-8 sm:px-8">
+      <main className="flex flex-1 flex-col px-4 py-8 sm:px-8">
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-[26rem]">
             <div className="relative mb-6 overflow-hidden rounded-2xl bg-nuit-900 p-5 text-white lg:hidden">
@@ -74,8 +74,8 @@ function Cadre({ children }: { children: React.ReactNode }) {
             </ul>
           </div>
         </div>
-        <p className="mt-8 text-center text-xs text-slate-400">SupStage · Équipe pédagogique, étudiants et tuteurs entreprise</p>
-      </div>
+        <p className="mt-8 text-center text-xs text-slate-500">SupStage · Équipe pédagogique, étudiants et tuteurs entreprise</p>
+      </main>
     </div>
   );
 }
@@ -87,8 +87,8 @@ function ApercuProduit() {
   return (
     <div aria-hidden className="relative mt-7 rounded-2xl bg-white p-4 text-slate-800 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)]">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Aperçu · tableau de bord</p>
-        <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 ring-1 ring-inset ring-rose-100">3 actions bloquantes</span>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Aperçu · tableau de bord</p>
+        <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-600 ring-1 ring-inset ring-rose-100">3 actions bloquantes</span>
       </div>
       <div className="mt-3 flex items-center gap-4">
         <div className="relative h-[68px] w-[68px] shrink-0">
@@ -101,7 +101,7 @@ function ApercuProduit() {
         <div className="min-w-0 flex-1 space-y-2">
           {[["Partie 1 validée", 75, "#1D4F91"], ["Partie 2 validée", 50, "#5B9BD5"], ["Version définitive", 30, "#13A38F"]].map(([l, w, c]) => (
             <div key={l as string}>
-              <div className="flex justify-between text-[11px]"><span className="text-slate-600">{l}</span><span className="font-semibold">{w} %</span></div>
+              <div className="flex justify-between text-xs"><span className="text-slate-600">{l}</span><span className="font-semibold">{w} %</span></div>
               <div className="mt-0.5 h-1.5 rounded-full bg-[#EEF1F5]"><div className="h-full rounded-full" style={{ width: `${w}%`, background: c as string }} /></div>
             </div>
           ))}
@@ -111,13 +111,15 @@ function ApercuProduit() {
   );
 }
 
+// Lien discret : la démonstration ne doit pas concurrencer la vraie connexion
 const LienDemo = () => (
-  <div className="mt-6 border-t border-slate-100 pt-5">
-    <button type="button" onClick={() => choisirDemo(true)} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-slate-600 ring-1 ring-inset ring-slate-200 transition-colors hover:bg-slate-50 hover:text-slate-900">
-      <PlayCircle className="h-4 w-4 text-jalon-500" /> Voir la démonstration
-    </button>
-    <p className="mt-2 text-center text-xs text-slate-400">Données fictives, sans compte ni inscription.</p>
-  </div>
+  <p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
+    Découvrir SupStage sans compte ?{" "}
+    <button type="button" onClick={() => choisirDemo(true)} className="inline-flex items-center gap-1 rounded font-medium text-indigo-700 underline-offset-2 hover:underline">
+      <PlayCircle className="h-3.5 w-3.5" /> Voir la démonstration
+    </button>{" "}
+    (données fictives)
+  </p>
 );
 
 export function EcranConnexion({ statut }: { statut: StatutCloud }) {

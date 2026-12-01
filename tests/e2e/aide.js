@@ -26,7 +26,7 @@ let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' :
   // au-dessus d'une fenêtre ouverte
   await p.getByRole('button', { name: 'Équipe', exact: true }).first().click(); await p.waitForTimeout(300);
   await p.evaluate(() => { location.hash = 'equipe-visites'; }); await p.waitForTimeout(500);
-  await p.getByRole('button', { name: /Consignes du professeur visiteur/ }).first().click(); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: /Consignes du visiteur/ }).first().click(); await p.waitForTimeout(300);
   await p.keyboard.press('?'); await p.waitForTimeout(300);
   ok('touche « ? » : aide ouverte au-dessus de la fenêtre', await p.getByRole('dialog', { name: 'Aide' }).isVisible());
   ok("l'aide décrit la fenêtre ouverte", (await p.getByRole('dialog', { name: 'Aide' }).innerText()).includes('LES FENÊTRES DE CET ÉCRAN'));

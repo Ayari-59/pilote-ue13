@@ -40,7 +40,7 @@ export function JaugeSemaines({ s, e, compact }: { s: AppState; e: Etudiant; com
   return (
     <div>
       <div className="flex items-end justify-between">
-        <p className="text-3xl font-semibold text-slate-900">{sem}<span className="text-lg font-normal text-slate-400"> / {REGLES.semainesMinimum} semaines justifiées</span></p>
+        <p className="text-3xl font-semibold text-slate-900">{sem}<span className="text-lg font-normal text-slate-500"> / {REGLES.semainesMinimum} semaines justifiées</span></p>
         {ok ? <Badge tone="emerald" icon={CheckCircle2}>Quota atteint</Badge> : <Badge tone="amber">{REGLES.semainesMinimum - sem} sem. restantes</Badge>}
       </div>
       <div className="mt-3"><ProgressBar value={sem} max={REGLES.semainesMinimum} /></div>
@@ -56,17 +56,23 @@ export function ValidationControl({ statut, commentaire, onValidate, disabled }:
   const [edit, setEdit] = useState(false);
   return (
     <div className="space-y-2">
+      {/* L'état (badge) est séparé des actions : seules les actions utiles dans cet état sont proposées */}
       <div className="flex flex-wrap items-center gap-2">
         <StatutBadge statut={statut} />
-        <Button size="sm" variant="valider" icon={CheckCircle2} disabled={disabled || statut === "Non déposé"} onClick={() => onValidate("Validé", com || undefined)}>Valider</Button>
-        <Button size="sm" variant="revoir" icon={RotateCcw} disabled={disabled || statut === "Non déposé"} onClick={() => { if (!edit) setEdit(true); else onValidate("À revoir", com || undefined); }}>À revoir</Button>
+        <span className="mx-0.5 hidden h-4 w-px bg-slate-200 sm:block" aria-hidden />
+        {statut === "Non déposé" ? <span className="text-xs text-slate-500">En attente du dépôt de l&apos;étudiant</span>
+          : statut === "Validé" ? <Button size="sm" variant="ghost" icon={RotateCcw} disabled={disabled} onClick={() => onValidate("Déposé", com || undefined)}>Annuler la validation</Button>
+          : <>
+              <Button size="sm" variant="primary" icon={CheckCircle2} disabled={disabled} onClick={() => onValidate("Validé", com || undefined)}>{statut === "À revoir" ? "Valider quand même" : "Valider"}</Button>
+              {statut === "Déposé" && <Button size="sm" variant="secondary" icon={RotateCcw} disabled={disabled} onClick={() => setEdit(true)}>Demander une correction</Button>}
+            </>}
         <Button size="sm" variant="ghost" icon={MessageSquareText} onClick={() => setEdit((v) => !v)}>Commentaire</Button>
       </div>
       {edit && (
         <div className="space-y-1.5">
           <Textarea value={com} onChange={(e) => setCom(e.target.value)} placeholder="Commentaire pour l'étudiant…" rows={2} />
           <div className="flex gap-2">
-            <Button size="sm" variant="warning" onClick={() => { onValidate("À revoir", com || undefined); setEdit(false); }}>Renvoyer « À revoir »</Button>
+            {statut !== "Non déposé" && statut !== "À revoir" && <Button size="sm" variant="warning" onClick={() => { onValidate("À revoir", com || undefined); setEdit(false); }}>Envoyer la demande de correction</Button>}
             <Button size="sm" variant="secondary" onClick={() => { onValidate(statut, com || undefined); setEdit(false); }}>Enregistrer le commentaire</Button>
           </div>
         </div>
@@ -83,7 +89,7 @@ export function FicheObservationView({ fiche }: { fiche: FicheObservation }) {
       {RUBRIQUES_FICHE.map((r) => (
         <div key={r.key} className="rounded-lg border border-slate-200 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{r.titre}</p>
-          <p className={cx("mt-1 whitespace-pre-line text-sm", fiche[r.key] ? "text-slate-700" : "italic text-slate-400")}>{fiche[r.key] || "Rubrique non renseignée"}</p>
+          <p className={cx("mt-1 whitespace-pre-line text-sm", fiche[r.key] ? "text-slate-700" : "italic text-slate-500")}>{fiche[r.key] || "Rubrique non renseignée"}</p>
         </div>
       ))}
     </div>
@@ -187,7 +193,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
           <div className="space-y-6 md:col-span-1">
             <SectionFiche titre="Informations principales" icone={UserRound}>
               <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 px-3">
-                <Info libelle="Tuteur pédagogique">{tp ? `${tp.prenom} ${tp.nom}` : <span className="font-normal text-slate-400">Non attribué</span>}</Info>
+                <Info libelle="Tuteur pédagogique">{tp ? `${tp.prenom} ${tp.nom}` : <span className="font-normal text-slate-500">Non attribué</span>}</Info>
                 <Info libelle="Candidatures">{nbCand}</Info>
                 <Info libelle="Stages et contrats">{stages.length}</Info>
               </dl>
@@ -202,7 +208,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
                   <li key={d.libelle} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                     <span className="min-w-0">
                       <span className="block truncate text-slate-800">{d.doc && (d.doc.chemin || d.doc.lien) ? <LienDocument doc={{ ...d.doc, fichier: d.libelle }} /> : d.libelle}</span>
-                      {d.date && <span className="block text-xs text-slate-400">{formatDate(d.date)}</span>}
+                      {d.date && <span className="block text-xs text-slate-500">{formatDate(d.date)}</span>}
                     </span>
                     {d.statut && <StatutBadge statut={d.statut} />}
                   </li>
@@ -213,7 +219,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
 
           <div className="space-y-6 md:col-span-2">
             <SectionFiche titre={`Stages et contrats (${stages.length})`} icone={Briefcase}>
-              <div className="space-y-2">{stages.length ? stages.map((st) => <StageResume key={st.id} s={s} st={st} equipe />) : <p className="text-sm text-slate-400">Aucun stage enregistré.</p>}</div>
+              <div className="space-y-2">{stages.length ? stages.map((st) => <StageResume key={st.id} s={s} st={st} equipe />) : <p className="text-sm text-slate-500">Aucun stage enregistré.</p>}</div>
             </SectionFiche>
             {e.promo !== "DCG1" && (
               <SectionFiche titre="Rapport de stage" icone={FileCheck2}>
@@ -225,7 +231,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
                     { l: "Total", v: pag.total, max: `≤ ${REGLES.pagesMaxTotal}`, ok: pag.okTotal, st: "" },
                   ].map((x) => (
                     <div key={x.l} className={cx("rounded-lg border p-2.5", x.ok ? "border-slate-200" : "border-rose-300 bg-rose-50")}>
-                      <p className="text-xs text-slate-500">{x.l} <span className="text-slate-400">({x.max} p.)</span></p>
+                      <p className="text-xs text-slate-500">{x.l} <span className="text-slate-500">({x.max} p.)</span></p>
                       <p className={cx("font-display text-lg font-bold", x.ok ? "text-slate-900" : "text-rose-700")}>{x.v} p.</p>
                       {x.st && <StatutBadge statut={x.st} />}
                     </div>
@@ -274,7 +280,7 @@ export function ProchainesEcheances({ s, guides, max = 4 }: { s: AppState; guide
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100"><CalendarDays className="h-[15px] w-[15px]" /></span>
           Prochaines échéances
         </p>
-        <span className="text-xs text-slate-400">Rappel {rappel} j avant</span>
+        <span className="text-xs text-slate-500">Rappel {rappel} j avant</span>
       </header>
       <ul className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
         {prochaines.map((e) => {
@@ -283,12 +289,12 @@ export function ProchainesEcheances({ s, guides, max = 4 }: { s: AppState; guide
             <li key={`${e.guideId}-${e.id}`} className="flex gap-3 px-4 py-3.5 sm:px-5">
               <div className={cx("flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-lg ring-1 ring-inset", proche ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-slate-50 text-slate-700 ring-slate-200")}>
                 <span className="font-display text-base font-bold leading-none">{jour(e.date)}</span>
-                <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">{mois(e.date)}</span>
+                <span className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide">{mois(e.date)}</span>
               </div>
               <div className="min-w-0 text-xs">
                 <p className={cx("font-semibold", proche ? "text-amber-700" : "text-slate-500")}>
                   {e.jours === 0 ? "Aujourd'hui" : `Dans ${e.jours} jour${e.jours > 1 ? "s" : ""}`}
-                  {!guides || guides.length > 1 ? <span className="font-medium text-slate-400"> · {lib[e.guideId]}</span> : null}
+                  {!guides || guides.length > 1 ? <span className="font-medium text-slate-500"> · {lib[e.guideId]}</span> : null}
                 </p>
                 <p className="mt-0.5 leading-snug text-slate-800">{e.libelle}</p>
               </div>

@@ -31,12 +31,12 @@ export default function Etudiants() {
   const colonnes: Colonne<Etudiant>[] = [
     { id: "nom", titre: "Étudiant", mobile: "titre", tri: (e) => `${e.nom} ${e.prenom}`,
       rendu: (e) => <span className="block min-w-0"><span className="font-medium text-slate-900">{e.prenom} {e.nom}</span><BadgeAlternant s={s} etudiantId={e.id} />
-        <span className="hidden max-w-[15rem] truncate text-xs font-normal text-slate-400 md:block">{e.statutInscription !== "Inscrit cursus complet" ? e.statutInscription : e.email}</span></span> },
+        <span className="hidden max-w-[15rem] truncate text-xs font-normal text-slate-500 md:block">{e.statutInscription !== "Inscrit cursus complet" ? e.statutInscription : e.email}</span></span> },
     { id: "promo", titre: "Promo", tri: (e) => e.promo, rendu: (e) => <Badge tone="indigo">{promoLabel(e.promo)}</Badge> },
     { id: "semaines", titre: "Semaines", tri: (e) => semainesValidees(s, e), rendu: (e) => <JaugeSemaines s={s} e={e} compact /> },
     { id: "stage", titre: "Dernier stage", tri: (e) => dernierStage(e)?.entreprise ?? "",
-      rendu: (e) => { const st = dernierStage(e); return st ? <span className="block min-w-0"><span className="block max-w-[14rem] truncate text-slate-700" title={st.entreprise}>{st.entreprise}</span><BadgeConvention st={st} /></span> : <span className="text-slate-400">Aucun</span>; } },
-    { id: "tuteur", titre: "Tuteur pédagogique", tri: (e) => tuteurPeda(e), rendu: (e) => tuteurPeda(e) || <span className="text-slate-400">Non attribué</span>, mobile: "masque" },
+      rendu: (e) => { const st = dernierStage(e); return st ? <span className="block min-w-0"><span className="block max-w-[14rem] truncate text-slate-700" title={st.entreprise}>{st.entreprise}</span><BadgeConvention st={st} /></span> : <span className="text-slate-500">Aucun</span>; } },
+    { id: "tuteur", titre: "Tuteur pédagogique", tri: (e) => tuteurPeda(e), rendu: (e) => tuteurPeda(e) || <span className="text-slate-500">Non attribué</span>, mobile: "masque" },
     { id: "alertes", titre: "Alertes", tri: (e) => alertesDe(e.id).length,
       rendu: (e) => { const a = alertesDe(e.id); const b = a.filter((x) => x.gravite === "bloquant").length; return a.length ? <Badge tone={b ? "rose" : "amber"} icon={AlertTriangle}>{a.length}</Badge> : <Badge tone="emerald">À jour</Badge>; } },
   ];

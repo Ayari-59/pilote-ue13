@@ -87,10 +87,10 @@ const settle = (p) => p.waitForFunction(() => !document.body.innerText.includes(
 
   // 3. Tuteur
   { const { p, ctx, errs } = await session(browser, tut.email);
-    await p.goto(B); await p.waitForSelector('text=Signer électroniquement', { timeout: 10000 });
+    await p.goto(B); await p.waitForSelector('text=Confirmer la fin du stage', { timeout: 10000 });
     ok('tuteur arrive sur son espace', p.url().includes('/tuteur'));
     await p.locator('label', { hasText: 'Je certifie' }).click();
-    await p.getByRole('button', { name: /Signer électroniquement l/ }).click(); await settle(p);
+    await p.getByRole('button', { name: /Confirmer la fin du stage/ }).click(); await settle(p);
     const d = (await q("select data from ue13_objets where id='st-test'"))[0].data;
     ok('attestation signée en base', d.attestation.statut === 'Signée tuteur');
     ok('entreprise inchangée', d.entreprise === 'Cabinet Test');
