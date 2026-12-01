@@ -17,7 +17,16 @@ const config: Config = {
         jalon: { 50: "#e7f7f4", 100: "#c8eee7", 200: "#97dfd3", 300: "#3fd1bb", 400: "#22b9a3", 500: "#13a38f", 600: "#0e8576", 700: "#0b6a5e", 800: "#0a554c", 900: "#08463f" },
       },
       boxShadow: {
-        carte: "0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px -6px rgba(15, 23, 42, 0.08)",
+        // Ombres « papier » : un filet net + une diffusion très légère, sans effet de halo
+        carte: "0 1px 0 rgba(15, 34, 64, 0.03), 0 1px 3px rgba(15, 34, 64, 0.05)",
+        flottant: "0 1px 2px rgba(15, 34, 64, 0.06), 0 12px 32px -12px rgba(15, 34, 64, 0.22)",
+        bouton: "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(15, 34, 64, 0.18)",
+      },
+      fontSize: {
+        // Échelle typographique resserrée (titres Manrope)
+        "titre-page": ["1.75rem", { lineHeight: "2.15rem", letterSpacing: "-0.02em" }],
+        "titre-page-mobile": ["1.375rem", { lineHeight: "1.8rem", letterSpacing: "-0.015em" }],
+        surtitre: ["0.6875rem", { lineHeight: "1rem", letterSpacing: "0.08em" }],
       },
     },
   },

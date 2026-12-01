@@ -57,7 +57,7 @@ export default function VueEnsemble() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Effectifs" icon={Users} value={s.etudiants.length}
-          hint={<span className="flex gap-2">{(["DCG1", "DCG2", "DCG3"] as const).map((p) => <span key={p}>{promoLabel(p)} : <b className="text-slate-700">{effectifs(p)}</b></span>)}</span>} />
+          hint={<span className="flex flex-wrap gap-x-2.5">{(["DCG1", "DCG2", "DCG3"] as const).map((p) => <span key={p} className="whitespace-nowrap">{promoLabel(p)} : <b className="text-slate-700">{effectifs(p)}</b></span>)}</span>} />
         <StatCard label="Conformité 8 semaines (DCG 3)" icon={CalendarCheck} tone={conformes8 === dcg3.length ? "emerald" : "amber"}
           value={`${dcg3.length ? Math.round((conformes8 / dcg3.length) * 100) : 0} %`} hint={`${conformes8} / ${dcg3.length} étudiants à ≥ ${REGLES.semainesMinimum} sem.`} />
         <StatCard label="Attestations collectées" icon={FileSignature} tone={attestOk === stagesTermines.length ? "emerald" : "rose"}

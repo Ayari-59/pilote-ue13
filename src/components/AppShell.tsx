@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Briefcase, FileText, Mic, Scale, Building2, BookOpen, GraduationCap, UserRound,
-  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat } from "lucide-react";
+  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight } from "lucide-react";
 import { actions, resetDemo, useAppState } from "@/lib/store";
 import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
 import type { Role } from "@/lib/types";
@@ -14,39 +14,40 @@ import { demarrerCloud, useStatutCloud, rolesAutorises, deconnexion, choisirDemo
 import { EcranConnexion } from "./Connexion";
 import { Pictogramme, NomMarque } from "./Logo";
 
-const NAV: Record<Role, { href: string; label: string; icon: LucideIcon }[]> = {
+type ItemNav = { href: string; label: string; icon: LucideIcon; groupe?: string };
+const NAV: Record<Role, ItemNav[]> = {
   plateforme: [
-    { href: "/plateforme", label: "Établissements", icon: Landmark },
+    { href: "/plateforme", label: "Établissements", icon: Landmark, groupe: "Plateforme" },
   ],
   admin: [
-    { href: "/admin", label: "Utilisateurs & accès", icon: KeyRound },
+    { href: "/admin", label: "Utilisateurs & accès", icon: KeyRound, groupe: "Administration" },
     { href: "/admin/import", label: "Import ÉD / Pronote", icon: Upload },
     { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
-    { href: "/equipe", label: "Espace équipe pédagogique", icon: LayoutDashboard },
+    { href: "/equipe", label: "Espace équipe pédagogique", icon: LayoutDashboard, groupe: "Accès rapide" },
   ],
   equipe: [
-    { href: "/equipe", label: "Vue d'ensemble & alertes", icon: LayoutDashboard },
-    { href: "/equipe/dcg1", label: "Parcours DCG 1", icon: Briefcase },
+    { href: "/equipe", label: "Vue d'ensemble & alertes", icon: LayoutDashboard, groupe: "Pilotage" },
+    { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
+    { href: "/equipe/dcg1", label: "Parcours DCG 1", icon: Briefcase, groupe: "Parcours des étudiants" },
     { href: "/equipe/conventions", label: "Conventions de stage", icon: FileSignature },
     { href: "/equipe/dcg23", label: "Parcours DCG 2 & 3", icon: FileText },
     { href: "/equipe/soutenances", label: "Soutenances blanches", icon: Mic },
-    { href: "/equipe/tutorats", label: "Équité des tutorats", icon: Scale },
-    { href: "/equipe/visites", label: "Visites de stage", icon: MapPin },
     { href: "/equipe/alternance", label: "Alternants", icon: Repeat },
+    { href: "/equipe/tutorats", label: "Équité des tutorats", icon: Scale, groupe: "Encadrement" },
+    { href: "/equipe/visites", label: "Visites de stage", icon: MapPin },
     { href: "/equipe/tuteurs", label: "Tuteurs entreprise", icon: Building2 },
-    { href: "/equipe/cours", label: "Cours UE 13", icon: Library },
+    { href: "/equipe/cours", label: "Cours UE 13", icon: Library, groupe: "Ressources" },
     { href: "/equipe/rapport", label: "Plan du rapport", icon: ListTree },
     { href: "/equipe/guides", label: "Guides & circulaires", icon: BookOpen },
-    { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
   ],
   etudiant: [
-    { href: "/etudiant", label: "Mon parcours", icon: ClipboardList },
+    { href: "/etudiant", label: "Mon parcours", icon: ClipboardList, groupe: "Mon espace" },
     { href: "/etudiant/cours", label: "Mes cours UE 13", icon: Library },
     { href: "/etudiant/rapport", label: "Mon rapport de stage", icon: PenLine },
     { href: "/etudiant/guides", label: "Guides de ma promotion", icon: BookOpen },
   ],
   tuteur: [
-    { href: "/tuteur", label: "Mon stagiaire", icon: UserRound },
+    { href: "/tuteur", label: "Mon stagiaire", icon: UserRound, groupe: "Mon espace" },
     { href: "/tuteur/livret", label: "Livret d'accueil tuteur", icon: BookOpen },
   ],
 };
@@ -97,24 +98,35 @@ export function AppShell({ children }: { children: ReactNode }) {
   const bloque = role === "etudiant" && etudiant && !accesDe(s, "etudiant", etudiant.id).actif ? `${etudiant.prenom} ${etudiant.nom}`
     : role === "tuteur" && tuteur && !accesDe(s, "tuteur", tuteur.id).actif ? `${tuteur.prenom} ${tuteur.nom}` : null;
 
+  const pageActive = NAV[role].find((item) => (item.href === HOME[role] ? pathname === item.href : pathname.startsWith(item.href)));
+  const espace = ROLES.find((r) => r.id === role);
+  const enseignantConnecte = connecte ? s.enseignants.find((x) => x.id === cloud.compte?.ref_id) : null;
+  const utilisateur: { nom: string; detail: string } | null =
+    role === "etudiant" && etudiant ? { nom: `${etudiant.prenom} ${etudiant.nom}`, detail: `Étudiant · ${promoLabel(etudiant.promo)}` }
+    : role === "tuteur" && tuteur ? { nom: `${tuteur.prenom} ${tuteur.nom}`, detail: "Tuteur entreprise" }
+    : role === "plateforme" ? { nom: connecte ? cloud.email : "Plateforme", detail: "Administration plateforme" }
+    : connecte ? { nom: enseignantConnecte ? `${enseignantConnecte.prenom} ${enseignantConnecte.nom}` : cloud.email, detail: cloud.compte?.admin ? "Enseignant · administrateur" : "Enseignant" }
+    : { nom: "Claire Morel", detail: role === "admin" ? "Administratrice" : "Coordination pédagogique" };
+  const initiales = (utilisateur?.nom ?? "?").split(/[\s.@]+/).filter(Boolean).slice(0, 2).map((m) => m[0]?.toUpperCase()).join("");
+
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2.5 px-5 py-5">
-        <Pictogramme taille={40} sombre />
-        <div>
-          <p className="text-[15px]"><NomMarque sombre /></p>
-          <p className="text-[11px] text-slate-400">DCG · Com. pro · Session 2027</p>
+      <div className="flex items-center gap-3 border-b border-white/[0.06] px-5 py-5">
+        <Pictogramme taille={36} sombre />
+        <div className="leading-tight">
+          <p className="text-[16px]"><NomMarque sombre /></p>
+          <p className="mt-0.5 text-[11px] text-slate-400">Suivi de stage · DCG UE 13</p>
         </div>
       </div>
 
       {connecte && cloud.etab && (
-        <div className="mx-4 mb-3 rounded-xl bg-white/[0.06] px-3 py-2 ring-1 ring-white/[0.06]">
-          <p className="text-[10px] uppercase tracking-wider text-slate-500">Établissement</p>
+        <div className="mx-4 mt-4 rounded-lg bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.07]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">Établissement</p>
           <p className="truncate text-sm font-medium text-white" title={cloud.etab.nom}>{cloud.etab.nom}</p>
         </div>
       )}
       {connecte && (new Set(cloud.etabs.map((x) => x.etablissement_id)).size > 1 || (cloud.superadmin && cloud.etabs.length > 0)) && (
-        <div className="mx-4 mb-3">
+        <div className="mx-4 mt-3">
           <label className="mb-1 flex items-center gap-1 px-1 text-[11px] text-slate-400"><ArrowLeftRight className="h-3 w-3" /> Changer d&apos;établissement</label>
           <select value={cloud.etab?.id ?? ""} onChange={(e) => choisirEtablissement(e.target.value || null)}
             className="w-full rounded-lg border-0 bg-white/[0.06] px-2 py-1.5 text-sm text-white ring-1 ring-white/10 focus:ring-indigo-400 [&>*]:text-slate-900">
@@ -125,12 +137,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Sélecteur de rôle global */}
-      <div className="px-4">
-        <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Espace</p>
-        <div className={cx("grid gap-1 rounded-xl bg-white/[0.06] p-1 ring-1 ring-white/[0.06]", autorises ? (autorises.length > 2 ? "grid-cols-3" : autorises.length > 1 ? "grid-cols-2" : "grid-cols-1") : "grid-cols-4")}>
+      <div className="px-4 pt-4">
+        <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">Espace</p>
+        <div className={cx("grid gap-0.5 rounded-lg bg-black/20 p-0.5 ring-1 ring-white/[0.07]", autorises ? (autorises.length > 2 ? "grid-cols-3" : autorises.length > 1 ? "grid-cols-2" : "grid-cols-1") : "grid-cols-4")}>
           {ROLES.filter((r) => (autorises ? autorises.includes(r.id) : r.id !== "plateforme")).map((r) => (
             <button key={r.id} type="button" title={r.label} onClick={() => changerRole(r.id)}
-              className={cx("flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition", role === r.id ? "bg-indigo-600 text-white shadow-md shadow-indigo-950/50" : "text-slate-400 hover:bg-white/10 hover:text-white")}>
+              className={cx("flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors", role === r.id ? "bg-white text-nuit-900 shadow-sm" : "text-slate-400 hover:bg-white/[0.07] hover:text-white")}>
               <r.icon className="h-4 w-4" />{r.short}
             </button>
           ))}
@@ -160,30 +172,33 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </div>
 
-      <nav className="mt-5 flex-1 space-y-0.5 px-3">
+      <nav className="mt-2 flex-1 px-3 pb-4" aria-label="Navigation principale">
         {NAV[role].map((item) => {
-          const active = item.href === HOME[role] ? pathname === item.href : pathname.startsWith(item.href);
+          const active = item === pageActive;
           return (
-            <Link key={item.href} href={item.href}
-              className={cx("relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition", active ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-indigo-400" : "text-slate-300 hover:bg-white/5 hover:text-white")}>
-              <item.icon className={cx("h-4 w-4", active ? "text-indigo-300" : "text-slate-500")} />
-              <span className="flex-1">{item.label}</span>
-              {item.href === "/equipe" && nbAlertes > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-[10px] font-semibold text-white">{nbAlertes}</span>}
-            </Link>
+            <div key={item.href}>
+              {item.groupe && <p className="mb-1 mt-5 px-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">{item.groupe}</p>}
+              <Link href={item.href} aria-current={active ? "page" : undefined}
+                className={cx("relative mb-px flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13.5px] transition-colors", active ? "bg-white/[0.08] font-medium text-white before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-jalon-300" : "text-slate-300/90 hover:bg-white/[0.04] hover:text-white")}>
+                <item.icon className={cx("h-4 w-4", active ? "text-jalon-300" : "text-slate-500")} strokeWidth={1.9} />
+                <span className="flex-1 truncate">{item.label}</span>
+                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-500/90 px-1.5 py-px text-[10px] font-semibold text-white">{nbAlertes}</span>}
+              </Link>
+            </div>
           );
         })}
       </nav>
 
-      <div className="border-t border-white/[0.07] px-4 py-4">
-        <div className="mb-3 flex items-center gap-2 text-xs text-slate-400">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-          {connecte && (role === "equipe" || role === "admin") && (() => { const e = s.enseignants.find((x) => x.id === cloud.compte?.ref_id); return `${e ? `${e.prenom} ${e.nom}` : cloud.email}${cloud.compte?.admin ? " (admin)" : ""}`; })()}
-          {connecte && role === "plateforme" && `${cloud.email} (plateforme)`}
-          {!connecte && role === "equipe" && "Connecté : Claire Morel (coordination)"}
-          {!connecte && role === "admin" && "Claire Morel (administratrice)"}
-          {role === "etudiant" && etudiant && `${etudiant.prenom} ${etudiant.nom} · ${promoLabel(etudiant.promo)}`}
-          {role === "tuteur" && tuteur && `${tuteur.prenom} ${tuteur.nom} (accès externe)`}
-        </div>
+      <div className="border-t border-white/[0.07] bg-black/10 px-4 py-4">
+        {utilisateur && (
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-jalon-500/15 text-[11px] font-bold text-jalon-300 ring-1 ring-inset ring-jalon-300/30">{initiales}</span>
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-[13px] font-medium text-white" title={utilisateur.nom}>{utilisateur.nom}</p>
+              <p className="flex items-center gap-1 truncate text-[11px] text-slate-400"><ShieldCheck className="h-3 w-3 shrink-0 text-jalon-300" />{utilisateur.detail}</p>
+            </div>
+          </div>
+        )}
         {connecte ? (
           <button type="button" onClick={() => void deconnexion()}
             className="flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-300 ring-1 ring-white/10 hover:bg-white/10 hover:text-white">
@@ -196,7 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <RotateCcw className="h-3.5 w-3.5" /> Réinitialiser la démo
             </button>
             {connexionConfiguree && (
-              <button type="button" onClick={() => choisirDemo(false)} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">
+              <button type="button" onClick={() => choisirDemo(false)} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-white px-2 py-1.5 text-xs font-semibold text-nuit-900 hover:bg-slate-100">
                 <LogOut className="h-3.5 w-3.5" /> Quitter la démo et se connecter
               </button>
             )}
@@ -215,26 +230,46 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell min-h-screen">
-      <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-72 overflow-y-auto bg-gradient-to-b from-nuit-900 via-nuit-900 to-nuit-950 lg:block">{sidebar}</aside>
+      <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-[17.5rem] overflow-y-auto bg-nuit-900 lg:block">{sidebar}</aside>
       {open && (
         <div className="no-print fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/60" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 overflow-y-auto bg-gradient-to-b from-nuit-900 to-nuit-950">
+          <div className="absolute inset-0 bg-nuit-950/60 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-nuit-900 shadow-flottant">
             <button type="button" onClick={() => setOpen(false)} className="absolute right-3 top-5 text-slate-400" aria-label="Fermer le menu"><X className="h-5 w-5" /></button>
             {sidebar}
           </aside>
         </div>
       )}
-      <div className="app-content lg:ml-72">
-        <div className="no-print sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
-          <button type="button" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu className="h-5 w-5 text-slate-600" /></button>
-          <Pictogramme taille={28} />
-          <NomMarque className="text-sm" />
-        </div>
+      <div className="app-content lg:ml-[17.5rem]">
+        <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/75">
+          <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <button type="button" onClick={() => setOpen(true)} aria-label="Ouvrir le menu" className="-ml-1.5 rounded-md p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu className="h-5 w-5" /></button>
+            <div className="flex items-center gap-2 lg:hidden">
+              <Pictogramme taille={26} />
+              <NomMarque className="text-[15px]" />
+            </div>
+            <nav aria-label="Fil d'Ariane" className="hidden min-w-0 items-center gap-1.5 text-sm lg:flex">
+              <span className="text-slate-500">{espace?.label}</span>
+              {pageActive && <><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" /><span className="truncate font-medium text-slate-900">{pageActive.label}</span></>}
+            </nav>
+            <div className="ml-auto flex items-center gap-2">
+              <span className="tabular hidden rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 sm:inline">{s.anneeUniversitaire}</span>
+              {connecte ? (
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200/80" title="Données enregistrées en ligne">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{ecritures > 0 ? "Enregistrement…" : <><span className="sm:hidden">En ligne</span><span className="hidden max-w-[14rem] truncate sm:inline">{cloud.etab?.nom ?? "Connecté"}</span></>}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200/90" title="Données fictives enregistrées dans ce navigateur">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Démonstration
+                </span>
+              )}
+            </div>
+          </div>
+        </header>
         <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8">
           {!mounted ? <p className="text-sm text-slate-500">Chargement des données…</p>
             : bloque ? (
-              <div className="mx-auto mt-16 max-w-md rounded-xl border border-rose-200 bg-rose-50 p-6 text-center">
+              <div className="mx-auto mt-16 max-w-md rounded-xl border border-rose-200 bg-white p-6 text-center shadow-carte">
                 <Lock className="mx-auto h-8 w-8 text-rose-500" />
                 <p className="mt-2 font-semibold text-rose-900">Accès désactivé</p>
                 <p className="mt-1 text-sm text-rose-800">Le compte de {bloque} a été désactivé par l&apos;administration. Contactez l&apos;équipe pédagogique pour le réactiver.</p>
