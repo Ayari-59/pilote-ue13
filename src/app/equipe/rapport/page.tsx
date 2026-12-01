@@ -170,7 +170,10 @@ function EditeurPlan() {
   return (
     <div className="space-y-4">
       <Callout title="Un plan propre à votre établissement">
-        Le plan proposé reprend la structure de l&apos;annexe 1 de l&apos;arrêté (Partie 1 ≤ 6 p., Partie 2 ≤ 4 p., Partie 3 de 20 à 30 p., 40 p. maximum introduction et conclusion comprises, hors annexes et bibliographie ; Annexe n° 1 « Usage de l&apos;IA » au début du rapport) et des recommandations d&apos;usage marquées comme telles. Adaptez consignes, exemples et points de vérification : les étudiants voient la version enregistrée.
+        Le plan proposé reprend la structure de l&apos;annexe 1 de l&apos;arrêté (Partie 1 ≤ 6 p., Partie 2 ≤ 4 p., Partie 3 de 20 à 30 p., 40 p. maximum hors annexes et bibliographie, introduction et conclusion comprises par choix de l&apos;établissement, le texte ne les mentionnant pas ; Annexe n° 1 « Usage de l&apos;IA » au début du rapport) et des recommandations d&apos;usage marquées comme telles. Adaptez consignes, exemples et points de vérification : les étudiants voient la version enregistrée.
+        <div className="mt-2"><Checkbox checked={!!s.parametres?.ue13EnPartie3} onChange={(v) => { actions.majParametres((p) => { p.ue13EnPartie3 = v || undefined; }); toast(v ? "Les étudiants peuvent rattacher leur problématique à l'UE 13" : "UE 13 retirée des choix de problématique", "info"); }}
+          label="Autoriser l'UE 13 comme UE de rattachement de la problématique (Partie 3)" />
+          <span className="mt-0.5 block text-xs text-slate-500">L&apos;annexe 1 demande un sujet « directement en rapport avec au moins une UE du DCG » sans exclure l&apos;UE 13. Désactivé par défaut, en attendant l&apos;avis de l&apos;inspection.</span></div>
         {personnalisee && enregistree.majLe && <span className="mt-1 block text-xs text-slate-500">Dernière modification le {formatDateHeure(enregistree.majLe)}{enregistree.majPar ? ` par ${enregistree.majPar}` : ""}.</span>}
       </Callout>
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur">

@@ -8,9 +8,8 @@ import { Repeat,
 } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
-  REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, controlePagination, compterPagesPdf, UES, libelleUE, ficheRequise,
-  pagination, profilAlternance, semainesValidees, type RubriqueKey,
-} from "@/lib/rules";
+  REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, controlePagination, compterPagesPdf, libelleUE, ficheRequise,
+  pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique } from "@/lib/rules";
 import type { Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE, VersionRapport } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { BoutonDepot, LienDocument, SelecteursCloud } from "@/components/Depot";
@@ -262,6 +261,7 @@ function Journal({ e }: { e: Etudiant }) {
 }
 
 function Problematiques({ e }: { e: Etudiant }) {
+  const ues = uesProblematique(useAppState());
   const [f, setF] = useState<{ intitule: string; ue: UE }>({ intitule: "", ue: "UE 11" });
   const pbs = e.rapport.problematiques;
   return (
@@ -280,7 +280,7 @@ function Problematiques({ e }: { e: Etudiant }) {
         <form className="mt-3 space-y-2 rounded-lg bg-slate-50 p-3" onSubmit={(ev) => { ev.preventDefault(); if (f.intitule.trim()) { actions.ajouterProblematique(e.id, { intitule: f.intitule.trim(), ue: f.ue }); setF({ ...f, intitule: "" }); toast("Piste proposée"); } }}>
           <Field label="Intitulé de la problématique"><Input value={f.intitule} onChange={(ev) => setF({ ...f, intitule: ev.target.value })} placeholder="Comment… ? En quoi… ?" /></Field>
           <div className="flex gap-2">
-            <Select aria-label="UE de la problématique" value={f.ue} onChange={(ev) => setF({ ...f, ue: ev.target.value as UE })}>{UES.filter((u) => u.technique).map((u) => <option key={u.code} value={u.code}>{u.code} — {u.libelle}</option>)}</Select>
+            <Select aria-label="UE de la problématique" value={f.ue} onChange={(ev) => setF({ ...f, ue: ev.target.value as UE })}>{ues.map((u) => <option key={u.code} value={u.code}>{u.code} — {u.libelle}</option>)}</Select>
             <Button type="submit" icon={Plus}>Proposer</Button>
           </div>
         </form>

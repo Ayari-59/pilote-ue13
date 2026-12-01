@@ -19,7 +19,7 @@ const CONTENUS: Record<string, () => string> = {
 <h2>Partie 2 — Analyse d'une situation de communication professionnelle (≤ ${REGLES.pagesMaxP2} pages)</h2>
 <ol><li>Présentation de la situation (à partir de la fiche d'observation DCG 1)</li><li>Analyse : acteurs, canal, nature, leviers et freins (outils de l'UE 13)</li><li>Préconisations argumentées</li></ol>
 <h2>Partie 3 — Problématique (${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} pages)</h2><p>Problématique reliée à l'UE : ______ · Introduction · Développement structuré · Conclusion</p>
-<p class="note">Développement de ${REGLES.pagesMaxTotal} pages maximum, introduction et conclusion comprises, hors annexes et bibliographie. Au début du rapport : Annexe n° 1 « Usage de l'IA » (modèle officiel du SIEC).</p>`,
+<p class="note">Développement de ${REGLES.pagesMaxTotal} pages maximum en trois parties, hors annexes et bibliographie ; introduction et conclusion comprises (consigne de l'établissement). Au début du rapport : Annexe n° 1 « Usage de l'IA » (modèle officiel du SIEC).</p>`,
   // Reprend l'Annexe n° 1 officielle du SIEC (« Usage de l'Intelligence Artificielle pour la rédaction du rapport de stage
   // ou du mémoire », docuthèque DCG > Documentation UE 13). En cas d'écart, le document du SIEC fait foi.
   "charte-ia": () => `<p><b>ANNEXE N° 1 — Usage de l'Intelligence Artificielle pour la rédaction du rapport de stage</b></p>
