@@ -64,12 +64,12 @@ export default function Entreprises() {
 
   const colonnes: Colonne<Organisation>[] = [
     { id: "nom", titre: "Organisation", mobile: "titre", tri: (o) => o.nom,
-      rendu: (o) => <span><span className="font-medium text-slate-900">{o.nom}</span><span className="hidden text-xs text-slate-400 md:block">{o.secteurs.join(" · ") || "Secteur non renseigné"}</span></span> },
-    { id: "ville", titre: "Ville", tri: (o) => o.villes[0] ?? "", rendu: (o) => o.villes.join(", ") || <span className="text-slate-400">—</span> },
+      rendu: (o) => <span><span className="font-medium text-slate-900">{o.nom}</span><span className="hidden text-xs text-slate-500 md:block">{o.secteurs.join(" · ") || "Secteur non renseigné"}</span></span> },
+    { id: "ville", titre: "Ville", tri: (o) => o.villes[0] ?? "", rendu: (o) => o.villes.join(", ") || <span className="text-slate-500">—</span> },
     { id: "stages", titre: "Stagiaires accueillis", tri: (o) => o.stages.length, className: "text-right md:text-left",
       rendu: (o) => <span className="tabular">{o.stages.length}{actives(o) > 0 && <span className="ml-1.5 text-xs text-emerald-700">dont {actives(o)} en cours ou à venir</span>}</span> },
     { id: "tuteurs", titre: "Tuteurs", tri: (o) => o.tuteurIds.length,
-      rendu: (o) => o.tuteurIds.length ? <span className="text-slate-700">{o.tuteurIds.map((id) => { const t = s.tuteurs.find((x) => x.id === id); return t ? `${t.prenom} ${t.nom}` : ""; }).filter(Boolean).join(", ")}</span> : <span className="text-slate-400">Aucun</span> },
+      rendu: (o) => o.tuteurIds.length ? <span className="text-slate-700">{o.tuteurIds.map((id) => { const t = s.tuteurs.find((x) => x.id === id); return t ? `${t.prenom} ${t.nom}` : ""; }).filter(Boolean).join(", ")}</span> : <span className="text-slate-500">Aucun</span> },
     { id: "conventions", titre: "Conventions", tri: (o) => conventionsEnAttente(o),
       rendu: (o) => conventionsEnAttente(o) ? <Badge tone="amber">{conventionsEnAttente(o)} à finaliser</Badge> : <Badge tone="emerald">À jour</Badge> },
     { id: "candidatures", titre: "Candidatures reçues", tri: (o) => o.candidatures, mobile: "masque", rendu: (o) => <span className="tabular text-slate-600">{o.candidatures}</span> },
@@ -138,7 +138,7 @@ function FicheEntreprise({ s, o, nomEtu }: { s: AppState; o: Organisation; nomEt
           </dl>
         </SectionFiche>
         <SectionFiche titre="Tuteurs" icone={Users}>
-          {o.tuteurIds.length === 0 ? <p className="text-sm text-slate-400">Aucun tuteur enregistré.</p> : (
+          {o.tuteurIds.length === 0 ? <p className="text-sm text-slate-500">Aucun tuteur enregistré.</p> : (
             <ul className="space-y-2">
               {o.tuteurIds.map((id) => { const t = s.tuteurs.find((x) => x.id === id); if (!t) return null; return (
                 <li key={id} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">

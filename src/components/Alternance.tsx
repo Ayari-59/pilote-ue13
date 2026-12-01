@@ -34,7 +34,7 @@ export function ProchainEntretien({ s, st }: { s: AppState; st: Stage }) {
   if (!p) return null;
   return (
     <p className={`flex items-center gap-1.5 text-sm ${p.retard ? "font-medium text-rose-700" : "text-slate-600"}`}>
-      {p.retard ? <AlertTriangle className="h-4 w-4" /> : <CalendarClock className="h-4 w-4 text-slate-400" />}
+      {p.retard ? <AlertTriangle className="h-4 w-4" /> : <CalendarClock className="h-4 w-4 text-slate-500" />}
       {(st.entretiens ?? []).length ? "Prochain entretien de suivi" : "Entretien de démarrage"} attendu {p.retard ? `depuis le ${formatDate(p.date)}` : `avant le ${formatDate(p.date)}`}
     </p>
   );
@@ -65,7 +65,7 @@ export function ListeEntretiens({ s, st, onModifier }: { s: AppState; st: Stage;
             <div><dt className="text-xs text-slate-500">Matière pour le rapport UE 13</dt><dd className="whitespace-pre-line">{x.lienUE13 || "—"}</dd></div>
           </dl>
           {x.suite && <p className="mt-2 text-slate-700"><span className="text-xs text-slate-500">Suite à donner : </span>{x.suite}</p>}
-          <p className="mt-1 text-xs text-slate-400">Rédigé par {x.redigePar}</p>
+          <p className="mt-1 text-xs text-slate-500">Rédigé par {x.redigePar}</p>
         </li>
       ))}
     </ol>

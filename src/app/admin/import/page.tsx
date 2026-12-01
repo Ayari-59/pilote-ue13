@@ -127,7 +127,7 @@ export default function ImportListes() {
               {([["eleves", "Élèves", "Nom, prénom, classe, e-mail", GraduationCap], ["entreprises", "Entreprises & tuteurs", "Entreprise, tuteur, fonction, contact", Building2]] as const).map(([id, titre, desc, Icon]) => (
                 <button key={id} type="button" onClick={() => { setType(id); reset(); }}
                   className={cx("flex items-start gap-3 rounded-lg p-4 text-left ring-1 ring-inset transition", type === id ? "bg-indigo-50 ring-2 ring-indigo-500" : "bg-white ring-slate-200 hover:bg-slate-50")}>
-                  <Icon className={cx("h-5 w-5", type === id ? "text-indigo-600" : "text-slate-400")} />
+                  <Icon className={cx("h-5 w-5", type === id ? "text-indigo-600" : "text-slate-500")} />
                   <span><span className="block font-medium text-slate-800">{titre}</span><span className="text-xs text-slate-500">{desc}</span></span>
                 </button>
               ))}
@@ -211,7 +211,7 @@ export default function ImportListes() {
                   <tbody className="divide-y divide-slate-100">
                     {lignesVues.map((l) => (
                       <tr key={l.index} className={l.statut === "erreur" ? "bg-rose-50/60" : l.statut === "doublon" ? "bg-amber-50/60" : ""}>
-                        <td className="px-4 py-1.5 text-xs text-slate-400">{feuille.numeros[l.index] ?? l.index + 2}</td>
+                        <td className="px-4 py-1.5 text-xs text-slate-500">{feuille.numeros[l.index] ?? l.index + 2}</td>
                         {champs.filter((c) => mapping[c.key] || (c.key === "email" && type === "eleves" && domaine)).map((c) => <td key={c.key} className="px-3 py-1.5">{l.valeurs[c.key] || <span className="text-slate-300">—</span>}</td>)}
                         {type === "eleves" && <td className="px-3 py-1.5">{l.promo ? <Badge tone="indigo">{promoLabel(l.promo)}</Badge> : "—"}</td>}
                         {type === "eleves" && <td className="px-3 py-1.5">{profilLigne(l.valeurs) ? <Badge tone="violet">{profilLigne(l.valeurs) === "Apprentissage" ? "Apprenti" : "Contrat pro"}</Badge> : <span className="text-xs text-slate-500">Scolaire</span>}</td>}
@@ -255,16 +255,16 @@ export default function ImportListes() {
           )}
           <Card title="Modèle de fichier" icon={Download}>
             <p className="text-sm text-slate-600">À utiliser si votre export ne contient pas les bonnes colonnes.</p>
-            <pre className="mt-2 overflow-x-auto rounded-md bg-slate-50 p-2 text-[11px] text-slate-600">{MODELES[type]}</pre>
+            <pre tabIndex={0} className="mt-2 overflow-x-auto rounded-md bg-slate-50 p-2 text-xs text-slate-600">{MODELES[type]}</pre>
             <div className="mt-2 flex gap-2">
               <Button size="sm" variant="secondary" icon={Download} onClick={telechargerModele}>Télécharger (.csv)</Button>
               <Button size="sm" variant="ghost" icon={Copy} onClick={copierModele}>Copier</Button>
             </div>
           </Card>
           <Card title="Historique des imports" icon={History}>
-            {s.imports.length === 0 ? <p className="text-sm text-slate-400">Aucun import.</p> : (
+            {s.imports.length === 0 ? <p className="text-sm text-slate-500">Aucun import.</p> : (
               <ul className="space-y-2 text-xs text-slate-600">
-                {s.imports.map((i, k) => <li key={k} className="rounded-md border border-slate-200 p-2"><p className="font-medium text-slate-800">{i.type} · {i.crees} créé(s), {i.ignores} ignoré(s)</p><p>{i.fichier}</p><p className="text-slate-400">{formatDateHeure(i.date)} — {i.auteur}</p></li>)}
+                {s.imports.map((i, k) => <li key={k} className="rounded-md border border-slate-200 p-2"><p className="font-medium text-slate-800">{i.type} · {i.crees} créé(s), {i.ignores} ignoré(s)</p><p>{i.fichier}</p><p className="text-slate-500">{formatDateHeure(i.date)} — {i.auteur}</p></li>)}
               </ul>
             )}
           </Card>

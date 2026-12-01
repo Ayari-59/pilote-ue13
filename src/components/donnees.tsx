@@ -88,7 +88,7 @@ export function TableDonnees<T>({
           <div className="min-w-0">{filtres}</div>
           {recherche && (
             <div className="relative lg:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder={placeholder} aria-label={placeholder}
                 className="block h-10 w-full rounded-lg border-0 bg-white pl-9 pr-3 text-sm text-slate-900 shadow-[0_1px_2px_rgba(15,34,64,0.04)] ring-1 ring-inset ring-slate-300/90 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-indigo-500 sm:h-9" />
             </div>
@@ -142,7 +142,7 @@ export function TableDonnees<T>({
                     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                       {details.map((c) => (
                         <div key={c.id} className="min-w-0">
-                          <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{c.titre}</dt>
+                          <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{c.titre}</dt>
                           <dd className="mt-0.5 text-slate-700">{c.rendu(l)}</dd>
                         </div>
                       ))}
@@ -211,7 +211,7 @@ export function FriseEtapes({ etapes, compacte = false }: { etapes: Etape[]; com
       {etapes.map((e, i) => (
         <li key={e.libelle} className="relative flex flex-1 gap-3 sm:flex-col sm:items-center sm:gap-2 sm:text-center">
           {i > 0 && <span aria-hidden className={cx("absolute hidden h-0.5 sm:left-[calc(-50%+14px)] sm:right-[calc(50%+14px)] sm:top-[13px] sm:block", etapes[i - 1].fait ? "bg-emerald-400" : "bg-slate-200")} />}
-          <span className={cx("relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold", e.fait ? "bg-emerald-500 text-white" : e.actif ? "bg-white text-amber-700 ring-2 ring-amber-400" : "bg-white text-slate-400 ring-1 ring-slate-300")}>
+          <span className={cx("relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold", e.fait ? "bg-emerald-500 text-white" : e.actif ? "bg-white text-amber-700 ring-2 ring-amber-400" : "bg-white text-slate-500 ring-1 ring-slate-300")}>
             {e.fait ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
           </span>
           <div className="min-w-0">
@@ -272,7 +272,7 @@ export interface EvenementHistorique { date: string; texte: ReactNode; ton?: "ne
 export function Historique({ evenements, max = 8 }: { evenements: EvenementHistorique[]; max?: number }) {
   const [tout, setTout] = useState(false);
   const tries = [...evenements].sort((a, b) => b.date.localeCompare(a.date));
-  if (!tries.length) return <p className="text-sm text-slate-400">Aucun événement enregistré pour l&apos;instant.</p>;
+  if (!tries.length) return <p className="text-sm text-slate-500">Aucun événement enregistré pour l&apos;instant.</p>;
   const vus = tout ? tries : tries.slice(0, max);
   return (
     <div>
@@ -280,7 +280,7 @@ export function Historique({ evenements, max = 8 }: { evenements: EvenementHisto
         {vus.map((e, i) => (
           <li key={i} className="relative">
             <span className={cx("absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-white", e.ton === "succes" ? "bg-emerald-500" : e.ton === "alerte" ? "bg-amber-500" : "bg-slate-300")} />
-            <p className="text-xs text-slate-400 tabular">{new Date(e.date.length === 10 ? e.date + "T12:00:00" : e.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}</p>
+            <p className="text-xs text-slate-500 tabular">{new Date(e.date.length === 10 ? e.date + "T12:00:00" : e.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}</p>
             <p className="text-sm text-slate-700">{e.texte}</p>
           </li>
         ))}
@@ -344,7 +344,7 @@ export function Bandeau({ surtitre, titre, children, actions, chiffres }: {
         <dl className="relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-4">
           {chiffres.map((c) => (
             <div key={c.libelle} className="bg-nuit-900/80 px-4 py-3 backdrop-blur">
-              <dt className="text-xs text-slate-400">{c.libelle}</dt>
+              <dt className="text-xs text-slate-300">{c.libelle}</dt>
               <dd className="font-display mt-0.5 text-xl font-bold tracking-[-0.01em] text-white">{c.valeur}{c.detail && <span className="ml-1.5 text-xs font-medium text-jalon-300">{c.detail}</span>}</dd>
             </div>
           ))}

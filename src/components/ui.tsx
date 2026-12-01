@@ -77,7 +77,7 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { 
       <div className="flex min-w-0 items-start gap-4">
         {Icon && <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-nuit-900 text-jalon-300 shadow-carte sm:flex"><Icon className="h-5 w-5" strokeWidth={1.9} /></div>}
         <div className="min-w-0">
-          {eyebrow && <p className="mb-1 text-surtitre font-semibold uppercase text-jalon-600">{eyebrow}</p>}
+          {eyebrow && <p className="mb-1 text-surtitre font-semibold uppercase text-jalon-700">{eyebrow}</p>}
           <h1 className="text-titre-page-mobile font-bold text-slate-900 sm:text-titre-page">{title}</h1>
           {subtitle && <p className="mt-1.5 line-clamp-3 max-w-3xl text-sm leading-relaxed text-slate-500 sm:line-clamp-none">{subtitle}</p>}
         </div>
@@ -139,7 +139,7 @@ export function ProgressBar({ value, max, tone, label, size = "md" }: { value: n
 export function EmptyState({ icon: Icon = Info, title, children }: { icon?: LucideIcon; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300/90 bg-slate-50/50 px-6 py-10 text-center">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-400 shadow-carte ring-1 ring-slate-200"><Icon className="h-5 w-5" strokeWidth={1.75} /></span>
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-500 shadow-carte ring-1 ring-slate-200"><Icon className="h-5 w-5" strokeWidth={1.75} /></span>
       <p className="mt-3 text-sm font-semibold text-slate-800">{title}</p>
       {children && <div className="mt-1 max-w-sm text-sm leading-relaxed text-slate-500">{children}</div>}
     </div>
@@ -175,7 +175,7 @@ export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <tex
 export function SearchInput({ value, onChange, placeholder = "Rechercher…" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+      <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={cx(inputBase, "pl-8 sm:w-64")} />
     </div>
   );
@@ -184,7 +184,7 @@ export function SearchInput({ value, onChange, placeholder = "Rechercher…" }: 
 export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean }) {
   return (
     <label className={cx("flex cursor-pointer items-start gap-2 text-sm text-slate-700", disabled && "cursor-not-allowed opacity-60")}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
       <span>{label}</span>
     </label>
   );
@@ -196,7 +196,7 @@ export function FilterChips<T extends string>({ options, value, onChange }: { op
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)}
           className={cx("inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium ring-1 ring-inset transition-colors", value === o.value ? "bg-nuit-900 text-white ring-nuit-900" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50 hover:text-slate-900")}>
-          {o.label}{o.count !== undefined && <span className={cx("tabular ml-1.5 rounded px-1 text-[10px] font-semibold", value === o.value ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500")}>{o.count}</span>}
+          {o.label}{o.count !== undefined && <span className={cx("tabular ml-1.5 rounded px-1 text-[11px] font-semibold", value === o.value ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500")}>{o.count}</span>}
         </button>
       ))}
     </div>
@@ -232,7 +232,7 @@ export function Modal({ open, onClose, title, children, size = "md", footer }: {
       <div className={cx("modal-panel w-full rounded-xl bg-white shadow-flottant ring-1 ring-slate-900/10", w)} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
           <h3 className="text-base font-bold tracking-[-0.005em] text-slate-900">{title}</h3>
-          <button type="button" onClick={onClose} className="no-print rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Fermer"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={onClose} className="no-print rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-600" aria-label="Fermer"><X className="h-5 w-5" /></button>
         </div>
         <div className="max-h-[75vh] overflow-y-auto px-5 py-4 print:max-h-none">{children}</div>
         {footer && <div className="no-print flex flex-wrap justify-end gap-2 rounded-b-xl border-t border-slate-100 bg-slate-50/80 px-5 py-3">{footer}</div>}
@@ -273,8 +273,8 @@ export function Stars({ value, onChange, readOnly }: { value: number; onChange?:
   return (
     <div className="flex gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" disabled={readOnly} onClick={() => onChange?.(n)}
-          className={cx("h-8 w-8 rounded-md text-sm font-semibold ring-1 ring-inset transition", n <= value ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-500 ring-slate-300", !readOnly && "hover:ring-indigo-400")}>
+        <button key={n} type="button" disabled={readOnly} onClick={() => onChange?.(n)} aria-label={`Note ${n} sur 5`} aria-pressed={n === value}
+          className={cx("h-10 w-10 rounded-md text-sm font-semibold ring-1 ring-inset transition", n <= value ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-500 ring-slate-300", !readOnly && "hover:ring-indigo-400")}>
           {n}
         </button>
       ))}

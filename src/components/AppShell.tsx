@@ -115,26 +115,33 @@ export function AppShell({ children }: { children: ReactNode }) {
     : { nom: "Claire Morel", detail: role === "admin" ? "Administratrice" : "Coordination pédagogique" };
   const initiales = (utilisateur?.nom ?? "?").split(/[\s.@]+/).filter(Boolean).slice(0, 2).map((m) => m[0]?.toUpperCase()).join("");
 
+  // Titre de l'onglet propre à chaque page (historique, onglets multiples, lecteurs d'écran)
+  useEffect(() => {
+    if (!mounted) return;
+    const page = pageActive?.label ?? espace?.label;
+    document.title = page ? `${page} · SupStage` : "SupStage";
+  }, [mounted, pageActive, espace]);
+
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-white/[0.06] px-5 py-5">
         <Pictogramme taille={36} sombre />
         <div className="leading-tight">
           <p className="text-[16px]"><NomMarque sombre /></p>
-          <p className="mt-0.5 text-[11px] text-slate-400">Suivi de stage · DCG UE 13</p>
+          <p className="mt-0.5 text-xs text-slate-400">Suivi de stage · DCG UE 13</p>
         </div>
       </div>
 
       {connecte && cloud.etab && (
         <div className="mx-4 mt-4 rounded-lg bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.07]">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">Établissement</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Établissement</p>
           <p className="truncate text-sm font-medium text-white" title={cloud.etab.nom}>{cloud.etab.nom}</p>
         </div>
       )}
       {connecte && (new Set(cloud.etabs.map((x) => x.etablissement_id)).size > 1 || (cloud.superadmin && cloud.etabs.length > 0)) && (
         <div className="mx-4 mt-3">
-          <label className="mb-1 flex items-center gap-1 px-1 text-[11px] text-slate-400"><ArrowLeftRight className="h-3 w-3" /> Changer d&apos;établissement</label>
-          <select value={cloud.etab?.id ?? ""} onChange={(e) => choisirEtablissement(e.target.value || null)}
+          <label className="mb-1 flex items-center gap-1 px-1 text-xs text-slate-400"><ArrowLeftRight className="h-3 w-3" /> Changer d&apos;établissement</label>
+          <select aria-label="Changer d'établissement" value={cloud.etab?.id ?? ""} onChange={(e) => choisirEtablissement(e.target.value || null)}
             className="w-full rounded-lg border-0 bg-white/[0.06] px-2 py-1.5 text-sm text-white ring-1 ring-white/10 focus:ring-indigo-400 [&>*]:text-slate-900">
             {cloud.superadmin && <option value="">— Console plateforme —</option>}
             {[...new Map(cloud.etabs.map((x) => [x.etablissement_id, x.etablissement_nom])).entries()].map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
@@ -144,11 +151,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Sélecteur de rôle global */}
       <div className="px-4 pt-4">
-        <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">Espace</p>
+        <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Espace</p>
         <div className={cx("grid gap-0.5 rounded-lg bg-black/20 p-0.5 ring-1 ring-white/[0.07]", autorises ? (autorises.length > 2 ? "grid-cols-3" : autorises.length > 1 ? "grid-cols-2" : "grid-cols-1") : "grid-cols-4")}>
           {ROLES.filter((r) => (autorises ? autorises.includes(r.id) : r.id !== "plateforme")).map((r) => (
             <button key={r.id} type="button" title={r.label} onClick={() => changerRole(r.id)}
-              className={cx("flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors", role === r.id ? "bg-white text-nuit-900 shadow-sm" : "text-slate-400 hover:bg-white/[0.07] hover:text-white")}>
+              className={cx("flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-xs font-medium transition-colors", role === r.id ? "bg-white text-nuit-900 shadow-sm" : "text-slate-400 hover:bg-white/[0.07] hover:text-white")}>
               <r.icon className="h-4 w-4" />{r.short}
             </button>
           ))}
@@ -156,8 +163,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {role === "etudiant" && !autorises && (
           <div className="mt-3">
-            <label className="mb-1 block px-1 text-[11px] text-slate-400">Simuler l&apos;étudiant</label>
-            <select value={s.session.etudiantId} onChange={(e) => actions.setEtudiantCourant(e.target.value)}
+            <label className="mb-1 block px-1 text-xs text-slate-400">Simuler l&apos;étudiant</label>
+            <select aria-label="Simuler l'étudiant" value={s.session.etudiantId} onChange={(e) => actions.setEtudiantCourant(e.target.value)}
               className="w-full rounded-lg border-0 bg-white/[0.06] px-2 py-1.5 text-sm text-white ring-1 ring-white/10 focus:ring-indigo-400 [&>*]:text-slate-900">
               {(["DCG1", "DCG2", "DCG3"] as const).map((p) => (
                 <optgroup key={p} label={promoLabel(p)}>
@@ -169,8 +176,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         {role === "tuteur" && !autorises && (
           <div className="mt-3">
-            <label className="mb-1 flex items-center gap-1 px-1 text-[11px] text-slate-400"><Link2 className="h-3 w-3" /> Connexion Magic Link simulée</label>
-            <select value={s.session.tuteurId} onChange={(e) => actions.setTuteurCourant(e.target.value)}
+            <label className="mb-1 flex items-center gap-1 px-1 text-xs text-slate-400"><Link2 className="h-3 w-3" /> Connexion Magic Link simulée</label>
+            <select aria-label="Connexion Magic Link simulée" value={s.session.tuteurId} onChange={(e) => actions.setTuteurCourant(e.target.value)}
               className="w-full rounded-lg border-0 bg-white/[0.06] px-2 py-1.5 text-sm text-white ring-1 ring-white/10 focus:ring-indigo-400 [&>*]:text-slate-900">
               {s.tuteurs.map((t) => <option key={t.id} value={t.id}>{t.prenom} {t.nom} — {t.entreprise}</option>)}
             </select>
@@ -183,12 +190,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           const active = item === pageActive;
           return (
             <div key={item.href}>
-              {item.groupe && <p className="mb-1 mt-5 px-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">{item.groupe}</p>}
+              {item.groupe && <p className="mb-1 mt-5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{item.groupe}</p>}
               <Link href={item.href} aria-current={active ? "page" : undefined}
                 className={cx("relative mb-px flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13.5px] transition-colors", active ? "bg-white/[0.08] font-medium text-white before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-jalon-300" : "text-slate-300/90 hover:bg-white/[0.04] hover:text-white")}>
-                <item.icon className={cx("h-4 w-4", active ? "text-jalon-300" : "text-slate-500")} strokeWidth={1.9} />
+                <item.icon className={cx("h-4 w-4", active ? "text-jalon-300" : "text-slate-400")} strokeWidth={1.9} />
                 <span className="flex-1 truncate">{item.label}</span>
-                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-500/90 px-1.5 py-px text-[10px] font-semibold text-white">{nbAlertes}</span>}
+                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-500/90 px-1.5 py-px text-[11px] font-semibold text-white">{nbAlertes}</span>}
               </Link>
             </div>
           );
@@ -201,7 +208,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-jalon-500/15 text-[11px] font-bold text-jalon-300 ring-1 ring-inset ring-jalon-300/30">{initiales}</span>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-[13px] font-medium text-white" title={utilisateur.nom}>{utilisateur.nom}</p>
-              <p className="flex items-center gap-1 truncate text-[11px] text-slate-400"><ShieldCheck className="h-3 w-3 shrink-0 text-jalon-300" />{utilisateur.detail}</p>
+              <p className="flex items-center gap-1 truncate text-xs text-slate-400"><ShieldCheck className="h-3 w-3 shrink-0 text-jalon-300" />{utilisateur.detail}</p>
             </div>
           </div>
         )}
@@ -223,10 +230,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </>
         )}
-        <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-[10px] text-slate-500">
+        <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-xs text-slate-400">
           {connecte ? (ecritures > 0 ? <><CloudUpload className="h-3 w-3 animate-pulse" /> Enregistrement…</> : <>Année {s.anneeUniversitaire} · données enregistrées en ligne</>)
             : <>Année {s.anneeUniversitaire} · démonstration (données fictives)</>}
-          {process.env.NEXT_PUBLIC_VERSION && <span className="ml-1 opacity-70">· version du {process.env.NEXT_PUBLIC_VERSION}</span>}
+          {process.env.NEXT_PUBLIC_VERSION && <span className="ml-1">· version du {process.env.NEXT_PUBLIC_VERSION}</span>}
         </p>
       </div>
     </div>
@@ -236,6 +243,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell min-h-screen">
+      <a href="#contenu" onClick={(e) => { e.preventDefault(); document.getElementById("contenu")?.focus(); }}
+        className="no-print sr-only z-[80] rounded-lg bg-nuit-900 px-4 py-2.5 text-sm font-semibold text-white shadow-flottant focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        Aller au contenu
+      </a>
       <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-[17.5rem] overflow-y-auto bg-nuit-900 lg:block">{sidebar}</aside>
       {open && (
         <div className="no-print fixed inset-0 z-50 lg:hidden">
@@ -259,6 +270,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {pageActive && <><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" /><span className="truncate font-medium text-slate-900">{pageActive.label}</span></>}
             </nav>
             <div className="ml-auto flex items-center gap-2">
+              {mounted && <AideContextuelle chemin={pathname} />}
               <span className="tabular hidden rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 sm:inline">{s.anneeUniversitaire}</span>
               {connecte ? (
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200/80" title="Données enregistrées en ligne">
@@ -272,7 +284,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-7xl px-4 pb-32 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8">
+        <main id="contenu" tabIndex={-1} className="mx-auto max-w-7xl px-4 pb-28 focus:outline-none pt-6 sm:px-6 lg:px-8 lg:pb-16 lg:pt-8">
           {!mounted ? <PageSquelette />
             : bloque ? (
               <div className="mx-auto mt-16 max-w-md rounded-xl border border-rose-200 bg-white p-6 text-center shadow-carte">
@@ -290,7 +302,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             const active = item === pageActive;
             return (
               <li key={item.href} className="flex-1">
-                <Link href={item.href} aria-current={active ? "page" : undefined} className={cx("flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium", active ? "text-indigo-700" : "text-slate-500")}>
+                <Link href={item.href} aria-current={active ? "page" : undefined} className={cx("flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium", active ? "text-indigo-700" : "text-slate-500")}>
                   <span className={cx("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-indigo-50")}><item.icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.8} /></span>
                   {item.court ?? item.label}
                 </Link>
@@ -298,7 +310,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
           <li className="flex-1">
-            <button type="button" onClick={() => setOpen(true)} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500">
+            <button type="button" onClick={() => setOpen(true)} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium text-slate-500">
               <span className="flex h-7 w-12 items-center justify-center"><LayoutGrid className="h-5 w-5" strokeWidth={1.8} /></span>
               Menu
             </button>
@@ -306,7 +318,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </ul>
       </nav>
       <Toaster />
-      {mounted && <AideContextuelle chemin={pathname} />}
     </div>
   );
 }

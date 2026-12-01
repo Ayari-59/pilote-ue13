@@ -41,7 +41,7 @@ export default function EspaceTuteur() {
               {stages.map((st) => { const e = s.etudiants.find((x) => x.id === st.etudiantId); return (
                 <button key={st.id} type="button" onClick={() => setSel(st.id)}
                   className={cx("rounded-lg px-3 py-2 text-left text-sm ring-1 ring-inset transition", st.id === stage.id ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")}>
-                  <span className="font-medium">{e?.prenom} {e?.nom}</span><span className={cx("block text-xs", st.id === stage.id ? "text-indigo-100" : "text-slate-400")}>{libelleStage(st)} · {formatDate(st.dateDebut)}</span>
+                  <span className="font-medium">{e?.prenom} {e?.nom}</span><span className={cx("block text-xs", st.id === stage.id ? "text-indigo-100" : "text-slate-500")}>{libelleStage(st)} · {formatDate(st.dateDebut)}</span>
                 </button>
               ); })}
             </div>
@@ -77,9 +77,9 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           <p className="text-lg font-semibold text-slate-900">{e.prenom} {e.nom}</p>
           <div className="mt-1 flex flex-wrap gap-1.5"><Badge tone="indigo">{promoLabel(e.promo)}</Badge><Badge>{libelleStage(stage)}</Badge></div>
           <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex gap-2"><Building2 className="h-4 w-4 shrink-0 text-slate-400" /><dd>{stage.entreprise}, {stage.ville}</dd></div>
-            <div className="flex gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-slate-400" /><dd>{formatDate(stage.dateDebut)} → {formatDate(stage.dateFin)} · {stage.semaines} semaines{stage.contrat ? ` en entreprise (${stage.contrat.rythme})` : ""}</dd></div>
-            <div className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-slate-400" /><dd>{e.email}</dd></div>
+            <div className="flex gap-2"><Building2 className="h-4 w-4 shrink-0 text-slate-500" /><dd>{stage.entreprise}, {stage.ville}</dd></div>
+            <div className="flex gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-slate-500" /><dd>{formatDate(stage.dateDebut)} → {formatDate(stage.dateFin)} · {stage.semaines} semaines{stage.contrat ? ` en entreprise (${stage.contrat.rythme})` : ""}</dd></div>
+            <div className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-slate-500" /><dd>{e.email}</dd></div>
           </dl>
           {stage.visite?.enseignantId && stage.visite.statut !== "Annulée" && <div className="mt-3 rounded-lg bg-sky-50 p-3"><VisitePrevue s={s} st={stage} /></div>}
           <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
@@ -144,7 +144,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
             : <p className="mb-3 text-sm text-slate-500">Le sujet du rapport n&apos;est pas encore arrêté ; le visa porte sur l&apos;utilisation des informations observées pendant le stage.</p>}
           <Checkbox checked={stage.visaConfidentialite} onChange={(v) => { actions.setVisaConfidentialite(stage.id, v); toast(v ? "Visa de confidentialité enregistré" : "Visa retiré", v ? "success" : "info"); }}
             label="Je confirme que le sujet du rapport et les informations utilisées respectent le secret professionnel et les intérêts de l'organisation." />
-          {stage.visaConfidentialiteDate && <p className="mt-2 text-xs text-slate-400">Horodatage : {formatDateHeure(stage.visaConfidentialiteDate)}</p>}
+          {stage.visaConfidentialiteDate && <p className="mt-2 text-xs text-slate-500">Horodatage : {formatDateHeure(stage.visaConfidentialiteDate)}</p>}
         </Card>
       </div>
     </div>

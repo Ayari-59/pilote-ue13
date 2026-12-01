@@ -146,7 +146,7 @@ export default function VueEnsemble() {
               {groupes.map((g) => (
                 <li key={g.type}>
                   <Link href={ACTION_ALERTE[g.type].href} className="group flex items-center gap-3 px-4 py-3 hover:bg-slate-50/80 sm:px-5">
-                    <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset", g.bloquant ? "bg-rose-50 text-rose-600 ring-rose-100" : "bg-amber-50 text-amber-600 ring-amber-100")}>
+                    <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset", g.bloquant ? "bg-rose-50 text-rose-600 ring-rose-100" : "bg-amber-50 text-amber-700 ring-amber-100")}>
                       {g.bloquant ? <AlertCircle className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -164,7 +164,7 @@ export default function VueEnsemble() {
         </Card>
 
         <Card className="xl:col-span-2" icon={Users} title="Étudiants à accompagner" subtitle="Les plus d'alertes en premier" padded={false}
-          actions={<Link href="/equipe/etudiants" className="text-xs font-medium text-indigo-600 hover:underline">Tous les étudiants</Link>}>
+          actions={<Link href="/equipe/etudiants" className="-my-1.5 inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50">Tous les étudiants</Link>}>
           {aAccompagner.length === 0 ? <div className="p-5"><EmptyState icon={CheckCircle2} title="Aucun étudiant en difficulté" /></div> : (
             <ul className="divide-y divide-slate-100">
               {aAccompagner.map(({ e, l, b }) => (
@@ -172,7 +172,7 @@ export default function VueEnsemble() {
                   <button type="button" onClick={() => setDossier(e.id)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50/80 sm:px-5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600">{e.prenom[0]}{e.nom[0]}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-slate-900">{e.prenom} {e.nom} <span className="font-normal text-slate-400">· {promoLabel(e.promo)}</span></span>
+                      <span className="block truncate text-sm font-medium text-slate-900">{e.prenom} {e.nom} <span className="font-normal text-slate-500">· {promoLabel(e.promo)}</span></span>
                       <span className="block truncate text-xs text-slate-500">{l[0].message.split(" : ").slice(1).join(" : ")}</span>
                     </span>
                     <Badge tone={b ? "rose" : "amber"}>{l.length}</Badge>
@@ -211,7 +211,7 @@ export default function VueEnsemble() {
                   ];
               return (
                 <div key={p}>
-                  <p className="mb-3 text-sm font-semibold text-slate-800">{promoLabel(p)} <span className="font-normal text-slate-400">· {list.length} étudiants</span></p>
+                  <p className="mb-3 text-sm font-semibold text-slate-800">{promoLabel(p)} <span className="font-normal text-slate-500">· {list.length} étudiants</span></p>
                   <div className="space-y-3">{stats.map((x) => <ProgressBar key={x.l} label={`${x.l} (${x.v}/${list.length})`} value={x.v} max={n} />)}</div>
                 </div>
               );
@@ -249,7 +249,7 @@ export default function VueEnsemble() {
                   {a.gravite === "bloquant" ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
                   <p className="flex-1 text-sm text-slate-700">{a.message}</p>
                   {e && <Badge tone="indigo">{promoLabel(e.promo)}</Badge>}
-                  <button type="button" className="no-print inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline" onClick={() => setDossier(a.etudiantId)}>Dossier <ArrowRight className="h-3 w-3" /></button>
+                  <button type="button" className="no-print -my-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50" onClick={() => setDossier(a.etudiantId)}>Dossier <ArrowRight className="h-3 w-3" /></button>
                 </li>
               );
             })}

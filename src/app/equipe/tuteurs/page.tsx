@@ -45,7 +45,7 @@ export default function Tuteurs() {
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
                 <span><Mail className="mr-1 inline h-3.5 w-3.5" />{t.email}</span>
                 <span><Phone className="mr-1 inline h-3.5 w-3.5" />{t.telephone}</span>
-                <span className="text-slate-400">Dernier accès : {t.dernierAcces ? formatDateHeure(t.dernierAcces) : "jamais"}</span>
+                <span className="text-slate-500">Dernier accès : {t.dernierAcces ? formatDateHeure(t.dernierAcces) : "jamais"}</span>
               </div>
               {estModeConnecte() ? (
                 <p className="mt-3 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Connexion par lien e-mail à l&apos;adresse ci-dessus (accès géré dans Administration).</p>
@@ -56,7 +56,7 @@ export default function Tuteurs() {
                 <Link href={`/magic/${t.magicToken}`} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"><ExternalLink className="h-3.5 w-3.5" />Tester</Link>
               </div>}
               <div className="mt-3 space-y-2">
-                {stages.length === 0 && <p className="text-sm text-slate-400">Aucun stagiaire.</p>}
+                {stages.length === 0 && <p className="text-sm text-slate-500">Aucun stagiaire.</p>}
                 {stages.map((st) => {
                   const e = s.etudiants.find((x) => x.id === st.etudiantId);
                   return (
@@ -66,8 +66,8 @@ export default function Tuteurs() {
                         <span className="text-xs text-slate-500">{formatDate(st.dateDebut)} → {formatDate(st.dateFin)}</span>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                        <CalendarClock className="h-3.5 w-3.5 text-slate-400" />Mi-parcours : {st.pointMiParcours.fait ? <Badge tone="emerald">Fait le {formatDate(st.pointMiParcours.date)}</Badge> : <><Badge tone="amber">À réaliser</Badge><Button size="sm" variant="ghost" onClick={() => { setMp(st.id); setCom(""); }}>Saisir</Button></>}
-                        <Award className="ml-2 h-3.5 w-3.5 text-slate-400" />Évaluation : {st.evaluation ? <Badge tone="emerald" icon={CheckCircle2}>Reçue</Badge> : <Badge>En attente</Badge>}
+                        <CalendarClock className="h-3.5 w-3.5 text-slate-500" />Mi-parcours : {st.pointMiParcours.fait ? <Badge tone="emerald">Fait le {formatDate(st.pointMiParcours.date)}</Badge> : <><Badge tone="amber">À réaliser</Badge><Button size="sm" variant="ghost" onClick={() => { setMp(st.id); setCom(""); }}>Saisir</Button></>}
+                        <Award className="ml-2 h-3.5 w-3.5 text-slate-500" />Évaluation : {st.evaluation ? <Badge tone="emerald" icon={CheckCircle2}>Reçue</Badge> : <Badge>En attente</Badge>}
                         <span className="ml-2">Attestation : <StatutBadge statut={st.attestation.statut} /></span>
                       </div>
                     </div>

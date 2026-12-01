@@ -16,10 +16,10 @@ const tonPublic = (g: GuideId) => PUBLICS.find((p) => p.id === g)!.tone;
 const libPublic = (g: GuideId) => PUBLICS.find((p) => p.id === g)!.label;
 
 /** Champ texte ou nombre enregistré à la sortie du champ (évite une écriture par frappe) */
-function ChampDiffere({ value, onCommit, type = "text", className, min }: { value: string | number; onCommit: (v: string) => void; type?: string; className?: string; min?: number }) {
+function ChampDiffere({ value, onCommit, type = "text", className, min, label }: { value: string | number; onCommit: (v: string) => void; type?: string; className?: string; min?: number; label?: string }) {
   const [v, setV] = useState(String(value));
   useEffect(() => setV(String(value)), [value]);
-  return <Input type={type} min={min} value={v} className={className} onChange={(e) => setV(e.target.value)}
+  return <Input type={type} min={min} value={v} className={className} aria-label={label} onChange={(e) => setV(e.target.value)}
     onBlur={() => { if (v !== String(value)) onCommit(v); }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
 }
 const entier = (v: string, min = 0) => Math.max(min, Math.round(Number(v) || 0));
@@ -77,10 +77,10 @@ export default function Calendrier() {
           <div className="space-y-3">
             <Field label="Alerte convention non signée" hint="Nombre de jours avant le début du stage à partir duquel une convention incomplète est signalée.">
               <div className="flex items-center gap-2"><span className="text-sm text-slate-500">J-</span>
-                <ChampDiffere type="number" min={1} className="w-24" value={p.delaiAlerteConvention} onCommit={(v) => actions.majParametres((x) => { x.delaiAlerteConvention = entier(v, 1); })} /><span className="text-sm text-slate-500">jours</span></div>
+                <ChampDiffere type="number" min={1} className="w-24" label="Alerte convention non signée (jours avant le début du stage)" value={p.delaiAlerteConvention} onCommit={(v) => actions.majParametres((x) => { x.delaiAlerteConvention = entier(v, 1); })} /><span className="text-sm text-slate-500">jours</span></div>
             </Field>
             <Field label="Échéance « proche »" hint="Une échéance est mise en avant (tableau de bord, portails) quand elle tombe dans ce délai.">
-              <div className="flex items-center gap-2"><ChampDiffere type="number" min={1} className="w-24" value={p.delaiRappelEcheance} onCommit={(v) => actions.majParametres((x) => { x.delaiRappelEcheance = entier(v, 1); })} /><span className="text-sm text-slate-500">jours</span></div>
+              <div className="flex items-center gap-2"><ChampDiffere type="number" min={1} className="w-24" label="Échéance proche (jours)" value={p.delaiRappelEcheance} onCommit={(v) => actions.majParametres((x) => { x.delaiRappelEcheance = entier(v, 1); })} /><span className="text-sm text-slate-500">jours</span></div>
             </Field>
             <p className="text-xs text-slate-500">{aVenir.length} échéance(s) à venir, dont <b>{proches}</b> dans les {p.delaiRappelEcheance} prochains jours.</p>
           </div>
@@ -127,14 +127,14 @@ export default function Calendrier() {
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
-              <tr><th className="py-2 pr-3">Public</th><th className="py-2 pr-3">Échéance</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">État</th><th /></tr>
+              <tr><th className="py-2 pr-3">Public</th><th className="py-2 pr-3">Échéance</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">État</th><th><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {liste.map((e) => (
-                <tr key={`${e.guideId}-${e.id}`} className={cx(e.jours < 0 && "opacity-60")}>
+                <tr key={`${e.guideId}-${e.id}`} className={cx(e.jours < 0 && "bg-slate-50/70")}>
                   <td className="py-2 pr-3"><Badge tone={tonPublic(e.guideId)}>{libPublic(e.guideId)}</Badge></td>
-                  <td className="py-2 pr-3"><ChampDiffere className="min-w-[16rem]" value={e.libelle} onCommit={(v) => v.trim() && actions.majEcheance(e.guideId, e.id, { libelle: v.trim() })} /></td>
-                  <td className="py-2 pr-3"><Input type="date" className="w-40" value={e.date} onChange={(ev) => actions.majEcheance(e.guideId, e.id, { date: ev.target.value })} /></td>
+                  <td className="py-2 pr-3"><ChampDiffere className="min-w-[16rem]" label={`Libellé de l'échéance (${libPublic(e.guideId)})`} value={e.libelle} onCommit={(v) => v.trim() && actions.majEcheance(e.guideId, e.id, { libelle: v.trim() })} /></td>
+                  <td className="py-2 pr-3"><Input type="date" className="w-40" aria-label={`Date : ${e.libelle}`} value={e.date} onChange={(ev) => actions.majEcheance(e.guideId, e.id, { date: ev.target.value })} /></td>
                   <td className="py-2 pr-3"><EtatEcheance e={e} rappel={p.delaiRappelEcheance} /></td>
                   <td className="py-2 text-right">
                     <Button size="sm" variant="ghost" icon={Trash2} aria-label="Supprimer l'échéance" disabled={e.guideId === "DCG3" && e.id === "d3-1"}
@@ -156,7 +156,7 @@ export default function Calendrier() {
           <select aria-label="Public" value={nouv.guide} onChange={(e) => setNouv({ ...nouv, guide: e.target.value as GuideId })} className="rounded-lg border border-slate-300 px-2 py-2 text-sm">
             {PUBLICS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
           </select>
-          <Input placeholder="Nouvelle échéance (ex. Dépôt de la fiche signalétique)" value={nouv.libelle} onChange={(e) => setNouv({ ...nouv, libelle: e.target.value })} />
+          <Input aria-label="Libellé de la nouvelle échéance" placeholder="Nouvelle échéance (ex. Dépôt de la fiche signalétique)" value={nouv.libelle} onChange={(e) => setNouv({ ...nouv, libelle: e.target.value })} />
           <Input type="date" aria-label="Date" value={nouv.date} onChange={(e) => setNouv({ ...nouv, date: e.target.value })} />
           <Button type="submit" icon={Plus} disabled={!nouv.libelle.trim() || !nouv.date}>Ajouter</Button>
         </form>

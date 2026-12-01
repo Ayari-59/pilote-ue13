@@ -46,7 +46,7 @@ export default function Statistiques() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicateur label="Effectif" icon={Users} tone="slate" value={stats.effectif} hint={promo === "toutes" ? "Élèves de toutes les promotions" : `Élèves de ${promoLabel(promo)}`} href="/equipe/etudiants" />
-        <Indicateur label="Conventions ou contrats signés" icon={FileSignature} tone={stats.cles.documents && stats.cles.signes === stats.cles.documents ? "emerald" : "amber"}
+        <Indicateur label="Conventions et contrats signés" icon={FileSignature} tone={stats.cles.documents && stats.cles.signes === stats.cles.documents ? "emerald" : "amber"}
           value={pct(stats.cles.signes, stats.cles.documents)} hint={`${stats.cles.signes} sur ${stats.cles.documents} stage(s) ou contrat(s)`} href="/equipe/conventions" />
         <Indicateur label="Rapports définitifs déposés" icon={FileCheck2} tone="indigo"
           value={pct(stats.cles.definitifs, stats.cles.dcg3)} hint={stats.cles.dcg3 ? `${stats.cles.definitifs} sur ${stats.cles.dcg3} élève(s) de DCG 3` : "Aucun élève de DCG 3 dans la sélection"} href="/equipe/rapport" />
@@ -115,7 +115,7 @@ function TableStat({ lignes, colonneValeur = "Nombre", vide }: { lignes: LigneSt
           return (
             <tr key={i} className={l.detail ? "bg-slate-50/60" : undefined}>
               <td className={cx("px-3 py-2 sm:px-4", l.detail ? "pl-6 text-xs sm:pl-8 text-slate-600" : "text-slate-700")}>{l.libelle}</td>
-              <td className="tabular px-2 py-2 text-right sm:px-3 font-semibold text-slate-800 whitespace-nowrap">{l.texte ?? l.valeur}{l.base !== undefined && !l.texte && <span className="font-normal text-slate-400"> / {l.base}</span>}</td>
+              <td className="tabular px-2 py-2 text-right sm:px-3 font-semibold text-slate-800 whitespace-nowrap">{l.texte ?? l.valeur}{l.base !== undefined && !l.texte && <span className="font-normal text-slate-500"> / {l.base}</span>}</td>
               <td className="px-3 py-2 sm:px-4">
                 {p !== null && (
                   <div className="flex items-center gap-2">
@@ -140,7 +140,7 @@ function GraphiqueBloc({ id, lignes }: { id: string; lignes: LigneStat[] }) {
     const total = lignes.find((l) => l.libelle === "Stages enregistrés")?.valeur ?? 0;
     if (!total) return null;
     const signees = v("Conventions signées");
-    contenu = <Anneau taille={128} epaisseur={16} centre={`${Math.round((signees / total) * 100)} %`} sousCentre="signées" segments={[
+    contenu = <Anneau taille={128} epaisseur={16} centre={`${Math.round((signees / total) * 100)} %`} sousCentre="des conventions" segments={[
       { libelle: "Signées", valeur: signees, couleur: COULEURS.jalon },
       { libelle: "En cours de signature", valeur: v("En cours de signature"), couleur: COULEURS.ambre },
       { libelle: "Non créées", valeur: v("Convention non créée"), couleur: COULEURS.corail },

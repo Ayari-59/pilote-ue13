@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CircleHelp, X, Search, Lightbulb, ListOrdered, AppWindow, MessageCircleQuestion, Target, ArrowLeft } from "lucide-react";
 import { AIDES, AIDE_GENERALE, type Aide } from "@/lib/aide";
 import { cx } from "./ui";
@@ -94,13 +95,14 @@ export function AideContextuelle({ chemin }: { chemin: string }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOuvert(true)} aria-label="Aide sur cet écran" title="Aide sur cet écran (touche ?)"
-        className="no-print fixed bottom-20 right-4 z-[65] lg:bottom-4 flex items-center gap-1.5 rounded-full bg-nuit-900 p-2.5 text-sm font-semibold sm:py-2 sm:pl-2.5 sm:pr-3.5 text-white shadow-flottant ring-1 ring-white/10 transition hover:bg-nuit-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300">
-        <CircleHelp className="h-5 w-5 text-jalon-300" /><span className="hidden sm:inline">Aide</span>
-        {nouveau && <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" /><span className="relative inline-flex h-3 w-3 rounded-full bg-amber-400 ring-2 ring-white" /></span>}
+      {/* Bouton intégré à la barre du haut (il ne recouvre plus le contenu des pages) */}
+      <button type="button" onClick={() => setOuvert(true)} aria-label="Aide sur cet écran" title="Aide sur cet écran (touche ?)" aria-haspopup="dialog"
+        className="no-print relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-600 ring-1 ring-inset ring-slate-200 transition hover:bg-slate-50 hover:text-slate-900 sm:px-2.5">
+        <CircleHelp className="h-[18px] w-[18px] text-jalon-600" /><span className="hidden sm:inline">Aide</span>
+        {nouveau && <span className="absolute -right-1 -top-1 flex h-2.5 w-2.5" title="Nouvelle aide pour cet écran"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-white" /></span>}
       </button>
 
-      {ouvert && (
+      {ouvert && typeof document !== "undefined" && createPortal(
         <div className="no-print fixed inset-0 z-[70] flex justify-end bg-slate-900/30 backdrop-blur-[1px]" onMouseDown={(e) => e.target === e.currentTarget && setOuvert(false)}>
           <aside role="dialog" aria-modal="true" aria-label="Aide" className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
             <header className="border-b border-slate-100 bg-gradient-to-br from-indigo-50 to-white px-5 pb-4 pt-5">
@@ -110,10 +112,10 @@ export function AideContextuelle({ chemin }: { chemin: string }) {
                   <h2 className="mt-1 text-lg font-bold text-slate-900">{affichee ? affichee.titre : "Aide générale"}</h2>
                   {affichee && <p className="text-xs text-slate-500">Pour : {affichee.pour}</p>}
                 </div>
-                <button type="button" onClick={() => setOuvert(false)} aria-label="Fermer l'aide" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-5 w-5" /></button>
+                <button type="button" onClick={() => setOuvert(false)} aria-label="Fermer l'aide" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"><X className="h-5 w-5" /></button>
               </div>
               <label className="relative mt-3 block">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
                 <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher dans l'aide (ex. convention, import…)" aria-label="Rechercher dans l'aide"
                   className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100" />
               </label>
@@ -143,12 +145,13 @@ export function AideContextuelle({ chemin }: { chemin: string }) {
                   <Section icon={MessageCircleQuestion} titre="Questions générales">
                     <div className="space-y-2">{AIDE_GENERALE.map((f) => <Question key={f.q} {...f} />)}</div>
                   </Section>
-                  <p className={cx("mt-6 text-xs text-slate-400")}>Raccourci : touche « ? » ou F1 pour ouvrir ou fermer l&apos;aide. Échap pour la fermer.</p>
+                  <p className={cx("mt-6 text-xs text-slate-500")}>Raccourci : touche « ? » ou F1 pour ouvrir ou fermer l&apos;aide. Échap pour la fermer.</p>
                 </>
               )}
             </div>
           </aside>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

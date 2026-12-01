@@ -72,7 +72,7 @@ export default function Alternance() {
         <Card padded={false}>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Alternant</th><th className="px-3 py-2.5">Contrat</th><th className="px-3 py-2.5">Rythme</th><th className="px-3 py-2.5">Maître d&apos;apprentissage / tuteur</th><th className="px-3 py-2.5">Suivi</th><th /></tr></thead>
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Alternant</th><th className="px-3 py-2.5">Contrat</th><th className="px-3 py-2.5">Rythme</th><th className="px-3 py-2.5">Maître d&apos;apprentissage / tuteur</th><th className="px-3 py-2.5">Suivi</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {(f === "tous" || f === "sans-contrat") && sansContrat.filter((e) => !q || `${e.prenom} ${e.nom}`.toLowerCase().includes(q.toLowerCase())).map((e) => (
                   <tr key={`sc-${e.id}`} className="bg-amber-50/40">
@@ -89,10 +89,10 @@ export default function Alternance() {
                       <td className="px-5 py-2.5"><p className="font-medium">{nomEtu(st.etudiantId)}</p><Badge tone="indigo">{promoLabel(st.niveau)}</Badge></td>
                       <td className="px-3 py-2.5"><p>{st.contrat!.type === "Apprentissage" ? "Apprentissage" : "Contrat pro"} · {st.entreprise}</p><p className="text-xs text-slate-500">{formatDate(st.dateDebut)} → {formatDate(st.dateFin)}</p><BadgeConvention st={st} /></td>
                       <td className="px-3 py-2.5 text-xs text-slate-600">{st.contrat!.rythme}</td>
-                      <td className="px-3 py-2.5 text-xs">{tut ? `${tut.prenom} ${tut.nom}` : <span className="text-amber-600">à renseigner</span>}</td>
+                      <td className="px-3 py-2.5 text-xs">{tut ? `${tut.prenom} ${tut.nom}` : <span className="text-amber-700">à renseigner</span>}</td>
                       <td className="px-3 py-2.5 text-xs">
                         <p>{st.entretiens?.length ?? 0} entretien(s)</p>
-                        {pe ? <p className={enRetard(st.id) ? "font-semibold text-rose-600" : "text-slate-500"}>{enRetard(st.id) ? `en retard (${formatDate(pe.date)})` : `prochain avant le ${formatDate(pe.date)}`}</p> : <p className="text-slate-400">contrat terminé</p>}
+                        {pe ? <p className={enRetard(st.id) ? "font-semibold text-rose-600" : "text-slate-500"}>{enRetard(st.id) ? `en retard (${formatDate(pe.date)})` : `prochain avant le ${formatDate(pe.date)}`}</p> : <p className="text-slate-500">contrat terminé</p>}
                       </td>
                       <td className="px-3 py-2.5 text-right"><Button size="sm" variant={st.conventionManuelle ? "secondary" : "success"} onClick={() => setVoir(st.id)}>{st.conventionManuelle ? "Suivi" : "Valider et suivre"}</Button></td>
                     </tr>

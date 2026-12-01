@@ -50,7 +50,7 @@ function EditeurSeance({ seq, seance, onClose }: { seq: SequenceCours; seance: S
           {f.supports.map((x) => (
             <li key={x.id} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm ring-1 ring-slate-200/70">
               <Badge tone="indigo">{x.type}</Badge><a href={x.url} target="_blank" rel="noopener noreferrer" className="flex-1 truncate font-medium text-indigo-700 hover:underline">{x.titre}</a>
-              <button type="button" aria-label={`Retirer ${x.titre}`} className="text-slate-400 hover:text-rose-600" onClick={() => setF({ ...f, supports: f.supports.filter((y) => y.id !== x.id) })}><Trash2 className="h-4 w-4" /></button>
+              <button type="button" aria-label={`Retirer ${x.titre}`} className="text-slate-500 hover:text-rose-600" onClick={() => setF({ ...f, supports: f.supports.filter((y) => y.id !== x.id) })}><Trash2 className="h-4 w-4" /></button>
             </li>
           ))}
           {f.supports.length === 0 && <li className="text-sm text-slate-500">Aucun support pour l&apos;instant.</li>}
@@ -65,7 +65,7 @@ function EditeurSeance({ seq, seance, onClose }: { seq: SequenceCours; seance: S
       </div>
       <div className="mt-5 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/70">
         <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-indigo-600" checked={!!f.devoir}
+          <input type="checkbox" className="h-5 w-5 rounded border-slate-300 text-indigo-600" checked={!!f.devoir}
             onChange={(e) => setF({ ...f, devoir: e.target.checked ? { consigne: "", format: "lien-ou-texte" } : undefined })} />
           Demander un devoir pour cette séance
         </label>
@@ -82,7 +82,7 @@ function EditeurSeance({ seq, seance, onClose }: { seq: SequenceCours; seance: S
         )}
       </div>
       <label className="mt-5 flex items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-indigo-600" checked={f.publiee} onChange={(e) => setF({ ...f, publiee: e.target.checked })} />
+        <input type="checkbox" className="h-5 w-5 rounded border-slate-300 text-indigo-600" checked={f.publiee} onChange={(e) => setF({ ...f, publiee: e.target.checked })} />
         Visible par les élèves (sinon : brouillon visible par l&apos;équipe seulement)
       </label>
     </Modal>
@@ -228,7 +228,7 @@ export default function CoursEquipe() {
                   <li key={x.id} className="flex flex-wrap items-center gap-3 px-5 py-3 hover:bg-slate-50/70">
                     <div className="w-24 shrink-0 text-xs">
                       <p className={x.date && x.date < today() ? "font-medium text-slate-500" : "font-semibold text-slate-800"}>{x.date ? formatDate(x.date) : "Non datée"}</p>
-                      <p className="flex items-center gap-1 text-slate-400"><Clock className="h-3 w-3" />{x.dureeMin} min</p>
+                      <p className="flex items-center gap-1 text-slate-500"><Clock className="h-3 w-3" />{x.dureeMin} min</p>
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-slate-900">{x.titre}</p>

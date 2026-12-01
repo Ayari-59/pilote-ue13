@@ -74,13 +74,13 @@ function BlocSeance({ e, seance, mise }: { e: Etudiant; seance: Seance; mise?: b
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-slate-700">{seance.objectifs.map((o) => <li key={o}>{o}</li>)}</ul></div>
       )}
       {seance.notions.length > 0 && (
-        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-600"><ListChecks className="h-3.5 w-3.5 text-slate-400" />{seance.notions.map((n) => <span key={n} className="rounded-md bg-slate-100 px-1.5 py-0.5">{n}</span>)}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-600"><ListChecks className="h-3.5 w-3.5 text-slate-500" />{seance.notions.map((n) => <span key={n} className="rounded-md bg-slate-100 px-1.5 py-0.5">{n}</span>)}</p>
       )}
       {seance.supports.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {seance.supports.map((x) => (
             <a key={x.id} href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-sm font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50">
-              <ExternalLink className="h-3.5 w-3.5" />{x.titre}<span className="text-xs font-normal text-slate-400">{x.type}</span>
+              <ExternalLink className="h-3.5 w-3.5" />{x.titre}<span className="text-xs font-normal text-slate-500">{x.type}</span>
             </a>
           ))}
         </div>
@@ -163,7 +163,7 @@ export default function CoursEtudiant() {
           </Card>
         </div>
         <Card title="Mon avancement" icon={CheckCircle2}>
-          <p className="text-3xl font-semibold text-slate-900">{av.vues}<span className="text-lg font-normal text-slate-400"> / {av.total} séances revues</span></p>
+          <p className="text-3xl font-semibold text-slate-900">{av.vues}<span className="text-lg font-normal text-slate-500"> / {av.total} séances revues</span></p>
           <div className="mt-3"><ProgressBar value={av.vues} max={Math.max(av.total, 1)} /></div>
           <ul className="mt-4 space-y-1.5 text-sm">
             {seqs.map((q) => { const r = e.suiviCours?.qcm[q.id]; return <li key={q.id} className="flex items-center justify-between gap-2"><span className="truncate text-slate-700">{q.titre}</span>{r ? <Badge tone={r.score === r.total ? "emerald" : "amber"}>QCM {r.score}/{r.total}</Badge> : <Badge>QCM à faire</Badge>}</li>; })}

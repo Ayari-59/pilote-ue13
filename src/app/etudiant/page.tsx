@@ -178,14 +178,14 @@ function MesCandidatures({ e }: { e: Etudiant }) {
       {cs.length === 0 ? <div className="mt-4"><EmptyState title="Aucune candidature enregistrée" /></div> : (
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-2">Organisation</th><th>Type</th><th>Canal</th><th>Date</th><th>Relances</th><th>Statut</th><th /></tr></thead>
+            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-2">Organisation</th><th>Type</th><th>Canal</th><th>Date</th><th>Relances</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {cs.map((c) => (
                 <tr key={c.id}>
-                  <td className="py-2 font-medium">{c.entreprise}<span className="block text-xs font-normal text-slate-400">{c.ville}</span></td>
+                  <td className="py-2 font-medium">{c.entreprise}<span className="block text-xs font-normal text-slate-500">{c.ville}</span></td>
                   <td className="text-xs">{c.typeStructure}</td><td className="text-xs">{c.canal}</td><td className="text-xs">{formatDate(c.date)}</td>
                   <td><Button size="sm" variant="ghost" icon={PhoneCall} title="Enregistrer une relance" onClick={() => { actions.relancerCandidature(c.id); toast("Relance enregistrée"); }}>{c.relances}</Button></td>
-                  <td><Select value={c.statut} onChange={(ev) => actions.majCandidature(c.id, { statut: ev.target.value as StatutCandidature })} className="py-1 text-xs">{STATUTS.map((t) => <option key={t}>{t}</option>)}</Select></td>
+                  <td><Select aria-label={`Statut de la candidature ${c.entreprise}`} value={c.statut} onChange={(ev) => actions.majCandidature(c.id, { statut: ev.target.value as StatutCandidature })} className="py-1 text-xs">{STATUTS.map((t) => <option key={t}>{t}</option>)}</Select></td>
                   <td className="text-right"><Button size="sm" variant="ghost" icon={Trash2} aria-label="Supprimer" onClick={() => actions.supprimerCandidature(c.id)} /></td>
                 </tr>
               ))}
@@ -238,10 +238,10 @@ function Journal({ e }: { e: Etudiant }) {
         <Button type="submit" icon={Plus}>Ajouter</Button>
       </form>
       <ul className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-        {e.journal.length === 0 && <li className="text-sm text-slate-400">Aucune entrée.</li>}
+        {e.journal.length === 0 && <li className="text-sm text-slate-500">Aucune entrée.</li>}
         {e.journal.map((j) => (
           <li key={j.id} className="group flex items-start justify-between gap-2 rounded-lg border border-slate-200 p-2.5 text-sm">
-            <div><p className="text-xs text-slate-400">{formatDate(j.date)}</p><p className="text-slate-700">{j.texte}</p></div>
+            <div><p className="text-xs text-slate-500">{formatDate(j.date)}</p><p className="text-slate-700">{j.texte}</p></div>
             <button type="button" onClick={() => actions.supprimerJournal(e.id, j.id)} className="text-slate-300 opacity-0 transition group-hover:opacity-100 hover:text-rose-500" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
           </li>
         ))}
@@ -269,7 +269,7 @@ function Problematiques({ e }: { e: Etudiant }) {
         <form className="mt-3 space-y-2 rounded-lg bg-slate-50 p-3" onSubmit={(ev) => { ev.preventDefault(); if (f.intitule.trim()) { actions.ajouterProblematique(e.id, { intitule: f.intitule.trim(), ue: f.ue }); setF({ ...f, intitule: "" }); toast("Piste proposée"); } }}>
           <Field label="Intitulé de la problématique"><Input value={f.intitule} onChange={(ev) => setF({ ...f, intitule: ev.target.value })} placeholder="Comment… ? En quoi… ?" /></Field>
           <div className="flex gap-2">
-            <Select value={f.ue} onChange={(ev) => setF({ ...f, ue: ev.target.value as UE })}>{UES.filter((u) => u.technique).map((u) => <option key={u.code} value={u.code}>{u.code} — {u.libelle}</option>)}</Select>
+            <Select aria-label="UE de la problématique" value={f.ue} onChange={(ev) => setF({ ...f, ue: ev.target.value as UE })}>{UES.filter((u) => u.technique).map((u) => <option key={u.code} value={u.code}>{u.code} — {u.libelle}</option>)}</Select>
             <Button type="submit" icon={Plus}>Proposer</Button>
           </div>
         </form>

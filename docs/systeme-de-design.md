@@ -92,3 +92,12 @@ Palette `COULEURS` : bleu #1D4F91, vert d'eau #13A38F, ciel #5B9BD5, ambre #F2A9
 3. Listes via `TableDonnees` (jamais de tableau qui déborde sur mobile).
 4. Chaque élément en attente indique **qui** doit agir et **quoi** faire ensuite.
 5. Une entrée dans `src/lib/aide.ts` (aide contextuelle) pour toute nouvelle route.
+
+## 8. Accessibilité (règles issues de l'audit du 01/12/2026)
+
+- **Contrastes** : texte secondaire en `slate-500` (remappé en #5B6779, 4,5:1 sur blanc et sur le fond #F4F4F0) ; jamais de `text-slate-400` sur fond clair (réservé aux fonds marine) ; ambre en `amber-700` pour un texte ; surtitres verts en `jalon-700` sur fond clair, `jalon-300` sur marine. Pas d'`opacity-*` pour « griser » un texte.
+- **Tailles** : texte courant 12 px minimum (`text-xs`) ; 11 px toléré seulement pour les capitales espacées (surtitres, rubriques) et les pastilles de compteur.
+- **Cibles** : boutons et liens d'action d'au moins 32 px de haut (40 px pour une échelle de notes) ; cases à cocher 20 px.
+- **Formulaires** : chaque champ a un libellé (`Field`) ou un `aria-label` explicite ; une colonne d'actions a un en-tête masqué « Actions ».
+- **Navigation** : lien « Aller au contenu » au premier Tab ; titre d'onglet « Page · SupStage » ; aide ouverte depuis le bouton « Aide » de la barre du haut (ou touche ?), jamais un bouton flottant au-dessus du contenu.
+- **Zones défilantes** : `tabIndex={0}` et un `aria-label` pour qu'elles soient lisibles au clavier.

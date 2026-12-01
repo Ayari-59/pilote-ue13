@@ -27,7 +27,7 @@ function Bloc({ b, ouvert, onToggle }: { b: PartieTrame["blocs"][number]; ouvert
       <button type="button" onClick={onToggle} aria-expanded={ouvert}
         className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-semibold text-slate-800 hover:bg-slate-50">
         <span>{b.titre}</span>
-        {ouvert ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />}
+        {ouvert ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />}
       </button>
       {ouvert && (
         <div className="space-y-2 border-t border-slate-100 px-3 py-3 text-sm">
@@ -189,7 +189,7 @@ export function SommairePlan({ parties, actif, onChoisir, etudiant, annee }: {
                   {lib && <span>{lib}</span>}
                   {et && <span>· {et.label}</span>}
                   {sp && p.verifications.length > 0 && <span>· {faits}/{p.verifications.length}</span>}
-                  {annee && annee.has(p.id) && <Badge tone="indigo" className="!px-1.5 !py-0 text-[10px]">cette année</Badge>}
+                  {annee && annee.has(p.id) && <Badge tone="indigo" className="!px-1.5 !py-0 text-[11px]">cette année</Badge>}
                 </span>
               </span>
             </button>
