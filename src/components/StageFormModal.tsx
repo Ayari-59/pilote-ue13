@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { actions, useAppState } from "@/lib/store";
 import { Button, Callout, Field, Input, Modal, Select, toast } from "@/components/ui";
-import { parametresDe, semainesEntreprise, today } from "@/lib/rules";
+import { libelleProfil, parametresDe, profilAlternance, semainesEntreprise, today } from "@/lib/rules";
 import type { TypeContrat } from "@/lib/types";
 
 type TypePeriode = "stage" | TypeContrat;
@@ -14,10 +14,15 @@ function anneeContrat() {
   return { debut: `${a}-09-01`, fin: `${a + 1}-08-31` };
 }
 
-export function StageFormModal({ etudiantId, niveau, onClose, typeInitial = "stage" }: { etudiantId: string | null; niveau: "DCG1" | "DCG2" | "DCG3"; onClose: () => void; typeInitial?: TypePeriode }) {
+/**
+ * Période en entreprise d'un élève : stage (parcours scolaire) ou contrat (alternant).
+ * Le type découle du profil fixé sur la fiche élève : un élève n'est jamais à la fois stagiaire et alternant.
+ */
+export function StageFormModal({ etudiantId, niveau, onClose }: { etudiantId: string | null; niveau: "DCG1" | "DCG2" | "DCG3"; onClose: () => void }) {
   const s = useAppState();
   const periode = niveau === "DCG3" ? undefined : parametresDe(s).periodesStage[niveau];
-  const [type, setType] = useState<TypePeriode>(typeInitial);
+  const typeInitial: TypePeriode = (etudiantId && profilAlternance(s, etudiantId)) || "stage";
+  const type = typeInitial;
   const contrat = type !== "stage";
   const annee = anneeContrat();
   const [f, setF] = useState({
@@ -27,12 +32,6 @@ export function StageFormModal({ etudiantId, niveau, onClose, typeInitial = "sta
   });
   const e = s.etudiants.find((x) => x.id === etudiantId);
   if (!e) return null;
-  const choisirType = (t: TypePeriode) => {
-    setType(t);
-    // dates par défaut : période de stage de la promotion, ou année scolaire pour un contrat
-    if (t === "stage") setF({ ...f, dateDebut: periode?.debut ?? "", dateFin: periode?.fin ?? "" });
-    else if (!contrat) setF({ ...f, dateDebut: annee.debut, dateFin: annee.fin });
-  };
   const datesOk = f.dateDebut && f.dateFin && f.dateFin >= f.dateDebut;
   const semainesCalc = contrat && datesOk ? semainesEntreprise(f.dateDebut, f.dateFin, f.joursEntreprise) : f.semaines;
   const valid = f.entreprise && datesOk && (!contrat || f.rythme.trim());
@@ -49,14 +48,9 @@ export function StageFormModal({ etudiantId, niveau, onClose, typeInitial = "sta
         toast(contrat ? "Contrat d'alternance enregistré : à valider dès réception du contrat signé" : "Stage enregistré"); onClose();
       }}>Enregistrer</Button></>}>
       <div className="mb-3">
-        <Field label="Statut de l'élève en entreprise">
-          <Select value={type} onChange={(ev) => choisirType(ev.target.value as TypePeriode)}>
-            <option value="stage">Stage (convention de stage)</option>
-            <option value="Apprentissage">Alternant : contrat d&apos;apprentissage</option>
-            <option value="Contrat de professionnalisation">Alternant : contrat de professionnalisation</option>
-          </Select>
-        </Field>
-        {contrat && <Callout>Le contrat remplace la période de stage et la convention : l&apos;équipe le valide à réception du contrat signé (avec sa copie numérisée). Le maître d&apos;apprentissage ou le tuteur suit l&apos;alternant toute l&apos;année.</Callout>}
+        <Callout>{contrat
+          ? <>Profil de l&apos;élève : <b>{libelleProfil(type as TypeContrat).toLowerCase()}</b>. Le contrat remplace le stage et la convention : l&apos;équipe le valide à réception du contrat signé. Le maître d&apos;apprentissage ou le tuteur suit l&apos;alternant toute l&apos;année.</>
+          : <>Profil de l&apos;élève : <b>parcours scolaire</b> (stage avec convention). Pour un alternant, changez d&apos;abord le profil sur sa fiche élève.</>}</Callout>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={contrat ? "Employeur" : "Organisation d'accueil"}><Input value={f.entreprise} onChange={(ev) => setF({ ...f, entreprise: ev.target.value })} /></Field>

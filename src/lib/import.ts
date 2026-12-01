@@ -13,6 +13,7 @@ export const CHAMPS: Record<TypeImport, { key: string; libelle: string; requis: 
     { key: "prenom", libelle: "Prénom", requis: true, alias: ["prenom", "prenom eleve", "prenom de l eleve", "prenoms", "prenom s"] },
     { key: "email", libelle: "E-mail", requis: false, alias: ["email", "e mail", "mail", "courriel", "adresse mail", "adresse email", "adresse e mail", "adresse electronique", "email eleve", "e mail eleve", "mail eleve", "email de l eleve", "e mail de l eleve", "adresse e mail de l eleve", "e mail personnel", "email personnel"] },
     { key: "classe", libelle: "Classe", requis: false, alias: ["classe", "classes", "classe s", "division", "groupe", "formation", "niveau", "libelle classe", "code classe", "classe de rattachement"] },
+    { key: "alternance", libelle: "Alternance", requis: false, alias: ["alternance", "alternant", "statut alternance", "apprenti", "apprentissage", "type de contrat", "contrat", "contrat alternance", "voie", "voie de formation", "statut apprenant", "statut de l apprenant"] },
   ],
   entreprises: [
     { key: "entreprise", libelle: "Entreprise", requis: true, alias: ["entreprise", "raison sociale", "societe", "organisme", "structure", "etablissement", "nom entreprise", "employeur"] },

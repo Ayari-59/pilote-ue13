@@ -6,8 +6,8 @@ import { actions, useAppState, estModeConnecte } from "@/lib/store";
 import { preparerEmailInvitation } from "@/lib/cloud";
 import { emailProvisoire, emailValide } from "@/lib/import";
 import { ReglagesDocuments } from "@/components/ReglagesDocuments";
-import { accesDe, cleAcces, formatDateHeure, promoLabel, UES } from "@/lib/rules";
-import type { Promo, StatutInscription, TypeCompte, UE, Enseignant } from "@/lib/types";
+import { accesDe, cleAcces, formatDateHeure, promoLabel, UES, LIBELLES_PROFIL } from "@/lib/rules";
+import type { Promo, StatutInscription, TypeCompte, UE, Enseignant, TypeContrat } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, Field, FilterChips, Input, Modal, PageHeader, SearchInput, Select, StatCard, Tabs, toast, cx } from "@/components/ui";
 
 type Ligne = { type: TypeCompte; id: string; nom: string; email: string; detail: string; tuteurToken?: string };
@@ -164,7 +164,7 @@ function EmailModal({ ligne, existants, onClose }: { ligne: Ligne; existants: Li
 }
 
 function AjoutModal({ type, onClose }: { type: TypeCompte; onClose: () => void }) {
-  const [f, setF] = useState({ prenom: "", nom: "", email: "", promo: "DCG1" as Promo, statut: "Inscrit cursus complet" as StatutInscription, fonctionE: "Enseignant technique" as Enseignant["fonction"], specialites: [] as UE[], capacite: 4, heures: 0, entreprise: "", fonctionT: "", telephone: "", inviter: true });
+  const [f, setF] = useState({ prenom: "", nom: "", email: "", promo: "DCG1" as Promo, statut: "Inscrit cursus complet" as StatutInscription, alternance: "" as "" | TypeContrat, fonctionE: "Enseignant technique" as Enseignant["fonction"], specialites: [] as UE[], capacite: 4, heures: 0, entreprise: "", fonctionT: "", telephone: "", inviter: true });
   const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email);
   const ok = f.prenom.trim() && f.nom.trim() && emailOk && (type !== "tuteur" || f.entreprise.trim());
   const titres = { etudiant: "Ajouter un élève", enseignant: "Ajouter un enseignant", tuteur: "Ajouter un tuteur entreprise" };
@@ -172,7 +172,7 @@ function AjoutModal({ type, onClose }: { type: TypeCompte; onClose: () => void }
     <Modal open onClose={onClose} title={titres[type]}
       footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!ok} onClick={() => {
         let id = "";
-        if (type === "etudiant") id = actions.ajouterEtudiant({ prenom: f.prenom.trim(), nom: f.nom.trim(), email: f.email.trim(), promo: f.promo, statutInscription: f.statut });
+        if (type === "etudiant") id = actions.ajouterEtudiant({ prenom: f.prenom.trim(), nom: f.nom.trim(), email: f.email.trim(), promo: f.promo, statutInscription: f.statut, alternance: f.alternance || undefined });
         if (type === "enseignant") id = actions.ajouterEnseignant({ prenom: f.prenom.trim(), nom: f.nom.trim(), email: f.email.trim(), fonction: f.fonctionE, specialites: f.specialites, capaciteTutorat: f.capacite, heuresUE13: f.heures });
         if (type === "tuteur") id = actions.ajouterTuteur({ prenom: f.prenom.trim(), nom: f.nom.trim(), email: f.email.trim(), entreprise: f.entreprise.trim(), fonction: f.fonctionT.trim(), telephone: f.telephone.trim() });
         if (f.inviter) actions.inviter([`${type}:${id}`]);
@@ -186,6 +186,7 @@ function AjoutModal({ type, onClose }: { type: TypeCompte; onClose: () => void }
         <div className="sm:col-span-2"><Field label="E-mail" error={f.email && !emailOk ? "Adresse e-mail invalide" : undefined}><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field></div>
         {type === "etudiant" && <>
           <Field label="Promotion"><Select value={f.promo} onChange={(e) => setF({ ...f, promo: e.target.value as Promo })}>{(["DCG1", "DCG2", "DCG3"] as const).map((p) => <option key={p} value={p}>{promoLabel(p)}</option>)}</Select></Field>
+          <div className="sm:col-span-2"><Field label="Profil" hint="Parcours scolaire (stages avec convention) ou alternant (contrat) : un élève ne peut pas être les deux."><Select value={f.alternance} onChange={(e) => setF({ ...f, alternance: e.target.value as "" | TypeContrat })}>{LIBELLES_PROFIL.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</Select></Field></div>
           <Field label="Statut d'inscription"><Select value={f.statut} onChange={(e) => setF({ ...f, statut: e.target.value as StatutInscription })}>{(["Inscrit cursus complet", "Dispensé BTS CG", "Admis parallèle - Rattrapage P1/P2"] as const).map((x) => <option key={x}>{x}</option>)}</Select></Field>
         </>}
         {type === "enseignant" && <>

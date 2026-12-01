@@ -10,8 +10,8 @@ import type {
 import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
-import { PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
-import type { EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, SuiviPartie, TrameRapport } from "./types";
+import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
+import type { TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, SuiviPartie, TrameRapport } from "./types";
 
 const STORAGE_KEY = "ue13-suivi-dcg-v5";
 const ANCIENNE_CLE = "ue13-suivi-dcg-v4";
@@ -190,8 +190,22 @@ export const actions = {
 
   // ---------------- Étudiants ----------------
   setStatutInscription: (etudiantId: string, statut: StatutInscription) => update((d) => { findEtu(d, etudiantId).statutInscription = statut; }),
+  /** Profil parcours scolaire / alternant ; refusé (false) si l'élève a des périodes en entreprise de l'autre profil */
+  setProfilAlternance: (etudiantId: string, type?: TypeContrat): boolean => {
+    if (conflitsProfil(state, etudiantId, type).length) return false;
+    update((d) => {
+      findEtu(d, etudiantId).alternance = type;
+      if (type) d.stages.filter((st) => st.etudiantId === etudiantId && st.contrat).forEach((st) => { st.contrat!.type = type; });
+    });
+    return true;
+  },
+  /** Bascule de profil en supprimant les périodes de l'autre profil (après confirmation de l'équipe) */
+  changerProfilEnSupprimant: (etudiantId: string, type?: TypeContrat) => update((d) => {
+    d.stages = d.stages.filter((st) => !(st.etudiantId === etudiantId && (type ? !st.contrat : !!st.contrat)));
+    findEtu(d, etudiantId).alternance = type;
+  }),
   setPromo: (etudiantId: string, promo: Promo) => update((d) => { findEtu(d, etudiantId).promo = promo; }),
-  ajouterEtudiant: (e: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription">): string => { const id = uid("e"); update((d) => {
+  ajouterEtudiant: (e: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription" | "alternance">): string => { const id = uid("e"); update((d) => {
     d.etudiants.push({
       id, ...e, cv: { statut: "Non déposé" }, lm: { statut: "Non déposé" },
       ficheObservation: { statut: "Non déposé", cadreActeurs: "", canalSupport: "", natureSituation: "", leviersFreins: "", bilanReflexif: "" },
@@ -453,7 +467,7 @@ export const actions = {
   }),
   majEnseignant: (id: string, patch: Partial<Enseignant>) => update((d) => { const e = d.enseignants.find((x) => x.id === id); if (e) Object.assign(e, patch); }),
   ajouterTuteur: (t: Omit<TuteurEntreprise, "id" | "magicToken">): string => { const id = uid("ty"); update((d) => { d.tuteurs.push({ ...t, id, magicToken: `mlk-${Math.random().toString(16).slice(2, 10)}` }); }); return id; },
-  importerEtudiants: (rows: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription">[], journal: Omit<ImportJournal, "date">) => update((d) => {
+  importerEtudiants: (rows: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription" | "alternance">[], journal: Omit<ImportJournal, "date">) => update((d) => {
     rows.forEach((e) => d.etudiants.push({
       id: uid("e"), ...e, cv: { statut: "Non déposé" }, lm: { statut: "Non déposé" },
       ficheObservation: { statut: "Non déposé", cadreActeurs: "", canalSupport: "", natureSituation: "", leviersFreins: "", bilanReflexif: "" },

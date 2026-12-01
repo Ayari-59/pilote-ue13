@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { FileSignature, Plus, Eye, BellRing, Trash2, CheckCircle2, Clock, FilePlus2, AlertTriangle, Stamp } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { etatConvention, formatDate, joursAvantDebut, promoLabel, stageTermine, parametresDe, LIBELLE_SIGNATAIRE, prochainSignataire, type EtatConvention } from "@/lib/rules";
+import { estAlternant, etatConvention, formatDate, joursAvantDebut, promoLabel, stageTermine, parametresDe, LIBELLE_SIGNATAIRE, prochainSignataire, type EtatConvention } from "@/lib/rules";
 import { Badge, Button, Callout, Card, Field, FilterChips, Input, Modal, PageHeader, SearchInput, Select, StatCard, Textarea, toast, Hypothese } from "@/components/ui";
 import { BadgeConvention, ConventionPanel, ValidationManuellePanel } from "@/components/Convention";
 import { StageFormModal } from "@/components/StageFormModal";
@@ -119,7 +119,8 @@ export default function Conventions() {
 
       <Modal open={nouveau} onClose={() => setNouveau(false)} title="Enregistrer un stage"
         footer={<><Button variant="secondary" onClick={() => setNouveau(false)}>Annuler</Button><Button disabled={!etuStage} onClick={() => { setNouveau(false); setStageForm(etuStage); }}>Continuer</Button></>}>
-        <Field label="Étudiant"><Select value={etuStage} onChange={(e) => setEtuStage(e.target.value)}><option value="">—</option>{(["DCG1", "DCG2", "DCG3"] as const).map((p) => <optgroup key={p} label={promoLabel(p)}>{s.etudiants.filter((e) => e.promo === p).map((e) => <option key={e.id} value={e.id}>{e.prenom} {e.nom}</option>)}</optgroup>)}</Select></Field>
+        <Field label="Étudiant"><Select value={etuStage} onChange={(e) => setEtuStage(e.target.value)}><option value="">—</option>{(["DCG1", "DCG2", "DCG3"] as const).map((p) => <optgroup key={p} label={promoLabel(p)}>{s.etudiants.filter((e) => e.promo === p && !estAlternant(s, e.id)).map((e) => <option key={e.id} value={e.id}>{e.prenom} {e.nom}</option>)}</optgroup>)}</Select></Field>
+        <p className="mt-2 text-xs text-slate-500">Les alternants n&apos;ont pas de stage : leur contrat s&apos;enregistre dans la page « Alternants ».</p>
       </Modal>
       <StageFormModal etudiantId={stageForm} niveau={etuSel?.promo ?? "DCG1"} onClose={() => setStageForm(null)} />
     </div>

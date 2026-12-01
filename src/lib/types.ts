@@ -263,6 +263,7 @@ export interface Etudiant {
   email: string;
   promo: Promo;
   statutInscription: StatutInscription;
+  alternance?: TypeContrat; // profil : absent = parcours scolaire (stages) ; sinon alternant (contrat, jamais de stage)
   tuteurPedagogiqueId?: string;
   cv: DocumentDepose;
   lm: DocumentDepose;

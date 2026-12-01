@@ -2,9 +2,9 @@
 // Alternance : fiche du contrat et entretiens de suivi (équipe, élève, maître d'apprentissage)
 import { useState } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, MessagesSquare, Pencil, Plus, Trash2 } from "lucide-react";
-import type { AppState, EntretienSuivi, ModeVisite, ObjetEntretien, Stage } from "@/lib/types";
+import type { AppState, EntretienSuivi, ModeVisite, ObjetEntretien, Stage, TypeContrat } from "@/lib/types";
 import { actions } from "@/lib/store";
-import { OBJETS_ENTRETIEN, formatDate, libelleDocument, libelleTuteur, prochainEntretien, today } from "@/lib/rules";
+import { LIBELLES_PROFIL, OBJETS_ENTRETIEN, conflitsProfil, libelleProfil, profilAlternance, formatDate, libelleDocument, libelleTuteur, prochainEntretien, today } from "@/lib/rules";
 import { Badge, Button, Callout, Checkbox, Field, Input, Select, Textarea, toast } from "./ui";
 import { BadgeConvention } from "./Convention";
 
@@ -128,7 +128,45 @@ export function EncartAlternance({ s, st, pour }: { s: AppState; st: Stage; pour
 
 /** Badge « Alternant » affiché à côté du nom de l'élève */
 export function BadgeAlternant({ s, etudiantId }: { s: AppState; etudiantId: string }) {
-  const c = s.stages.filter((st) => st.etudiantId === etudiantId && st.contrat).sort((a, b) => b.dateDebut.localeCompare(a.dateDebut))[0];
-  if (!c?.contrat) return null;
-  return <Badge tone="violet" className="ml-1.5 align-middle">{c.contrat.type === "Apprentissage" ? "Apprenti" : "Contrat pro"}</Badge>;
+  const p = profilAlternance(s, etudiantId);
+  if (!p) return null;
+  return <Badge tone="violet" className="ml-1.5 align-middle">{p === "Apprentissage" ? "Apprenti" : "Contrat pro"}</Badge>;
+}
+
+/**
+ * Profil de l'élève sur sa fiche : parcours scolaire (stages) ou alternant (contrat).
+ * Exclusif : le changement est refusé tant que l'élève a des périodes en entreprise de l'autre profil.
+ */
+export function ProfilEleve({ s, etudiantId }: { s: AppState; etudiantId: string }) {
+  const actuel = profilAlternance(s, etudiantId);
+  const [bloque, setBloque] = useState<Stage[]>([]);
+  const [cibleBloquee, setCibleBloquee] = useState<TypeContrat | undefined>();
+  const changer = (v: string) => {
+    const cible = (v || undefined) as TypeContrat | undefined;
+    if (cible === actuel) return;
+    const conflits = conflitsProfil(s, etudiantId, cible);
+    if (conflits.length) { setBloque(conflits); setCibleBloquee(cible); return; }
+    setBloque([]);
+    actions.setProfilAlternance(etudiantId, cible);
+    toast(`Profil enregistré : ${libelleProfil(cible).toLowerCase()}`);
+  };
+  return (
+    <div>
+      <Field label="Profil de l'élève">
+        <Select aria-label="Profil de l'élève" value={actuel ?? ""} onChange={(ev) => changer(ev.target.value)}>
+          {LIBELLES_PROFIL.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </Select>
+      </Field>
+      {bloque.length > 0 && (
+        <Callout tone="amber" icon={AlertTriangle} title="Un élève est soit en parcours scolaire, soit alternant">
+          {actuel ? "Son contrat d'alternance est" : bloque.length > 1 ? "Ses stages sont" : "Son stage est"} encore enregistré{bloque.length > 1 ? "s" : ""} : {bloque.map((st) => `${st.entreprise} (${formatDate(st.dateDebut)})`).join(" ; ")}.
+          Pour passer en « {libelleProfil(cibleBloquee).toLowerCase()} », {bloque.length > 1 ? "ces périodes doivent être supprimées" : "cette période doit être supprimée"}, avec {actuel ? "le contrat validé et les entretiens de suivi" : "les conventions, attestations et visites"} qui s&apos;y rattachent.
+          <span className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" variant="danger" icon={Trash2} onClick={() => { actions.changerProfilEnSupprimant(etudiantId, cibleBloquee); setBloque([]); toast(`Profil enregistré : ${libelleProfil(cibleBloquee).toLowerCase()}`); }}>Supprimer et changer le profil</Button>
+            <Button size="sm" variant="secondary" onClick={() => setBloque([])}>Garder le profil actuel</Button>
+          </span>
+        </Callout>
+      )}
+    </div>
+  );
 }

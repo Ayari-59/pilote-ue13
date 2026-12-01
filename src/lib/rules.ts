@@ -3,7 +3,7 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire,
+  AppState, Parametres, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat,
 } from "./types";
 
 export const REGLES = {
@@ -166,7 +166,33 @@ export function etatConvention(st: Stage): EtatConvention {
 // Alternance : contrat d'apprentissage ou de professionnalisation à la place du stage
 // --------------------------------------------------------------------------------------
 export const estContrat = (st: Stage) => !!st.contrat;
-export const estAlternant = (s: AppState, etudiantId: string) => s.stages.some((st) => st.etudiantId === etudiantId && !!st.contrat);
+/**
+ * Profil de l'élève : parcours scolaire (stages) OU alternant (contrat), jamais les deux.
+ * Fixé sur la fiche élève ; pour les fiches antérieures sans profil, déduit d'un contrat déjà enregistré.
+ */
+export function profilAlternance(s: AppState, etudiantId: string): TypeContrat | undefined {
+  const e = s.etudiants.find((x) => x.id === etudiantId);
+  if (e?.alternance) return e.alternance;
+  return s.stages.find((st) => st.etudiantId === etudiantId && st.contrat)?.contrat?.type;
+}
+export const estAlternant = (s: AppState, etudiantId: string) => !!profilAlternance(s, etudiantId);
+export const LIBELLES_PROFIL: { value: "" | TypeContrat; label: string }[] = [
+  { value: "", label: "Parcours scolaire (stages)" },
+  { value: "Apprentissage", label: "Alternant : contrat d'apprentissage" },
+  { value: "Contrat de professionnalisation", label: "Alternant : contrat de professionnalisation" },
+];
+export const libelleProfil = (t?: TypeContrat) => LIBELLES_PROFIL.find((x) => x.value === (t ?? ""))!.label;
+/** Périodes en entreprise incompatibles avec le profil visé (stages pour un alternant, contrat pour un élève en parcours scolaire) */
+export const conflitsProfil = (s: AppState, etudiantId: string, cible?: TypeContrat) =>
+  s.stages.filter((st) => st.etudiantId === etudiantId && (cible ? !st.contrat : !!st.contrat));
+/** Lecture d'une colonne d'import (ou d'un libellé de classe) : apprentissage, contrat pro, ou rien */
+export function profilDepuisTexte(t?: string): TypeContrat | undefined {
+  const n = (t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!n.trim() || /\b(non|scolaire|initial|initiale|stage|stagiaire)\b/.test(n)) return undefined;
+  if (/profession|contrat pro|\bpro\b|\bcp\b/.test(n)) return "Contrat de professionnalisation";
+  if (/apprenti|apprentissage|alternan|\balt\b|\bapp\b|\boui\b|\bca\b/.test(n)) return "Apprentissage";
+  return undefined;
+}
 /** Contrat d'alternance de l'élève : celui en cours, sinon le plus récent */
 export function contratDe(s: AppState, etudiantId: string): Stage | undefined {
   const c = stagesDe(s, etudiantId).filter((st) => st.contrat);
@@ -316,7 +342,10 @@ export function calculerAlertes(s: AppState): Alerte[] {
         alertes.push({ id: `att-${st.id}`, etudiantId: e.id, type: "attestation", gravite: "bloquant", message: `${nom} : attestation employeur manquante (stage ${st.niveau} – ${st.entreprise}, terminé le ${formatDate(st.dateFin)})` });
       }
     }
-    if (e.promo === "DCG1") {
+    if (estAlternant(s, e.id) && !stagesDe(s, e.id).some((st) => st.contrat)) {
+      alertes.push({ id: `contrat-${e.id}`, etudiantId: e.id, type: "convention", gravite: "attention", message: `${nom} : alternant sans contrat enregistré (page Alternants)` });
+    }
+    if (e.promo === "DCG1" && !estAlternant(s, e.id)) {
       const n = s.candidatures.filter((c) => c.etudiantId === e.id).length;
       const aStage = stagesDe(s, e.id).some((st) => st.niveau === "DCG1" || !!st.contrat);
       if (n < REGLES.candidaturesMinDCG1 && !aStage) {

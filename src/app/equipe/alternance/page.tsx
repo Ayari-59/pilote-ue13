@@ -3,14 +3,14 @@ import { useState } from "react";
 import { Repeat, Plus, FileCheck2, AlertTriangle, CalendarClock, Users, MessagesSquare, Settings2 } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import { getStatutCloud } from "@/lib/cloud";
-import { ALTERNANCE_DEFAUT, formatDate, libelleTuteur, parametresDe, promoLabel, prochainEntretien } from "@/lib/rules";
+import { ALTERNANCE_DEFAUT, estAlternant, profilAlternance, formatDate, libelleTuteur, parametresDe, promoLabel, prochainEntretien } from "@/lib/rules";
 import type { EntretienSuivi } from "@/lib/types";
 import { Badge, Button, Callout, Card, EmptyState, Field, FilterChips, Hypothese, Input, Modal, PageHeader, SearchInput, Select, StatCard, toast } from "@/components/ui";
 import { BadgeConvention, ValidationManuellePanel } from "@/components/Convention";
 import { FicheContrat, FormEntretien, ListeEntretiens, ProchainEntretien, nomEnseignant } from "@/components/Alternance";
 import { StageFormModal } from "@/components/StageFormModal";
 
-type Filtre = "tous" | "a-valider" | "retard" | "termines";
+type Filtre = "tous" | "sans-contrat" | "a-valider" | "retard" | "termines";
 
 export default function Alternance() {
   const s = useAppState();
@@ -23,6 +23,9 @@ export default function Alternance() {
   const [reglages, setReglages] = useState(false);
 
   const contrats = s.stages.filter((st) => st.contrat).sort((a, b) => a.dateFin.localeCompare(b.dateFin) * -1);
+  // profil « alternant » fixé sur la fiche élève : ceux qui n'ont pas encore de contrat apparaissent aussi
+  const alternants = s.etudiants.filter((e) => estAlternant(s, e.id));
+  const sansContrat = alternants.filter((e) => !contrats.some((st) => st.etudiantId === e.id));
   const enRetard = (id: string) => { const st = s.stages.find((x) => x.id === id)!; return !!prochainEntretien(s, st)?.retard && st.dateDebut <= new Date().toISOString().slice(0, 10); };
   const termine = (id: string) => (s.stages.find((x) => x.id === id)?.dateFin ?? "") < new Date().toISOString().slice(0, 10);
   const nAValider = contrats.filter((st) => !st.conventionManuelle).length;
@@ -30,6 +33,7 @@ export default function Alternance() {
   const nTermines = contrats.filter((st) => termine(st.id)).length;
   const nomEtu = (id: string) => { const e = s.etudiants.find((x) => x.id === id); return e ? `${e.prenom} ${e.nom}` : "—"; };
   const liste = contrats
+    .filter((st) => f !== "sans-contrat")
     .filter((st) => f === "tous" || (f === "a-valider" ? !st.conventionManuelle : f === "retard" ? enRetard(st.id) : termine(st.id)))
     .filter((st) => !q || `${nomEtu(st.etudiantId)} ${st.entreprise}`.toLowerCase().includes(q.toLowerCase()));
   const stVoir = s.stages.find((x) => x.id === voir);
@@ -45,7 +49,7 @@ export default function Alternance() {
         </>} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Alternants" icon={Users} tone="indigo" value={new Set(contrats.map((st) => st.etudiantId)).size} hint={`${contrats.length} contrat(s)`} />
+        <StatCard label="Alternants" icon={Users} tone="indigo" value={alternants.length} hint={sansContrat.length ? `dont ${sansContrat.length} sans contrat enregistré` : `${contrats.length} contrat(s)`} />
         <StatCard label="Contrats à valider" icon={FileCheck2} tone={nAValider ? "amber" : "emerald"} value={nAValider} hint="Contrat signé non encore vérifié" />
         <StatCard label="Entretiens en retard" icon={AlertTriangle} tone={nRetard ? "rose" : "emerald"} value={nRetard} hint="Selon la fréquence fixée" />
         <StatCard label="Entretiens réalisés" icon={MessagesSquare} tone="sky" value={contrats.reduce((n, st) => n + (st.entretiens?.length ?? 0), 0)} hint="Toutes années confondues" />
@@ -53,7 +57,8 @@ export default function Alternance() {
 
       <div className="mb-4 mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <FilterChips value={f} onChange={setF} options={[
-          { value: "tous", label: "Tous", count: contrats.length },
+          { value: "tous", label: "Tous", count: alternants.length },
+          { value: "sans-contrat", label: "Contrat à enregistrer", count: sansContrat.length },
           { value: "a-valider", label: "Contrat à valider", count: nAValider },
           { value: "retard", label: "Entretien en retard", count: nRetard },
           { value: "termines", label: "Contrats terminés", count: nTermines },
@@ -61,14 +66,21 @@ export default function Alternance() {
         <SearchInput value={q} onChange={setQ} placeholder="Alternant, employeur…" />
       </div>
 
-      {contrats.length === 0 ? (
-        <EmptyState icon={Repeat} title="Aucun alternant pour le moment">Enregistrez un contrat d&apos;apprentissage ou de professionnalisation avec le bouton « Enregistrer un contrat ».</EmptyState>
+      {alternants.length === 0 ? (
+        <EmptyState icon={Repeat} title="Aucun alternant pour le moment">Choisissez le profil « Alternant » sur la fiche de l&apos;élève (dossier pluriannuel, ajout d&apos;un élève ou import), puis enregistrez son contrat ici.</EmptyState>
       ) : (
         <Card padded={false}>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Alternant</th><th className="px-3 py-2.5">Contrat</th><th className="px-3 py-2.5">Rythme</th><th className="px-3 py-2.5">Maître d&apos;apprentissage / tuteur</th><th className="px-3 py-2.5">Suivi</th><th /></tr></thead>
               <tbody className="divide-y divide-slate-100">
+                {(f === "tous" || f === "sans-contrat") && sansContrat.filter((e) => !q || `${e.prenom} ${e.nom}`.toLowerCase().includes(q.toLowerCase())).map((e) => (
+                  <tr key={`sc-${e.id}`} className="bg-amber-50/40">
+                    <td className="px-5 py-2.5"><p className="font-medium">{e.prenom} {e.nom}</p><Badge tone="indigo">{promoLabel(e.promo)}</Badge></td>
+                    <td className="px-3 py-2.5" colSpan={4}><p>{profilAlternance(s, e.id)}</p><Badge tone="amber">Contrat à enregistrer</Badge></td>
+                    <td className="px-3 py-2.5 text-right"><Button size="sm" icon={Plus} onClick={() => setForm(e.id)}>Enregistrer le contrat</Button></td>
+                  </tr>
+                ))}
                 {liste.map((st) => {
                   const tut = s.tuteurs.find((t) => t.id === st.tuteurId);
                   const pe = prochainEntretien(s, st);
@@ -96,9 +108,10 @@ export default function Alternance() {
 
       <Modal open={nouveau} onClose={() => setNouveau(false)} title="Enregistrer un contrat d'alternance"
         footer={<><Button variant="secondary" onClick={() => setNouveau(false)}>Annuler</Button><Button disabled={!etu} onClick={() => { setNouveau(false); setForm(etu); }}>Continuer</Button></>}>
-        <Field label="Élève"><Select value={etu} onChange={(e) => setEtu(e.target.value)}><option value="">—</option>{(["DCG1", "DCG2", "DCG3"] as const).map((p) => <optgroup key={p} label={promoLabel(p)}>{s.etudiants.filter((e) => e.promo === p).map((e) => <option key={e.id} value={e.id}>{e.prenom} {e.nom}</option>)}</optgroup>)}</Select></Field>
+        <Field label="Élève"><Select value={etu} onChange={(e) => setEtu(e.target.value)}><option value="">—</option>{(["DCG1", "DCG2", "DCG3"] as const).map((p) => <optgroup key={p} label={promoLabel(p)}>{s.etudiants.filter((e) => e.promo === p && estAlternant(s, e.id)).map((e) => <option key={e.id} value={e.id}>{e.prenom} {e.nom}</option>)}</optgroup>)}</Select></Field>
+        <p className="mt-2 text-xs text-slate-500">Seuls les élèves dont le profil est « Alternant » sont proposés. Le profil se choisit sur la fiche de l&apos;élève (dossier pluriannuel), à l&apos;ajout ou à l&apos;import.</p>
       </Modal>
-      {form && <StageFormModal key={form} etudiantId={form} niveau={etuForm?.promo ?? "DCG1"} typeInitial="Apprentissage" onClose={() => setForm(null)} />}
+      {form && <StageFormModal key={form} etudiantId={form} niveau={etuForm?.promo ?? "DCG1"} onClose={() => setForm(null)} />}
       {reglages && <ReglagesAlternance onClose={() => setReglages(false)} />}
     </div>
   );
