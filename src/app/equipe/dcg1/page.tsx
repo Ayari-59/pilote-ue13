@@ -133,8 +133,13 @@ export default function ParcoursDCG1() {
                         <span className="text-slate-600">Fiche signalétique</span>
                         <div className="flex items-center gap-2">
                           <StatutBadge statut={st[piece]} />
-                          <Button size="sm" variant="valider" disabled={st[piece] === "Validé"} onClick={() => { actions.validerPieceStage(st.id, piece, "Validé"); toast("Pièce validée"); }}>Valider</Button>
-                          <Button size="sm" variant="revoir" disabled={st[piece] === "À revoir"} onClick={() => actions.validerPieceStage(st.id, piece, "À revoir")}>À revoir</Button>
+                          {st[piece] === "Validé"
+                            ? <Button size="sm" variant="ghost" onClick={() => actions.validerPieceStage(st.id, piece, "Déposé")}>Annuler la validation</Button>
+                            : st[piece] === "Non déposé" ? <Button size="sm" variant="secondary" onClick={() => { actions.validerPieceStage(st.id, piece, "Validé"); toast("Pièce validée"); }}>Reçue sur papier : valider</Button>
+                            : <>
+                                <Button size="sm" variant="primary" onClick={() => { actions.validerPieceStage(st.id, piece, "Validé"); toast("Pièce validée"); }}>Valider</Button>
+                                {st[piece] !== "À revoir" && <Button size="sm" variant="secondary" onClick={() => actions.validerPieceStage(st.id, piece, "À revoir")}>Demander une correction</Button>}
+                              </>}
                         </div>
                       </div>
                     ))}

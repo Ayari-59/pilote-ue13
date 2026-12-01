@@ -53,17 +53,23 @@ export function ValidationControl({ statut, commentaire, onValidate, disabled }:
   const [edit, setEdit] = useState(false);
   return (
     <div className="space-y-2">
+      {/* L'état (badge) est séparé des actions : seules les actions utiles dans cet état sont proposées */}
       <div className="flex flex-wrap items-center gap-2">
         <StatutBadge statut={statut} />
-        <Button size="sm" variant="valider" icon={CheckCircle2} disabled={disabled || statut === "Non déposé"} onClick={() => onValidate("Validé", com || undefined)}>Valider</Button>
-        <Button size="sm" variant="revoir" icon={RotateCcw} disabled={disabled || statut === "Non déposé"} onClick={() => { if (!edit) setEdit(true); else onValidate("À revoir", com || undefined); }}>À revoir</Button>
+        <span className="mx-0.5 hidden h-4 w-px bg-slate-200 sm:block" aria-hidden />
+        {statut === "Non déposé" ? <span className="text-xs text-slate-500">En attente du dépôt de l&apos;étudiant</span>
+          : statut === "Validé" ? <Button size="sm" variant="ghost" icon={RotateCcw} disabled={disabled} onClick={() => onValidate("Déposé", com || undefined)}>Annuler la validation</Button>
+          : <>
+              <Button size="sm" variant="primary" icon={CheckCircle2} disabled={disabled} onClick={() => onValidate("Validé", com || undefined)}>{statut === "À revoir" ? "Valider quand même" : "Valider"}</Button>
+              {statut === "Déposé" && <Button size="sm" variant="secondary" icon={RotateCcw} disabled={disabled} onClick={() => setEdit(true)}>Demander une correction</Button>}
+            </>}
         <Button size="sm" variant="ghost" icon={MessageSquareText} onClick={() => setEdit((v) => !v)}>Commentaire</Button>
       </div>
       {edit && (
         <div className="space-y-1.5">
           <Textarea value={com} onChange={(e) => setCom(e.target.value)} placeholder="Commentaire pour l'étudiant…" rows={2} />
           <div className="flex gap-2">
-            <Button size="sm" variant="warning" onClick={() => { onValidate("À revoir", com || undefined); setEdit(false); }}>Renvoyer « À revoir »</Button>
+            {statut !== "Non déposé" && statut !== "À revoir" && <Button size="sm" variant="warning" onClick={() => { onValidate("À revoir", com || undefined); setEdit(false); }}>Envoyer la demande de correction</Button>}
             <Button size="sm" variant="secondary" onClick={() => { onValidate(statut, com || undefined); setEdit(false); }}>Enregistrer le commentaire</Button>
           </div>
         </div>

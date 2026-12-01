@@ -159,6 +159,7 @@ export function ConventionPanel({ s, st, role, signataire, sansEncartManuelle = 
             if (actions.signerConvention(st.id, role, qui.nom, qui.qualite, email, texte)) { toast(prochain === "etablissement" ? "Convention signée par les trois parties" : "Signature enregistrée, horodatée et scellée"); setNomSaisi(""); setLu(false); }
             else toast("Signature impossible : ce n'est pas votre tour, ou le document a été modifié", "error");
           }}>Signer électroniquement</Button>
+          {email && (!lu || !nomOk) && <p className="text-xs text-slate-500">Pour activer la signature : {!lu ? "cochez la case de lecture" : ""}{!lu && !nomOk ? " et " : ""}{!nomOk ? "recopiez votre nom" : ""}.</p>}
           {!email && <p className="text-xs text-rose-600">Aucune adresse e-mail n&apos;est enregistrée pour ce signataire : la signature est impossible.</p>}
         </div>
       ) : (

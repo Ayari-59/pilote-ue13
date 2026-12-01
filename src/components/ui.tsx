@@ -59,9 +59,12 @@ export function Button({ variant = "primary", size = "md", icon: Icon, children,
       type="button"
       {...rest}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2",
+        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2",
         size === "sm" ? "h-8 px-2.5 text-xs sm:h-7" : "h-10 px-3.5 text-sm sm:h-9",
-        btnCls[variant], className,
+        btnCls[variant],
+        // Indisponible : gris neutre net (et non une couleur délavée qui semble cliquable)
+        variant === "ghost" ? "disabled:opacity-40" : "disabled:!bg-slate-100 disabled:!text-slate-500 disabled:!shadow-none disabled:!ring-1 disabled:!ring-inset disabled:!ring-slate-200",
+        className,
       )}
     >
       {Icon && <Icon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />}
@@ -87,9 +90,9 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { 
   );
 }
 
-export function Card({ title, icon: Icon, actions, children, className, padded = true, subtitle }: { title?: ReactNode; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean }) {
+export function Card({ title, icon: Icon, actions, children, className, padded = true, subtitle, id }: { title?: ReactNode; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean; id?: string }) {
   return (
-    <section className={cx("rounded-2xl border border-slate-200/70 bg-white shadow-carte print:shadow-none", className)}>
+    <section id={id} className={cx("rounded-2xl border border-slate-200/70 bg-white shadow-carte print:shadow-none", className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-100 px-4 py-3.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
