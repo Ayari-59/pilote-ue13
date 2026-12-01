@@ -57,12 +57,16 @@ function Cadre({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 flex-col px-4 py-8 sm:px-8">
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-[26rem]">
-            <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <Pictogramme taille={40} />
-              <div className="leading-tight">
-                <p className="text-lg"><NomMarque /></p>
-                <p className="text-xs text-slate-500">Suivi de stage · DCG UE 13</p>
+            <div className="relative mb-6 overflow-hidden rounded-2xl bg-nuit-900 p-5 text-white lg:hidden">
+              <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-jalon-500/25 blur-2xl" />
+              <div className="relative flex items-center gap-3">
+                <Pictogramme taille={40} sombre />
+                <div className="leading-tight">
+                  <p className="text-lg"><NomMarque sombre /></p>
+                  <p className="text-xs text-slate-400">Suivi de stage · DCG UE 13</p>
+                </div>
               </div>
+              <p className="relative mt-4 font-display text-xl font-extrabold leading-snug tracking-[-0.02em]">Le suivi de l&apos;UE 13, <span className="text-jalon-300">de la candidature à la soutenance.</span></p>
             </div>
             <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-flottant sm:p-8">{children}</div>
             <ul className="mt-6 space-y-1.5 text-xs text-slate-500 lg:hidden">

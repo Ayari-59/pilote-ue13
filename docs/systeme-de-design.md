@@ -11,7 +11,7 @@ Référence pour toute nouvelle page. Objectif : une interface sobre, lisible et
 | Bleu nuit | `nuit-900` / `nuit-950` | #0f2240 / #0a1830 | Barre latérale, titres forts |
 | Bleu soutenu (principal) | `indigo-600` (remappé) | #1D4F91 | Boutons principaux, liens, élément actif |
 | Vert d'eau (marque) | `jalon-500` | #13A38F | Surtitres, repères « jalon », indicateur actif |
-| Fond | `slate-50` | — | Fond de page |
+| Fond | `--fond` | #F4F4F0 | Fond de page, gris chaud |
 | Surfaces | `white` + `border-slate-200/90` | — | Cartes, tableaux, fenêtres |
 | Succès | `emerald-*` | — | Validé, signé, conforme |
 | Vigilance | `amber-*` | — | À surveiller, à revoir, en attente |
@@ -52,6 +52,20 @@ Chaque badge d'état associe couleur **et** libellé (accessibilité).
 | `EnTeteFiche`, `SectionFiche`, `Info` | Structure homogène des fiches : en-tête, informations principales, sections |
 | `Historique` | Chronologie construite à partir des dates existantes (aucune donnée nouvelle) |
 | `Squelette`, `PageSquelette` | État de chargement |
+
+## 4 bis. Graphiques (src/components/graphiques.tsx) et bandeau
+
+Graphiques en SVG pur, sans dépendance, alimentés uniquement par des données saisies dans SupStage ; chaque valeur reste écrite à côté (lisible sans couleur).
+
+| Composant | Usage |
+|---|---|
+| `Anneau` | Répartition d'un total (ex. conventions signées / en signature / non créées), total au centre |
+| `BarresH` | Classement (secteurs, entreprises) ou étapes successives (rapport) |
+| `Colonnes` | Répartition par tranches (notes de soutenance) |
+| `JaugeCercle`, `BarreEmpilee` | Pourcentage compact, répartition sur une ligne |
+| `Bandeau` (donnees.tsx) | En-tête marine des pages d'accueil (tableau de bord, étudiant, tuteur) : titre, situation, actions, chiffres clés |
+
+Palette `COULEURS` : bleu #1D4F91, vert d'eau #13A38F, ciel #5B9BD5, ambre #F2A93B, corail #E8604C, violet #7B6CD9. Vert = fait, ambre = en cours, corail = à traiter.
 
 ## 5. États explicites
 

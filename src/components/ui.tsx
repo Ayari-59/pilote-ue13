@@ -75,7 +75,7 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { 
   return (
     <div className="mb-6 flex flex-col gap-4 border-b border-slate-200/80 pb-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
       <div className="flex min-w-0 items-start gap-4">
-        {Icon && <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-carte ring-1 ring-slate-200 sm:flex"><Icon className="h-5 w-5" strokeWidth={1.75} /></div>}
+        {Icon && <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-nuit-900 text-jalon-300 shadow-carte sm:flex"><Icon className="h-5 w-5" strokeWidth={1.9} /></div>}
         <div className="min-w-0">
           {eyebrow && <p className="mb-1 text-surtitre font-semibold uppercase text-jalon-600">{eyebrow}</p>}
           <h1 className="text-titre-page-mobile font-bold text-slate-900 sm:text-titre-page">{title}</h1>

@@ -9,6 +9,7 @@ import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, 
 import { EvaluationEtoiles, JaugeSemaines, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
+import { Bandeau } from "@/components/donnees";
 
 export default function EspaceTuteur() {
   const s = useAppState();
@@ -20,9 +21,16 @@ export default function EspaceTuteur() {
 
   return (
     <div>
-      <PageHeader icon={UserRound} title={`Espace tuteur — ${t.prenom} ${t.nom}`}
-        subtitle={`${t.fonction} · ${t.entreprise} · accès externe sécurisé par Magic Link`}
-        actions={<Link href="/tuteur/livret" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><BookOpen className="h-4 w-4" />Livret d&apos;accueil tuteur</Link>} />
+      <Bandeau surtitre={`Espace tuteur · ${t.entreprise}`} titre={`Bonjour ${t.prenom} ${t.nom}`}
+        actions={<Link href="/tuteur/livret"><Button variant="secondary" icon={BookOpen}>Livret d&apos;accueil tuteur</Button></Link>}
+        chiffres={[
+          { libelle: "Stagiaires suivis", valeur: new Set(stages.map((x) => x.etudiantId)).size },
+          { libelle: "Stages et contrats", valeur: stages.length },
+          { libelle: "Conventions à signer", valeur: stages.filter((x) => x.conventionDoc && !x.conventionDoc.signatures.tuteur && !x.conventionManuelle).length },
+          { libelle: "Évaluations rendues", valeur: `${stages.filter((x) => x.evaluation).length} / ${stages.length}` },
+        ]}>
+        {t.fonction} · accès externe sécurisé, sans mot de passe.
+      </Bandeau>
 
       <ProchainesEcheances s={s} guides={["TUTEUR"]} />
 

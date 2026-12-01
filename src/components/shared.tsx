@@ -263,7 +263,7 @@ export function ProchainesEcheances({ s, guides, max = 4 }: { s: AppState; guide
   const jour = (d?: string) => dt(d).toLocaleDateString("fr-FR", { day: "2-digit" });
   const mois = (d?: string) => dt(d).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
   return (
-    <section className="mb-6 rounded-xl border border-slate-200/90 bg-white shadow-carte">
+    <section className="mb-6 rounded-2xl border border-slate-200/70 bg-white shadow-carte">
       <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
         <p className="flex items-center gap-2.5 text-[0.95rem] font-bold tracking-[-0.005em] text-slate-900">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100"><CalendarDays className="h-[15px] w-[15px]" /></span>

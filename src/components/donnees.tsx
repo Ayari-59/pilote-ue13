@@ -308,9 +308,9 @@ export function PageSquelette() {
         <Squelette className="mt-3 h-4 w-96 max-w-full" />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="rounded-xl border border-slate-200/90 bg-white p-5"><Squelette className="h-3 w-24" /><Squelette className="mt-4 h-8 w-16" /><Squelette className="mt-4 h-3 w-32" /></div>)}
+        {[0, 1, 2, 3].map((i) => <div key={i} className="rounded-2xl border border-slate-200/70 bg-white p-5"><Squelette className="h-3 w-24" /><Squelette className="mt-4 h-8 w-16" /><Squelette className="mt-4 h-3 w-32" /></div>)}
       </div>
-      <div className="mt-6 rounded-xl border border-slate-200/90 bg-white p-5">
+      <div className="mt-6 rounded-2xl border border-slate-200/70 bg-white p-5">
         {[0, 1, 2, 3, 4].map((i) => <Squelette key={i} className="mb-3 h-4 w-full last:mb-0" />)}
       </div>
     </div>
