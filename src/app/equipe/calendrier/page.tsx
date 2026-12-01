@@ -171,7 +171,7 @@ export default function Calendrier() {
                 <p className="mb-2 text-sm font-semibold capitalize text-slate-800">{nomMois(k)}</p>
                 <ul className="space-y-1.5">
                   {l.map((e) => (
-                    <li key={`${e.guideId}-${e.id}`} className={cx("flex items-start gap-2 text-xs", e.jours < 0 && "opacity-50")}>
+                    <li key={`${e.guideId}-${e.id}`} className={cx("flex items-start gap-2 text-xs", e.jours < 0 && "[&_*]:!text-slate-500")}>
                       <span className="w-6 shrink-0 font-semibold tabular-nums text-slate-700">{e.date.slice(8, 10)}</span>
                       <Badge tone={tonPublic(e.guideId)}>{libPublic(e.guideId)}</Badge>
                       <span className="text-slate-700">{e.libelle}</span>
