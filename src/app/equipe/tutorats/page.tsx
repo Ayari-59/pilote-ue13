@@ -23,9 +23,9 @@ export default function Tutorats() {
 
   return (
     <div>
-      <PageHeader icon={Scale} title="Équité & répartition des tutorats"
+      <PageHeader eyebrow="Suivi des stages" icon={Scale} title="Équité & répartition des tutorats"
         subtitle="Compteur en temps réel du suivi individuel de rapport par enseignant, distinct des heures d'enseignement UE 13. L'attribution automatique croise l'UE de la problématique et la spécialité / charge disponible."
-        actions={<Button icon={Wand2} disabled={!sans.length} onClick={() => setApercu(true)}>Attribution automatique équitable ({sans.length})</Button>} />
+        actions={<Button icon={Wand2} disabled={!sans.length} onClick={() => setApercu(true)}>Attribuer automatiquement ({sans.length})</Button>} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <StatCard label="Étudiants suivis" icon={UserCheck} value={totalSuivis} hint={`sur ${totalCapacite} places de tutorat`} />

@@ -148,8 +148,7 @@ function GraphiqueBloc({ id, lignes }: { id: string; lignes: LigneStat[] }) {
   } else if (id === "secteurs" || id === "entreprises") {
     const l = (id === "entreprises" ? lignes.filter((x) => x.detail) : lignes).slice(0, 5);
     if (!l.length) return null;
-    const palette = [COULEURS.bleu, COULEURS.ciel, COULEURS.violet, COULEURS.jalon, COULEURS.ambre];
-    contenu = <BarresH donnees={l.map((x, i) => ({ libelle: x.libelle, valeur: x.valeur, couleur: id === "secteurs" ? palette[i] : COULEURS.bleu }))} unite={id === "entreprises" ? "élève(s)" : undefined} />;
+    contenu = <BarresH donnees={l.map((x) => ({ libelle: x.libelle, valeur: x.valeur, couleur: COULEURS.bleu }))} unite={id === "entreprises" ? "élève(s)" : undefined} />;
   } else if (id === "rapport") {
     const l = lignes.filter((x) => x.base);
     if (!l.length) return null;

@@ -43,11 +43,11 @@ export default function VisitesStage() {
 
   return (
     <div>
-      <PageHeader icon={MapPin} title="Visites de stage"
+      <PageHeader eyebrow="Suivi des stages" icon={MapPin} title="Visites de stage"
         subtitle="Répartition des visites entre les professeurs, planification, consignes et compte rendu de visite. Les visites concernent les stages de DCG 1 et de DCG 2."
         actions={<>
-          <Button variant="secondary" icon={BookOpen} onClick={() => setConsignesOuvertes(true)}>Consignes du professeur visiteur</Button>
-          <Button icon={Wand2} disabled={!propositions.length} onClick={() => setApercu(true)}>Répartition automatique ({propositions.length})</Button>
+          <Button variant="secondary" icon={BookOpen} onClick={() => setConsignesOuvertes(true)}>Consignes du visiteur</Button>
+          <Button icon={Wand2} disabled={!propositions.length} onClick={() => setApercu(true)}>Répartir automatiquement ({propositions.length})</Button>
         </>} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

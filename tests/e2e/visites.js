@@ -37,7 +37,7 @@ async function session(browser, email, etab) {
     await p.goto(B + 'equipe/visites'); await p.waitForSelector('h1:has-text("Visites de stage")', { timeout: 10000 });
     ok('menu « Visites de stage » présent', (await p.locator('aside').first().innerText()).includes('Visites de stage'));
     ok('4 stages à visiter (DCG 1 et DCG 2)', /Stages à visiter\s*4/i.test(await p.locator('main').innerText()));
-    await p.getByRole('button', { name: /Répartition automatique \(4\)/ }).click();
+    await p.getByRole('button', { name: /Répartir automatiquement \(4\)/ }).click();
     const ap = await p.getByRole('dialog').innerText();
     ok('aperçu : tuteur pédagogique prioritaire', ap.includes("Tuteur pédagogique de l'élève") || ap.includes("Tuteur pédagogique de l'étudiant"));
     ok('aperçu : déplacements regroupés par ville', ap.includes('Roubaix (déplacement regroupé)'));

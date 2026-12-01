@@ -20,7 +20,7 @@ export default function Soutenances() {
 
   return (
     <div>
-      <PageHeader icon={Mic} title="Planning des soutenances blanches"
+      <PageHeader eyebrow="Rapports & soutenances" icon={Mic} title="Planning des soutenances blanches"
         subtitle={`${parametresDe(s).soutenances.dureeExposeMin} min d'exposé + ${parametresDe(s).soutenances.dureeEntretienMin} min d'entretien. Jury binôme : 1 enseignant UE 13 + 1 enseignant d'UE technique, le tuteur pédagogique ne pouvant pas évaluer son propre tutoré.`}
         actions={<>
           <Button variant="secondary" icon={Wand2} disabled={!sansSoutenance.length} onClick={() => setAuto(true)}>Planifier automatiquement ({sansSoutenance.length})</Button>

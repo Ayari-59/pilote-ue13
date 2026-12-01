@@ -43,7 +43,7 @@ export default function Plateforme() {
   if (cloud.etat !== "pret" || !cloud.superadmin || !sb) {
     return (
       <div>
-        <PageHeader icon={Landmark} title="Console plateforme" subtitle="Gestion des établissements utilisant SupStage." />
+        <PageHeader eyebrow="Plateforme" icon={Landmark} title="Console plateforme" subtitle="Gestion des établissements utilisant SupStage." />
         <Callout tone="amber" title="Réservé à l'administrateur de la plateforme">Cette console est disponible sur le site en ligne, pour un compte déclaré comme administrateur de la plateforme. En démonstration, chaque espace correspond à un seul établissement fictif.</Callout>
       </div>
     );
@@ -64,7 +64,7 @@ export default function Plateforme() {
 
   return (
     <div>
-      <PageHeader icon={Landmark} title="Console plateforme"
+      <PageHeader eyebrow="Plateforme" icon={Landmark} title="Console plateforme"
         subtitle="Créez les établissements et nommez leurs administrateurs. Par confidentialité, la plateforme ne voit que des chiffres : les données des élèves restent visibles uniquement par chaque établissement."
         actions={<div className="flex gap-2"><Button variant="secondary" icon={RefreshCw} onClick={() => void recharger()}>Actualiser</Button><Button icon={Plus} onClick={() => setCreation(true)}>Nouvel établissement</Button></div>} />
 

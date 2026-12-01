@@ -63,7 +63,7 @@ export default function Administration() {
 
   return (
     <div>
-      <PageHeader icon={KeyRound} title="Utilisateurs & accès"
+      <PageHeader eyebrow="Paramètres" icon={KeyRound} title="Utilisateurs & accès"
         subtitle="Administration des comptes : enseignants (dont droits d'administration), élèves et tuteurs d'entreprise. Activez, désactivez et invitez les utilisateurs ; importez les listes depuis École Directe ou Pronote."
         actions={<Link href="/admin/import" className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"><Upload className="h-4 w-4" />Importer (École Directe / Pronote)</Link>} />
 
@@ -125,9 +125,9 @@ export default function Administration() {
                     <td className="whitespace-nowrap px-3 py-2.5 text-right">
                       {l.type === "enseignant" && <Button size="sm" variant="ghost" icon={ShieldCheck} disabled={a.admin && admins <= 1} title={a.admin && admins <= 1 ? "Il doit rester au moins un administrateur" : undefined} onClick={() => { actions.majAcces("enseignant", l.id, { admin: !a.admin }); toast(a.admin ? "Droits d'administration retirés" : "Droits d'administration accordés"); }}>{a.admin ? "Retirer admin" : "Rendre admin"}</Button>}
                       {l.tuteurToken && a.actif && !estModeConnecte() && <Button size="sm" variant="ghost" icon={Copy} onClick={() => copierLien(l.tuteurToken!)}>Lien</Button>}
-                      <Button size="sm" variant="ghost" icon={AtSign} onClick={() => setEdition(l)}>E-mail</Button>
+                      <Button size="sm" variant="ghost" icon={AtSign} aria-label={`Modifier l'e-mail de ${l.nom}`} title="Modifier l'adresse e-mail" onClick={() => setEdition(l)} />
                       <Button size="sm" variant="ghost" icon={Mail} disabled={!a.actif || emailProvisoire(l.email)} title={emailProvisoire(l.email) ? "Complétez d'abord l'adresse e-mail" : undefined} onClick={() => inviter([k])}>{a.invitationLe ? "Renvoyer" : "Inviter"}</Button>
-                      <Button size="sm" variant={a.actif ? "ghost" : "secondary"} icon={Power} disabled={a.actif && a.admin && admins <= 1} onClick={() => { actions.majAcces(l.type, l.id, { actif: !a.actif }); toast(a.actif ? `Accès de ${l.nom} désactivé` : `Accès de ${l.nom} réactivé`, a.actif ? "info" : "success"); }}>{a.actif ? "Désactiver" : "Réactiver"}</Button>
+                      <Button size="sm" variant={a.actif ? "ghost" : "secondary"} icon={Power} title={a.actif ? "Désactiver l'accès" : undefined} disabled={a.actif && a.admin && admins <= 1} onClick={() => { actions.majAcces(l.type, l.id, { actif: !a.actif }); toast(a.actif ? `Accès de ${l.nom} désactivé` : `Accès de ${l.nom} réactivé`, a.actif ? "info" : "success"); }}>{a.actif ? <span className="sr-only">Désactiver l&apos;accès de {l.nom}</span> : "Réactiver"}</Button>
                     </td>
                   </tr>
                 );

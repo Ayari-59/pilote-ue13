@@ -219,7 +219,7 @@ export default function PlanRapportEquipe() {
   const trame = trameDe(s);
   return (
     <div>
-      <PageHeader icon={FileText} title="Plan du rapport & guidage de la rédaction"
+      <PageHeader eyebrow="Rapports & soutenances" icon={FileText} title="Plan du rapport & guidage de la rédaction"
         subtitle="Le plan balisé que voient les étudiants (consignes, exemples, erreurs fréquentes, auto-vérification), modifiable par l'équipe, et l'avancement de chacun."
         actions={<Button variant="secondary" icon={Download} onClick={() => { telechargerDoc("trame-rapport-balisee.doc", "Rapport de stage UE 13 — trame balisée", trameWord(trame)); toast("Trame balisée téléchargée (.doc)"); }}>Trame balisée (.doc)</Button>} />
       <Tabs active={tab} onChange={setTab} tabs={[

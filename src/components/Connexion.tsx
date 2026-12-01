@@ -111,13 +111,15 @@ function ApercuProduit() {
   );
 }
 
+// Lien discret : la démonstration ne doit pas concurrencer la vraie connexion
 const LienDemo = () => (
-  <div className="mt-6 border-t border-slate-100 pt-5">
-    <button type="button" onClick={() => choisirDemo(true)} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-slate-600 ring-1 ring-inset ring-slate-200 transition-colors hover:bg-slate-50 hover:text-slate-900">
-      <PlayCircle className="h-4 w-4 text-jalon-500" /> Voir la démonstration
-    </button>
-    <p className="mt-2 text-center text-xs text-slate-500">Données fictives, sans compte ni inscription.</p>
-  </div>
+  <p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
+    Découvrir SupStage sans compte ?{" "}
+    <button type="button" onClick={() => choisirDemo(true)} className="inline-flex items-center gap-1 rounded font-medium text-indigo-700 underline-offset-2 hover:underline">
+      <PlayCircle className="h-3.5 w-3.5" /> Voir la démonstration
+    </button>{" "}
+    (données fictives)
+  </p>
 );
 
 export function EcranConnexion({ statut }: { statut: StatutCloud }) {

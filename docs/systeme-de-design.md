@@ -93,6 +93,14 @@ Palette `COULEURS` : bleu #1D4F91, vert d'eau #13A38F, ciel #5B9BD5, ambre #F2A9
 4. Chaque élément en attente indique **qui** doit agir et **quoi** faire ensuite.
 5. Une entrée dans `src/lib/aide.ts` (aide contextuelle) pour toute nouvelle route.
 
+## 7 bis. Pages d'accueil (règles issues de l'audit du 01/12/2026)
+
+- **L'action avant l'analyse** : bandeau, 4 indicateurs au plus, puis une seule liste « À traiter » ; les graphiques viennent ensuite (ou dans Statistiques).
+- **Une information, un seul endroit** : pas de doublon d'alertes, de raccourcis répétant le menu ou de résumé recopiant un bloc voisin.
+- **Tuteur et étudiant** : un bloc « Ce que vous avez à faire » en tête, avec un bouton par tâche qui mène à la bonne section.
+- **État ≠ action** : le badge dit l'état ; les boutons proposent seulement les actions possibles dans cet état (« Valider », « Demander une correction », « Annuler la validation »). Un bouton indisponible est gris neutre et sa raison est écrite à côté.
+- **Couleurs des graphiques** : une seule couleur pour un classement ; couleurs d'état (vert, ambre, corail) uniquement pour des états, avec légende.
+
 ## 8. Accessibilité (règles issues de l'audit du 01/12/2026)
 
 - **Contrastes** : texte secondaire en `slate-500` (remappé en #5B6779, 4,5:1 sur blanc et sur le fond #F4F4F0) ; jamais de `text-slate-400` sur fond clair (réservé aux fonds marine) ; ambre en `amber-700` pour un texte ; surtitres verts en `jalon-700` sur fond clair, `jalon-300` sur marine. Pas d'`opacity-*` pour « griser » un texte.

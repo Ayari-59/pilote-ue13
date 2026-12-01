@@ -110,7 +110,7 @@ export default function ImportListes() {
 
   return (
     <div>
-      <PageHeader icon={Upload} title="Import École Directe ou Pronote"
+      <PageHeader eyebrow="Paramètres" icon={Upload} title="Import École Directe ou Pronote"
         subtitle="Importez la liste des élèves ou des entreprises et tuteurs à partir d'un export École Directe ou Pronote (CSV, TXT ou Excel), ou en collant la liste. Les colonnes sont reconnues automatiquement, les doublons et erreurs sont écartés avant l'import." />
 
       <div className="grid gap-5 lg:grid-cols-3">

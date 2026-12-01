@@ -134,10 +134,11 @@ export function TableDonnees<T>({
           {etroit && <ul className="divide-y divide-slate-100">
             {visibles.map((l) => (
               <li key={cle(l)}>
-                <div role={onLigne ? "button" : undefined} tabIndex={onLigne ? 0 : undefined} onClick={onLigne ? () => onLigne(l) : undefined}
-                  onKeyDown={onLigne ? (e) => { if (e.key === "Enter") onLigne(l); } : undefined}
-                  className={cx("block px-4 py-3.5", onLigne && "active:bg-slate-50")}>
-                  {titres.length > 0 && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-slate-900">{titres.map((c) => <span key={c.id}>{c.rendu(l)}</span>)}</div>}
+                {/* Carte entière cliquable via un bouton étiré sur le titre ; les actions restent des boutons distincts (pas d'éléments interactifs imbriqués) */}
+                <div className={cx("relative px-4 py-3.5", onLigne && "active:bg-slate-50")}>
+                  {titres.length > 0 && (onLigne
+                    ? <button type="button" onClick={() => onLigne(l)} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-left font-medium text-slate-900 after:absolute after:inset-0 after:content-['']">{titres.map((c) => <span key={c.id}>{c.rendu(l)}</span>)}</button>
+                    : <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-slate-900">{titres.map((c) => <span key={c.id}>{c.rendu(l)}</span>)}</div>)}
                   {details.length > 0 && (
                     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                       {details.map((c) => (
@@ -148,7 +149,7 @@ export function TableDonnees<T>({
                       ))}
                     </dl>
                   )}
-                  {actions && <div className="mt-3 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>{actions(l)}</div>}
+                  {actions && <div className="relative z-10 mt-3 flex flex-wrap gap-2">{actions(l)}</div>}
                 </div>
               </li>
             ))}

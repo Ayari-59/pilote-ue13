@@ -182,7 +182,7 @@ export default function CoursEquipe() {
 
   return (
     <div>
-      <PageHeader icon={Library} title="Cours UE 13"
+      <PageHeader eyebrow="Ressources" icon={Library} title="Cours UE 13"
         subtitle="Progression par promotion : séquences, séances datées, supports en lien, livrable préparé et auto-évaluation."
         actions={<Button icon={Plus} onClick={() => setNouvelle("")}>Nouvelle séquence</Button>} />
       <Callout tone="amber" title="Maquette">Contenu d&apos;exemple pour valider le principe. Les séquences et séances sont à remplacer par la progression de votre équipe.</Callout>
@@ -238,7 +238,7 @@ export default function CoursEquipe() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {x.livrable && <Badge tone="violet">Prépare : {LIVRABLES[x.livrable].libelle}</Badge>}
+                      {x.livrable && <Badge tone="indigo">Prépare : {LIVRABLES[x.livrable].libelle}</Badge>}
                       {x.supports.length > 0 && <Badge tone="indigo" icon={Link2}>{x.supports.length} support(s)</Badge>}
                       {x.devoir && (() => { const d = etatDevoir(s, seq.promo, x.id); return (
                         <button type="button" onClick={() => setRendus(x)} className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">

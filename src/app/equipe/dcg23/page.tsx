@@ -25,8 +25,8 @@ export default function ParcoursDCG23() {
 
   return (
     <div>
-      <PageHeader icon={FileText} title="Parcours DCG 2 & DCG 3 — Rédaction, conformité & soutenances"
-        subtitle={`Rapport de ${REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie : Partie 1 ≤ ${REGLES.pagesMaxP1} p., Partie 2 ≤ ${REGLES.pagesMaxP2} p., Partie 3 de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.`} />
+      <PageHeader eyebrow="Étudiants" icon={FileText} title="Parcours DCG 2 & 3"
+        subtitle={`Rédaction, conformité et soutenances. Rapport de ${REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie : Partie 1 ≤ ${REGLES.pagesMaxP1} p., Partie 2 ≤ ${REGLES.pagesMaxP2} p., Partie 3 de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.`} />
       <Tabs active={tab} onChange={setTab} tabs={[
         { id: "redaction", label: "Suivi Parties 1 / 2 / 3", icon: FileText },
         { id: "pb", label: "Pistes de problématiques", icon: Lightbulb },

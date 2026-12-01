@@ -155,7 +155,7 @@ export default function CoursEtudiant() {
   const av = avancement(s, e);
   return (
     <div>
-      <PageHeader icon={Library} title={`Mes cours UE 13 — ${promoLabel(e.promo)}`} subtitle="Vos séances, leurs supports et le travail à faire, avec une auto-évaluation par séquence." />
+      <PageHeader eyebrow="Mon espace" icon={Library} title={`Mes cours UE 13 — ${promoLabel(e.promo)}`} subtitle="Vos séances, leurs supports et le travail à faire, avec une auto-évaluation par séquence." />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <Card title="Prochaine séance" icon={CalendarDays}>

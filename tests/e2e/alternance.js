@@ -101,6 +101,7 @@ const URL = 'http://localhost:3013';
   // --- Vue d'ensemble : alerte entretien de démarrage pour un contrat commencé sans entretien ---
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ue13-suivi-dcg-v5')); const c = s.stages.find((x) => x.etudiantId === 'e6' && x.contrat); c.dateDebut = '2026-01-05'; localStorage.setItem('ue13-suivi-dcg-v5', JSON.stringify(s)); });
   await p.goto(URL + '/equipe'); await p.waitForTimeout(1200);
+  await p.getByRole('button', { name: /Liste complète/ }).click(); await p.waitForTimeout(300);
   ok('alerte entretien en retard', (await p.getByText(/Adam Rousseau : entretien de suivi d'alternance en retard/).count()) > 0);
 
   // --- Conventions : contrats listés avec le bon libellé, sans « Créer la convention » ---

@@ -49,7 +49,7 @@ export default function Calendrier() {
 
   return (
     <div>
-      <PageHeader icon={CalendarDays} title="Calendrier & échéances"
+      <PageHeader eyebrow="Pilotage" icon={CalendarDays} title="Calendrier & échéances"
         subtitle={`Année ${s.anneeUniversitaire} : toutes les dates de l'UE 13 au même endroit. Chaque modification est reprise dans les guides, les alertes et les espaces étudiants et tuteurs.`} />
 
       {sansGuides && <Callout tone="amber" title="Calendrier vide">Les guides et leurs échéances s&apos;installent à la première connexion d&apos;un membre de l&apos;équipe.</Callout>}

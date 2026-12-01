@@ -85,7 +85,7 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { 
           {subtitle && <p className="mt-1.5 line-clamp-3 max-w-3xl text-sm leading-relaxed text-slate-500 sm:line-clamp-none">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="no-print flex flex-wrap gap-2 sm:shrink-0 sm:flex-nowrap sm:justify-end">{actions}</div>}
     </div>
   );
 }
@@ -127,7 +127,8 @@ export function StatCard({ label, value, hint, icon: Icon, tone = "indigo" }: { 
 
 export function ProgressBar({ value, max, tone, label, size = "md" }: { value: number; max: number; tone?: "indigo" | "emerald" | "amber" | "rose"; label?: string; size?: "sm" | "md" }) {
   const pct = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0));
-  const t = tone ?? (pct >= 100 ? "emerald" : pct >= 50 ? "indigo" : "amber");
+  // Couleur neutre par défaut ; vert seulement quand l'étape est franchie par tous (pas d'ambre sans légende)
+  const t = tone ?? (pct >= 100 ? "emerald" : "indigo");
   const bar = { indigo: "bg-indigo-600", emerald: "bg-emerald-500", amber: "bg-amber-400", rose: "bg-rose-500" }[t];
   return (
     <div>

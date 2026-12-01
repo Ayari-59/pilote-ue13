@@ -10,7 +10,7 @@ export default function LivretTuteur() {
   if (!guide) return null;
   return (
     <div>
-      <PageHeader icon={BookOpen} title="Livret d'accueil — Tuteur entreprise" subtitle="Votre rôle, le calendrier et les modalités d'évaluation du stagiaire."
+      <PageHeader eyebrow="Mon espace" icon={BookOpen} title="Livret d'accueil — Tuteur entreprise" subtitle="Votre rôle, le calendrier et les modalités d'évaluation du stagiaire."
         actions={<Button variant="secondary" icon={Printer} onClick={() => window.print()}>Imprimer</Button>} />
       <GuideView guide={guide} />
     </div>
