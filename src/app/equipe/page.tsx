@@ -20,7 +20,9 @@ import type { Promo } from "@/lib/types";
 const TYPES: { value: Alerte["type"] | "tous"; label: string }[] = [
   { value: "tous", label: "Toutes" },
   { value: "convention", label: "Convention non signée" },
-  { value: "attestation", label: "Attestation manquante" },
+  { value: "attestation", label: "Attestation" },
+  { value: "lieu", label: "Lieu de stage" },
+  { value: "gratification", label: "Gratification" },
   { value: "entretien", label: "Entretien alternant" },
   { value: "candidatures", label: "< 5 candidatures" },
   { value: "fiche", label: "Fiche Com. Pro" },
@@ -33,12 +35,14 @@ const TYPES: { value: Alerte["type"] | "tous"; label: string }[] = [
 /** Où traiter chaque type d'alerte */
 const ACTION_ALERTE: Record<Alerte["type"], { titre: string; href: string; bouton: string }> = {
   convention: { titre: "Conventions à faire signer", href: "/equipe/conventions", bouton: "Conventions" },
-  attestation: { titre: "Attestations employeur à récupérer", href: "/equipe/dcg1", bouton: "Pièces de stage" },
+  attestation: { titre: "Attestations à récupérer ou à vérifier", href: "/equipe/etudiants", bouton: "Dossiers étudiants" },
+  lieu: { titre: "Lieux de stage à préciser ou non recevables", href: "/equipe/conventions", bouton: "Stages" },
+  gratification: { titre: "Gratifications sous le minimum légal", href: "/equipe/conventions", bouton: "Conventions" },
   entretien: { titre: "Entretiens d'alternants à planifier", href: "/equipe/alternance", bouton: "Alternants" },
   candidatures: { titre: "Étudiants sous les 5 candidatures", href: "/equipe/dcg1", bouton: "Candidatures" },
   fiche: { titre: "Fiches Com. Pro à obtenir", href: "/equipe/dcg1", bouton: "Fiches" },
   pagination: { titre: "Rapports hors des limites de pages", href: "/equipe/dcg23", bouton: "Rapports" },
-  charteIA: { titre: "Annexes « Charte IA » manquantes", href: "/equipe/dcg23", bouton: "Rapports" },
+  charteIA: { titre: "Annexes n° 1 « Usage de l'IA » manquantes", href: "/equipe/dcg23", bouton: "Rapports" },
   semaines: { titre: "Quota de 8 semaines non atteint", href: "/equipe/etudiants", bouton: "Étudiants" },
   anonymisation: { titre: "Rapports à anonymiser", href: "/equipe/dcg23", bouton: "Rapports" },
 };

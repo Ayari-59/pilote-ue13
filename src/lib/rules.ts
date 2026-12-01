@@ -3,7 +3,7 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat,
+  AppState, Parametres, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
 } from "./types";
 
 export const REGLES = {
@@ -20,11 +20,75 @@ export const REGLES = {
   dureeEntretienMin: 45,
   // HYPOTHÈSE : équivalence de stage accordée aux titulaires du BTS CG (stages BTS ≥ 8 sem.)
   equivalenceBTSCG: 8,
+  // Gratification (Code de l'éducation, art. L124-6 et D124-6) : obligatoire au-delà de 2 mois de présence
+  // dans le même organisme au cours d'une même année d'enseignement, soit plus de 44 jours de 7 heures.
+  // Minimum légal : 15 % du plafond horaire de la Sécurité sociale = 4,50 € en 2026 (à mettre à jour chaque 1er janvier).
+  gratificationSeuilJours: 44,
+  gratificationHoraireMin: 4.5,
+  gratificationAnnee: 2026,
 } as const;
+
+// --------------------------------------------------------------------------------------
+// Lieu de stage recevable (annexe 1 de l'arrêté du 4 août 2025, partie 3 de l'UE 13 ; page « Épreuves » du SIEC) :
+// cabinet d'expertise comptable, commissariat aux comptes, ou services comptables et financiers
+// d'une entreprise, d'une collectivité publique ou d'une association, en France ou à l'étranger.
+// --------------------------------------------------------------------------------------
+export const TYPES_ORGANISME: { value: TypeOrganisme; aide: string }[] = [
+  { value: "Cabinet d'expertise comptable", aide: "Recevable quel que soit le service." },
+  { value: "Commissariat aux comptes", aide: "Recevable quel que soit le service." },
+  { value: "Entreprise", aide: "Recevable seulement dans les services comptables et financiers." },
+  { value: "Collectivité publique", aide: "Recevable seulement dans les services comptables et financiers." },
+  { value: "Association", aide: "Recevable seulement dans les services comptables et financiers." },
+  { value: "Autre organisme", aide: "Non recevable pour l'UE 13." },
+];
+export const organismeSansCondition = (t?: TypeOrganisme) => t === "Cabinet d'expertise comptable" || t === "Commissariat aux comptes";
+export type EtatLieu = "Recevable" | "À préciser" | "Non recevable";
+/** Recevabilité du lieu de stage (ou de l'employeur d'un alternant) pour l'UE 13 */
+export function etatLieu(st: Pick<Stage, "typeOrganisme" | "serviceComptableFinancier">): EtatLieu {
+  if (!st.typeOrganisme) return "À préciser";
+  if (st.typeOrganisme === "Autre organisme") return "Non recevable";
+  if (organismeSansCondition(st.typeOrganisme)) return "Recevable";
+  if (st.serviceComptableFinancier === undefined) return "À préciser";
+  return st.serviceComptableFinancier ? "Recevable" : "Non recevable";
+}
+export const MOTIF_LIEU: Record<EtatLieu, string> = {
+  "Recevable": "Lieu recevable pour l'UE 13",
+  "À préciser": "Type d'organisme ou service d'accueil à préciser",
+  "Non recevable": "Lieu non recevable : hors cabinet, commissariat aux comptes ou service comptable et financier",
+};
+
+// --------------------------------------------------------------------------------------
+// Attestation de stage ou d'employeur : mentions exigées par le SIEC (page « Épreuves » du DCG, zoom UE 13)
+// --------------------------------------------------------------------------------------
+export const MENTIONS_ATTESTATION: { id: string; libelle: string }[] = [
+  { id: "organisme", libelle: "Identité de l'organisme, avec son logo et/ou son cachet" },
+  { id: "candidat", libelle: "Identité du candidat" },
+  { id: "dates", libelle: "Dates d'entrée et de sortie" },
+  { id: "fonction", libelle: "Fonction occupée" },
+  { id: "missions", libelle: "Missions effectuées" },
+  { id: "edition", libelle: "Date d'édition, postérieure à la fin de la période attestée" },
+  { id: "signature", libelle: "Nom et signature de l'employeur ou du dirigeant" },
+];
+
+/** Jours de présence (5 par semaine de stage) dans le même organisme au cours de l'année d'enseignement du stage */
+export function joursPresenceMemeOrganisme(s: AppState, st: Stage): number {
+  const annee = (iso: string) => Number(iso.slice(0, 4)) - (iso.slice(5, 7) < "09" ? 1 : 0);
+  const a = annee(st.dateDebut);
+  const nom = st.entreprise.trim().toLowerCase();
+  return s.stages
+    .filter((x) => x.etudiantId === st.etudiantId && !x.contrat && x.entreprise.trim().toLowerCase() === nom && annee(x.dateDebut) === a)
+    .reduce((n, x) => n + x.semaines * 5, 0);
+}
+export const gratificationObligatoire = (s: AppState, st: Stage) => !st.contrat && joursPresenceMemeOrganisme(s, st) > REGLES.gratificationSeuilJours;
+/** Erreur bloquante si la gratification saisie est inférieure au minimum légal pour un stage de plus de 2 mois */
+export function controleGratification(s: AppState, st: Stage, montantHoraire: number): string | null {
+  if (!gratificationObligatoire(s, st) || montantHoraire >= REGLES.gratificationHoraireMin) return null;
+  return `Plus de 2 mois de présence dans cet organisme sur l'année (${joursPresenceMemeOrganisme(s, st)} jours) : gratification obligatoire d'au moins ${REGLES.gratificationHoraireMin.toFixed(2).replace(".", ",")} € par heure (minimum légal ${REGLES.gratificationAnnee}).`;
+}
 
 export const UES: { code: UE; libelle: string; technique: boolean }[] = [
   { code: "UE 1", libelle: "Fondamentaux du droit", technique: true },
-  { code: "UE 2", libelle: "Droit des sociétés et des groupements d'affaires", technique: true },
+  { code: "UE 2", libelle: "Droit des affaires", technique: true },
   { code: "UE 3", libelle: "Droit social", technique: true },
   { code: "UE 4", libelle: "Droit fiscal", technique: true },
   { code: "UE 5", libelle: "Économie contemporaine", technique: true },
@@ -50,14 +114,17 @@ export const RUBRIQUES_FICHE = [
 
 export type RubriqueKey = (typeof RUBRIQUES_FICHE)[number]["key"];
 
+// Grille de l'établissement (aucune grille nationale n'est publiée) : 20 points. Le critère « programme » reflète
+// l'article 10 de l'arrêté du 4 août 2025 : la commission peut interroger le candidat sur le programme de l'UE 13.
 export const CRITERES_SOUTENANCE = [
-  { key: "structure", libelle: "Structure et clarté de l'exposé", bloc: "Exposé (15 min)", max: 4 },
-  { key: "oral", libelle: "Communication orale et non verbale", bloc: "Exposé (15 min)", max: 3 },
-  { key: "temps", libelle: "Gestion du temps et supports", bloc: "Exposé (15 min)", max: 2 },
-  { key: "problematique", libelle: "Maîtrise de la problématique et lien avec l'UE technique", bloc: "Entretien (45 min)", max: 4 },
-  { key: "analyse", libelle: "Analyse de la situation de communication (Partie 2)", bloc: "Entretien (45 min)", max: 3 },
-  { key: "argumentation", libelle: "Qualité de l'argumentation et des réponses", bloc: "Entretien (45 min)", max: 2 },
-  { key: "posture", libelle: "Posture professionnelle et réflexivité", bloc: "Entretien (45 min)", max: 2 },
+  { key: "structure", libelle: "Structure et clarté de l'exposé", bloc: "Exposé", max: 3 },
+  { key: "oral", libelle: "Communication orale et non verbale", bloc: "Exposé", max: 2 },
+  { key: "temps", libelle: "Gestion du temps et supports", bloc: "Exposé", max: 2 },
+  { key: "problematique", libelle: "Maîtrise de la problématique et lien avec l'UE du DCG", bloc: "Entretien", max: 4 },
+  { key: "analyse", libelle: "Analyse de la situation de communication (Partie 2)", bloc: "Entretien", max: 3 },
+  { key: "programme", libelle: "Maîtrise des notions du programme de l'UE 13", bloc: "Entretien", max: 2 },
+  { key: "argumentation", libelle: "Qualité de l'argumentation et des réponses", bloc: "Entretien", max: 2 },
+  { key: "posture", libelle: "Posture professionnelle et réflexivité", bloc: "Entretien", max: 2 },
 ] as const;
 
 export const NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
@@ -69,14 +136,31 @@ export const NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.ma
 export const stagesDe = (s: AppState, etudiantId: string) =>
   s.stages.filter((st) => st.etudiantId === etudiantId).sort((a, b) => a.dateDebut.localeCompare(b.dateDebut));
 
-export const stageCredite = (st: Stage) => st.attestation.statut !== "Manquante";
+/**
+ * Semaines justifiées : seule l'attestation officielle (employeur ou dirigeant, mentions SIEC), vérifiée
+ * par l'équipe, crédite le compteur ; un lieu non recevable n'est jamais crédité.
+ * La confirmation de fin de stage signée en ligne par le tuteur (« Signée tuteur ») reste à vérifier.
+ */
+export const stageCredite = (st: Stage) => st.attestation.statut === "Validée équipe" && etatLieu(st) !== "Non recevable";
+export const attestationAVerifier = (st: Stage) => st.attestation.statut === "Signée tuteur";
 
 export function semainesValidees(s: AppState, e: Etudiant): number {
-  // Alternance (HYPOTHÈSE H19) : tant que l'attestation n'est pas fournie, un contrat signé compte les semaines
-  // en entreprise déjà écoulées ; l'attestation de fin de contrat crédite la durée totale.
-  const credit = stagesDe(s, e.id).reduce((n, st) => n + (stageCredite(st) ? st.semaines : st.contrat && etatConvention(st) === "Signée" ? semainesEcoulees(st) : 0), 0);
+  const credit = stagesDe(s, e.id).reduce((n, st) => n + (stageCredite(st) ? st.semaines : 0), 0);
   const equivalence = e.statutInscription === "Dispensé BTS CG" ? REGLES.equivalenceBTSCG : 0;
   return Math.min(credit + equivalence, 52);
+}
+
+/**
+ * Semaines effectuées mais pas encore justifiées (indicatif, jamais compté dans le contrôle pré-SIEC) :
+ * stages confirmés par le tuteur en attente de l'attestation vérifiée, semaines déjà écoulées d'un contrat
+ * d'alternance signé (HYPOTHÈSE H19 : l'attestation de l'employeur crédite la durée totale).
+ */
+export function semainesEnAttente(s: AppState, e: Etudiant): number {
+  return stagesDe(s, e.id).reduce((n, st) => {
+    if (stageCredite(st) || etatLieu(st) === "Non recevable") return n;
+    if (st.contrat) return n + (etatConvention(st) === "Signée" ? semainesEcoulees(st) : 0);
+    return n + (attestationAVerifier(st) ? st.semaines : 0);
+  }, 0);
 }
 
 export const semainesPlanifiees = (s: AppState, e: Etudiant) =>
@@ -107,9 +191,9 @@ export function controlePagination(p1: number, p2: number, p3: number) {
   const erreurs: string[] = [];
   if (p1 > REGLES.pagesMaxP1) erreurs.push(`Partie 1 : ${p1} p. (maximum ${REGLES.pagesMaxP1} p.)`);
   if (p2 > REGLES.pagesMaxP2) erreurs.push(`Partie 2 : ${p2} p. (maximum ${REGLES.pagesMaxP2} p.)`);
-  if (p3 < REGLES.pagesMinP3) erreurs.push(`Partie 3 : ${p3} p. (plancher réglementaire ${REGLES.pagesMinP3} p.)`);
+  if (p3 < REGLES.pagesMinP3) erreurs.push(`Partie 3 : ${p3} p. (attendu : de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.)`);
   if (p3 > REGLES.pagesMaxP3) erreurs.push(`Partie 3 : ${p3} p. (maximum ${REGLES.pagesMaxP3} p.)`);
-  if (p1 + p2 + p3 > REGLES.pagesMaxTotal) erreurs.push(`Total : ${p1 + p2 + p3} p. (maximum ${REGLES.pagesMaxTotal} p. hors annexes et bibliographie)`);
+  if (p1 + p2 + p3 > REGLES.pagesMaxTotal) erreurs.push(`Total : ${p1 + p2 + p3} p. (maximum ${REGLES.pagesMaxTotal} p. de développement, introduction et conclusion comprises, hors annexes et bibliographie)`);
   return erreurs;
 }
 
@@ -124,16 +208,18 @@ export function conformiteSIEC(s: AppState, e: Etudiant) {
   const pag = pagination(e);
   const sem = semainesValidees(s, e);
   const stages = stagesDe(s, e.id);
-  const attestationsOk = stages.length > 0 ? stages.filter(stageTermine).every(stageCredite) : e.statutInscription === "Dispensé BTS CG";
+  const attestationsOk = stages.length > 0 ? stages.filter(stageTermine).every((st) => st.attestation.statut === "Validée équipe") : e.statutInscription === "Dispensé BTS CG";
+  const lieuxOk = stages.every((st) => etatLieu(st) === "Recevable");
   const derniere = e.rapport.versions[e.rapport.versions.length - 1];
   const points = [
     { id: "sem", libelle: `Cumul de stage ≥ ${REGLES.semainesMinimum} semaines (${sem} sem.)`, ok: sem >= REGLES.semainesMinimum },
-    { id: "att", libelle: "Attestations employeur collectées", ok: attestationsOk },
+    { id: "att", libelle: "Attestations employeur vérifiées (mentions SIEC)", ok: attestationsOk },
+    { id: "lieu", libelle: "Lieux de stage recevables (cabinet, CAC ou service comptable et financier)", ok: lieuxOk },
     { id: "p1", libelle: `Partie 1 ≤ ${REGLES.pagesMaxP1} p. (${pag.p1} p.)`, ok: pag.p1 > 0 && pag.okP1 },
     { id: "p2", libelle: `Partie 2 ≤ ${REGLES.pagesMaxP2} p. (${pag.p2} p.)`, ok: pag.p2 > 0 && pag.okP2 },
     { id: "p3", libelle: `Partie 3 entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} p. (${pag.p3} p.)`, ok: pag.p3 >= REGLES.pagesMinP3 && pag.p3 <= REGLES.pagesMaxP3 },
-    { id: "tot", libelle: `Total ≤ ${REGLES.pagesMaxTotal} p. hors annexes (${pag.total} p.)`, ok: pag.total > 0 && pag.okTotal },
-    { id: "ia", libelle: "Tableau Charte des usages de l'IA en annexe 1", ok: e.rapport.annexeCharteIA },
+    { id: "tot", libelle: `Développement ≤ ${REGLES.pagesMaxTotal} p., introduction et conclusion comprises, hors annexes (${pag.total} p.)`, ok: pag.total > 0 && pag.okTotal },
+    { id: "ia", libelle: "Annexe n° 1 « Usage de l'IA » (modèle SIEC, signée) au début du rapport", ok: e.rapport.annexeCharteIA },
     { id: "ano", libelle: "Anonymisation de l'établissement de formation", ok: e.rapport.anonymisation },
     { id: "pb", libelle: "Problématique reliée à une UE validée", ok: !!problematiqueRetenue(e) },
     { id: "def", libelle: "Version définitive déposée", ok: derniere?.label === "Définitive" },
@@ -309,7 +395,7 @@ export type Gravite = "bloquant" | "attention";
 export interface Alerte {
   id: string;
   etudiantId: string;
-  type: "convention" | "attestation" | "entretien" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation";
+  type: "convention" | "attestation" | "entretien" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation" | "lieu" | "gratification";
   gravite: Gravite;
   message: string;
 }
@@ -321,6 +407,10 @@ export function calculerAlertes(s: AppState): Alerte[] {
     for (const st of stagesDe(s, e.id)) {
       const etat = etatConvention(st);
       const j = joursAvantDebut(st);
+      const lieu = etatLieu(st);
+      if (lieu === "Non recevable") alertes.push({ id: `lieu-${st.id}`, etudiantId: e.id, type: "lieu", gravite: "bloquant", message: `${nom} : ${st.entreprise} n'est pas un lieu recevable pour l'UE 13 (${st.service || st.typeOrganisme}) : ces semaines ne comptent pas` });
+      else if (lieu === "À préciser" && !stageTermine(st)) alertes.push({ id: `lieu-${st.id}`, etudiantId: e.id, type: "lieu", gravite: "attention", message: `${nom} : type d'organisme ou service d'accueil à préciser pour ${st.entreprise}` });
+      if (attestationAVerifier(st)) alertes.push({ id: `attv-${st.id}`, etudiantId: e.id, type: "attestation", gravite: "attention", message: `${nom} : fin de stage confirmée par le tuteur (${st.entreprise}) ; attestation officielle à vérifier par l'équipe` });
       if (st.contrat) {
         const doc = libelleDocument(st);
         if (etat !== "Signée" && !stageTermine(st)) {
@@ -340,6 +430,9 @@ export function calculerAlertes(s: AppState): Alerte[] {
       }
       if (stageTermine(st) && st.attestation.statut === "Manquante") {
         alertes.push({ id: `att-${st.id}`, etudiantId: e.id, type: "attestation", gravite: "bloquant", message: `${nom} : attestation employeur manquante (stage ${st.niveau} – ${st.entreprise}, terminé le ${formatDate(st.dateFin)})` });
+      }
+      if (st.conventionDoc && !stageTermine(st) && controleGratification(s, st, st.conventionDoc.gratificationHoraire)) {
+        alertes.push({ id: `grat-${st.id}`, etudiantId: e.id, type: "gratification", gravite: "bloquant", message: `${nom} : stage de plus de 2 mois chez ${st.entreprise} sans gratification au minimum légal (${REGLES.gratificationHoraireMin.toFixed(2).replace(".", ",")} €/h)` });
       }
     }
     if (estAlternant(s, e.id) && !stagesDe(s, e.id).some((st) => st.contrat)) {
@@ -371,7 +464,7 @@ export function calculerAlertes(s: AppState): Alerte[] {
     }
     if (e.promo === "DCG3") {
       if (e.rapport.versions.length > 0 && !e.rapport.annexeCharteIA) {
-        alertes.push({ id: `ia-${e.id}`, etudiantId: e.id, type: "charteIA", gravite: "bloquant", message: `${nom} : tableau Charte des usages de l'IA absent de l'annexe 1` });
+        alertes.push({ id: `ia-${e.id}`, etudiantId: e.id, type: "charteIA", gravite: "bloquant", message: `${nom} : annexe n° 1 « Usage de l'IA » (modèle SIEC) absente du début du rapport` });
       }
       if (e.rapport.versions.length > 0 && !e.rapport.anonymisation) {
         alertes.push({ id: `ano-${e.id}`, etudiantId: e.id, type: "anonymisation", gravite: "attention", message: `${nom} : anonymisation de l'établissement de formation non confirmée` });

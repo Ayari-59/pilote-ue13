@@ -133,6 +133,16 @@ export interface Stage {
   entreprise: string;
   ville: string;
   secteur: string;
+  /** lieu recevable pour l'UE 13 (annexe 1 de l'arrêté du 4 août 2025 ; SIEC) — absent sur les fiches antérieures */
+  typeOrganisme?: TypeOrganisme;
+  /** service d'accueil (ex. « Comptabilité fournisseurs ») */
+  service?: string;
+  /** stage en entreprise, collectivité ou association : accueil dans un service comptable et financier */
+  serviceComptableFinancier?: boolean;
+  /** pays du stage (absent : France) */
+  pays?: string;
+  /** fonction occupée, reprise sur l'attestation (ex. « Assistant(e) comptable stagiaire ») */
+  fonction?: string;
   missions: string;
   tuteurId?: string;
   dateDebut: string;
@@ -148,6 +158,10 @@ export interface Stage {
     dateSignature?: string;
     signataire?: string;
     fichier?: string;
+    /** date d'édition portée sur l'attestation officielle */
+    dateEdition?: string;
+    /** mentions SIEC vérifiées par l'équipe (identifiants de MENTIONS_ATTESTATION) */
+    mentions?: string[];
   };
   pointMiParcours: { fait: boolean; date?: string; commentaire?: string };
   evaluation?: EvaluationStage;
@@ -188,6 +202,7 @@ export interface VisiteStage {
   compteRendu?: CompteRenduVisite;
 }
 
+export type TypeOrganisme = "Cabinet d'expertise comptable" | "Commissariat aux comptes" | "Entreprise" | "Collectivité publique" | "Association" | "Autre organisme";
 export type TypeStructure = "Cabinet d'expertise comptable" | "Entreprise privée" | "Association" | "Secteur public" | "Banque / Assurance";
 export type CanalCandidature = "Candidature spontanée" | "Réponse à une offre" | "Réseau personnel" | "Forum / Salon" | "LinkedIn" | "Plateforme école";
 export type StatutCandidature = "Envoyée" | "Relancée" | "Entretien" | "Refusée" | "Acceptée";
@@ -297,6 +312,8 @@ export interface Seance {
   livrable?: LivrableLie;
   supports: SupportCours[];
   devoir?: DevoirSeance;
+  /** items du programme officiel travaillés (identifiants de PROGRAMME_UE13 : « 1.1 », « 2.2.1 »…) */
+  programme?: string[];
   publiee: boolean;
 }
 export interface SequenceCours {
@@ -365,6 +382,8 @@ export interface Soutenance {
   salle: string;
   juryUE13Id: string;
   juryTechniqueId: string;
+  /** membre professionnel invité (soutenance blanche), comme dans la commission officielle : nom et qualité */
+  membrePro?: string;
   grille?: GrilleSoutenance;
 }
 

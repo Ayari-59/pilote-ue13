@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock } from "lucide-react";
+import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock, FileCheck2, Download } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees } from "@/lib/rules";
 import type { Stage } from "@/lib/types";
@@ -10,6 +10,7 @@ import { EvaluationEtoiles, JaugeSemaines, ProchainesEcheances, VisitePrevue } f
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
 import { Bandeau } from "@/components/donnees";
+import { telechargerAttestationStage } from "@/components/Attestation";
 
 export default function EspaceTuteur() {
   const s = useAppState();
@@ -91,7 +92,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
             {!stage.contrat && <p className="mt-1">Point mi-parcours : {stage.pointMiParcours.fait ? `réalisé le ${formatDate(stage.pointMiParcours.date)}` : "à planifier avec l'équipe"}</p>}
           </div>
         </Card>
-        <Card title="Compteur réglementaire du stagiaire" icon={CheckCircle2}>
+        <Card title="Semaines de stage justifiées" icon={CheckCircle2}>
           <JaugeSemaines s={s} e={e} />
           <p className="mt-2 text-xs text-slate-500">{REGLES.semainesMinimum} semaines minimum requises sur le cursus DCG.</p>
         </Card>
@@ -121,22 +122,31 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           </div>
         </Card>
 
-        <Card title={stage.contrat ? "Attestation employeur de fin de contrat" : "Attestation officielle de stage"} icon={PenLine} actions={<StatutBadge statut={stage.attestation.statut} />}>
-          {signee ? (
-            <Callout tone="emerald" icon={CheckCircle2} title="Attestation signée">
-              Signée par {stage.attestation.signataire} le {formatDateHeure(stage.attestation.dateSignature)}. {stage.semaines} semaines créditées — compteur actuel : {semainesValidees(s, e)} / {REGLES.semainesMinimum} semaines.
+        <Card title={stage.contrat ? "Fin de contrat et attestation de l'employeur" : "Fin de stage et attestation"} icon={PenLine} actions={<StatutBadge statut={stage.attestation.statut} />}>
+          <div className="space-y-3">
+            {signee ? (
+              <Callout tone="emerald" icon={CheckCircle2} title="Fin de stage confirmée">
+                Confirmée par {stage.attestation.signataire} le {formatDateHeure(stage.attestation.dateSignature)}.{" "}
+                {stage.attestation.statut === "Validée équipe"
+                  ? <>Attestation vérifiée par l&apos;équipe : {stage.semaines} semaines créditées. Compteur actuel : {semainesValidees(s, e)} / {REGLES.semainesMinimum} semaines.</>
+                  : <>Les {stage.semaines} semaines seront créditées quand l&apos;équipe aura reçu et vérifié l&apos;attestation officielle signée.</>}
+              </Callout>
+            ) : (
+              <>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+                  Je soussigné(e) <b>{signataire}</b>, représentant l&apos;organisation <b>{stage.entreprise}</b>, confirme que <b>{e.prenom} {e.nom}</b>, étudiant(e) en {promoLabel(e.promo)}, {stage.contrat
+                    ? <>a été employé(e) en {stage.contrat.type === "Apprentissage" ? "contrat d'apprentissage" : "contrat de professionnalisation"} du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit environ <b>{stage.semaines} semaines</b> de présence en entreprise.</>
+                    : <>a effectué un stage du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit une durée effective de <b>{stage.semaines} semaines</b>.</>}
+                </div>
+                <Checkbox checked={certif} onChange={setCertif} label="Je certifie l'exactitude des informations ci-dessus." />
+                <Button variant="success" icon={PenLine} disabled={!certif} onClick={() => { actions.signerAttestationTuteur(stage.id, signataire); toast("Fin de stage confirmée : l'équipe vérifiera l'attestation officielle"); }}>Confirmer la fin du stage</Button>
+              </>
+            )}
+            <Callout icon={FileCheck2} title="Attestation officielle à remettre">
+              Le SIEC exige une attestation sur papier à en-tête, avec le logo ou le cachet de l&apos;organisation, la fonction occupée, les missions effectuées, datée après la fin du stage et signée par l&apos;employeur ou le dirigeant. Téléchargez le modèle pré-rempli, complétez-le, signez-le et remettez-le à l&apos;étudiant ou à l&apos;équipe pédagogique.
             </Callout>
-          ) : (
-            <div className="space-y-3">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
-                Je soussigné(e) <b>{signataire}</b>, représentant l&apos;organisation <b>{stage.entreprise}</b>, atteste que <b>{e.prenom} {e.nom}</b>, étudiant(e) en {promoLabel(e.promo)}, {stage.contrat
-                  ? <>a été employé(e) en {stage.contrat.type === "Apprentissage" ? "contrat d'apprentissage" : "contrat de professionnalisation"} du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit environ <b>{stage.semaines} semaines</b> de présence en entreprise.</>
-                  : <>a effectué un stage du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit une durée effective de <b>{stage.semaines} semaines</b>.</>}
-              </div>
-              <Checkbox checked={certif} onChange={setCertif} label="Je certifie l'exactitude des informations ci-dessus." />
-              <Button variant="success" icon={PenLine} disabled={!certif} onClick={() => { actions.signerAttestationTuteur(stage.id, signataire); toast(`Attestation signée : +${stage.semaines} semaines créditées`); }}>Signer électroniquement l&apos;attestation</Button>
-            </div>
-          )}
+            <Button variant="secondary" icon={Download} onClick={() => telechargerAttestationStage(s, stage)}>Télécharger l&apos;attestation pré-remplie</Button>
+          </div>
         </Card>
 
         <Card title="Visa de confidentialité" icon={ShieldCheck} actions={stage.visaConfidentialite ? <Badge tone="emerald" icon={Lock}>Visa donné</Badge> : <Badge tone="amber">En attente</Badge>}>

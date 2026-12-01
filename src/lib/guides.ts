@@ -9,8 +9,8 @@ export const TRAMES: Record<string, { titre: string; description: string }> = {
   "fiche-signaletique": { titre: "Fiche signalétique de stage", description: "Coordonnées de l'organisation, du tuteur et descriptif des missions." },
   "grille-observation": { titre: "Grille d'observation Com. Pro DCG 1", description: "Les 5 rubriques de la fiche d'observation d'une situation de communication." },
   "trame-p1-p2": { titre: "Trame Partie 1 / Partie 2", description: "Plan type : présentation de l'organisation et des missions ; analyse d'une situation de communication." },
-  "charte-ia": { titre: "Tableau Charte des usages de l'IA (annexe 1)", description: "Tableau de traçabilité des usages d'outils d'IA générative à insérer en annexe 1." },
-  "attestation": { titre: "Modèle d'attestation de stage", description: "Attestation employeur mentionnant les dates et la durée effective du stage." },
+  "charte-ia": { titre: "Annexe n° 1 — Usage de l'IA (modèle SIEC)", description: "Tableau officiel des usages de l'IA (types A à D, pages concernées) et engagement signé, à placer au début du rapport." },
+  "attestation": { titre: "Modèle d'attestation de stage", description: "Attestation de l'employeur ou du dirigeant avec les 7 mentions exigées par le SIEC (fonction, missions, dates, cachet, date d'édition, signature)." },
   "evaluation-tuteur": { titre: "Grille d'évaluation tuteur entreprise", description: "Évaluation des compétences techniques, de la posture et de l'autonomie." },
 };
 
@@ -30,16 +30,17 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "g1-a", titre: "Objectifs de la période", contenu: [
         "Construire des outils de candidature professionnels (CV, lettre de motivation) validés par l'équipe UE 13.",
         "Mener une démarche active de prospection : au moins 5 candidatures tracées dans « Mes candidatures » (entreprise, canal, relances, entretiens).",
-        "Réaliser un stage de 3 semaines en organisation, à partir du premier lundi de juin (cabinet, entreprise, association, secteur public), première brique des 8 semaines exigées sur le cursus.",
+        "Réaliser un stage de 3 semaines à partir du premier lundi de juin, première brique des 8 semaines exigées sur le cursus, dans un lieu recevable : cabinet d'expertise comptable, commissariat aux comptes, ou service comptable et financier d'une entreprise, d'une collectivité publique ou d'une association, en France ou à l'étranger.",
         "Observer et documenter une situation de communication professionnelle à l'aide de la fiche structurée en 5 rubriques : elle servira de point de départ à la Partie 2 du rapport.",
       ] },
-      { id: "g1-b", titre: "Quota réglementaire de stage", contenu: [
-        "8 semaines minimum cumulées sur le cursus (3 semaines en DCG 1 et 5 semaines en DCG 2, à partir du premier lundi de juin), à justifier avant la clôture des inscriptions en DCG 3.",
-        "Chaque stage doit faire l'objet d'une attestation employeur : sans attestation, les semaines ne sont pas créditées sur le compteur.",
+      { id: "g1-b", titre: "Durée de stage et attestation", contenu: [
+        "Texte officiel (arrêté du 4 août 2025, art. 10) : au moins 8 semaines de stage, ou une expérience professionnelle au moins équivalente. Règle de l'établissement : 3 semaines en DCG 1 et 5 semaines en DCG 2, à partir du premier lundi de juin, à justifier avant la clôture des inscriptions en DCG 3.",
+        "Chaque période fait l'objet d'une attestation officielle de l'employeur ou du dirigeant. Le SIEC exige 7 mentions : identité et logo ou cachet de l'organisme, identité du candidat, dates d'entrée et de sortie, fonction occupée, missions effectuées, date d'édition postérieure à la période, nom et signature de l'employeur ou du dirigeant.",
+        "Les semaines ne sont créditées sur le compteur qu'après vérification de cette attestation par l'équipe.",
       ] },
-      { id: "g1-c", titre: "Gratification et cadre juridique", hypothese: true, contenu: [
+      { id: "g1-c", titre: "Gratification et cadre juridique", contenu: [
         "Un stage de 3 ou 5 semaines (moins de 2 mois) n'ouvre pas droit à gratification obligatoire ; l'organisme d'accueil peut en verser une à titre facultatif.",
-        "Au-delà de 2 mois (consécutifs ou non) dans le même organisme au cours d'une même année d'enseignement, la gratification minimale légale devient obligatoire (montant horaire fixé à 15 % du plafond horaire de la sécurité sociale — à vérifier pour l'année en cours).",
+        "Au-delà de 2 mois de présence (consécutifs ou non, soit plus de 44 jours) dans le même organisme au cours d'une même année d'enseignement, la gratification devient obligatoire : 15 % du plafond horaire de la Sécurité sociale, soit 4,50 € par heure en 2026 (Code de l'éducation, art. L124-6).",
         "La convention tripartite (étudiant, organisme d'accueil, établissement) doit être signée avant le premier jour du stage.",
       ] },
       { id: "g1-d", titre: "Grille d'observation Com. Pro DCG 1 — les 5 rubriques", contenu: [
@@ -57,7 +58,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "c1-2", libelle: "J'ai enregistré au moins 5 candidatures dans « Mes candidatures »" },
       { id: "c1-3", libelle: "Ma convention de stage est signée par les trois parties" },
       { id: "c1-4", libelle: "J'ai transmis la fiche signalétique de stage" },
-      { id: "c1-5", libelle: "Mon tuteur a signé l'attestation de stage" },
+      { id: "c1-5", libelle: "J'ai remis l'attestation de stage signée par l'employeur" },
       { id: "c1-6", libelle: "J'ai déposé ma fiche d'observation Com. Pro (5 rubriques)" },
     ],
     trames: ["cv-lm", "fiche-signaletique", "grille-observation", "attestation"],
@@ -86,20 +87,20 @@ export const GUIDES_INITIAUX: Guide[] = [
         "Formuler des préconisations argumentées.",
       ] },
       { id: "g2-c", titre: "Choix de la problématique (Partie 3)", contenu: [
-        "Proposer 3 pistes de problématique reliées à au moins une UE du DCG (UE 2, 4, 6, 9, 10, 11…) et ancrées dans les observations de terrain.",
+        "Proposer 3 pistes de problématique reliées à au moins une UE du DCG (par exemple UE 2, 4, 6, 9, 10, 11) et ancrées dans les observations de terrain (annexe 1 de l'arrêté du 4 août 2025).",
         "L'équipe valide ou demande une reformulation ; la piste retenue détermine l'attribution du tuteur pédagogique.",
       ] },
       { id: "g2-d", titre: "Consignes rédactionnelles", hypothese: true, contenu: [
-        "Police lisible 12 pt, interligne 1,5, marges 2,5 cm, pagination continue.",
-        "Les annexes et la bibliographie ne sont pas comptées dans les 40 pages.",
-        "Toute utilisation d'outils d'IA générative est tracée dans le tableau de la Charte des usages de l'IA.",
+        "Règle de l'établissement : police lisible 12 pt, interligne 1,5, marges 2,5 cm, pagination continue.",
+        "Le développement compte 40 pages maximum, introduction et conclusion comprises ; les annexes et la bibliographie ne sont pas comptées.",
+        "Toute utilisation d'une IA est déclarée dans l'Annexe n° 1 officielle du SIEC (types A à D, pages concernées), placée au début du rapport et signée.",
       ] },
     ],
     consignesLocales: [],
     checklist: [
       { id: "c2-1", libelle: "Convention du stage n°2 signée" },
       { id: "c2-2", libelle: "Journal de bord tenu pendant le stage" },
-      { id: "c2-3", libelle: "Attestation employeur du stage n°2 transmise" },
+      { id: "c2-3", libelle: "Attestation du stage n°2 signée par l'employeur et remise" },
       { id: "c2-4", libelle: "3 pistes de problématique déposées" },
       { id: "c2-5", libelle: "Partie 1 déposée (≤ 6 p.)" },
       { id: "c2-6", libelle: "Partie 2 déposée (≤ 4 p.)" },
@@ -119,31 +120,35 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "d3-5", libelle: "Dépôt version définitive", date: "2027-01-29" },
     ],
     sections: [
-      { id: "g3-a", titre: "Structure du rapport (40 pages maximum hors annexes et bibliographie)", contenu: [
+      { id: "g3-a", titre: "Structure du rapport (annexe 1 de l'arrêté du 4 août 2025)", contenu: [
+        "En tête : l'attestation (ou les attestations) de l'employeur certifiant la période, le lieu et la nature des missions.",
+        "Un développement de 40 pages maximum en trois parties distinctes ; l'introduction et la conclusion générales sont comptées dans ces 40 pages.",
         "Partie 1 : présentation de l'organisation et des missions — 6 pages maximum.",
-        "Partie 2 : présentation et analyse d'une situation de communication professionnelle — 4 pages maximum.",
-        "Partie 3 : développement structuré sur une problématique reliée à au moins une UE du DCG et aux observations de terrain — de 20 à 30 pages (plancher réglementaire de 20 pages).",
+        "Partie 2 : présentation et analyse d'une situation de communication professionnelle vécue et/ou observée — 4 pages maximum.",
+        "Partie 3 : partie structurée sur un sujet en rapport avec au moins une UE du DCG et les observations du stagiaire — de 20 à 30 pages, hors annexes et bibliographie.",
       ] },
-      { id: "g3-b", titre: "Traçabilité IA & anonymisation", contenu: [
-        "Le tableau officiel de la Charte des usages de l'IA figure obligatoirement en annexe 1.",
-        "L'établissement de formation est anonymisé dans l'ensemble du rapport (page de garde, en-têtes, remerciements).",
+      { id: "g3-b", titre: "Usage de l'IA et anonymisation", contenu: [
+        "L'Annexe n° 1 officielle du SIEC « Usage de l'IA » est jointe au début du rapport : usages de type A à D, pages concernées, engagement daté et signé. Elle est obligatoire même sans usage d'IA.",
+        "Texte officiel (arrêté du 4 août 2025, art. 9) : l'usage d'une IA générative sans travail personnel d'appropriation constitue une fraude. La charte du SIEC prévoit une note éliminatoire et une convocation devant une commission disciplinaire en cas d'usage frauduleux ou non déclaré.",
+        "Règle de l'établissement : l'établissement de formation est anonymisé dans l'ensemble du rapport (page de garde, en-têtes, remerciements).",
       ] },
       { id: "g3-c", titre: "Entrants directs en DCG 3", hypothese: true, contenu: [
         "Inscrit cursus complet : quota de 8 semaines justifié par les stages DCG 1 et DCG 2.",
         "Dispensé BTS CG : équivalence de stage retenue sur justificatif des stages du BTS (paramétrée à 8 semaines dans l'application — à confirmer).",
         "Admis parallèle — Rattrapage P1/P2 : réalisation d'un stage de mise à niveau et production accélérée des Parties 1 et 2 (fiche d'observation réalisée pendant ce stage).",
       ] },
-      { id: "g3-d", titre: "Soutenance", hypothese: true, contenu: [
-        "15 minutes d'exposé suivies de 45 minutes d'entretien avec le jury.",
-        "Soutenance blanche : jury binôme composé d'un enseignant d'UE 13 et d'un enseignant d'UE technique ; le tuteur pédagogique de l'étudiant ne siège pas dans son jury.",
+      { id: "g3-d", titre: "Soutenance", contenu: [
+        "Texte officiel (arrêté du 4 août 2025, art. 9 et 10) : épreuve orale d'1 heure maximum devant une commission composée d'un enseignant et d'un professionnel, qui peut interroger le candidat sur le programme de l'UE 13.",
+        "Règle de l'établissement : 15 minutes d'exposé suivies de 45 minutes d'entretien.",
+        "Soutenance blanche : un enseignant d'UE 13 et un enseignant d'UE technique, rejoints si possible par un professionnel invité ; le tuteur pédagogique de l'étudiant ne siège pas dans son jury.",
       ] },
     ],
     consignesLocales: [],
     checklist: [
       { id: "c3-1", libelle: "8 semaines de stage justifiées (attestations)" },
       { id: "c3-2", libelle: "Partie 3 entre 20 et 30 pages" },
-      { id: "c3-3", libelle: "Total ≤ 40 pages hors annexes et bibliographie" },
-      { id: "c3-4", libelle: "Tableau Charte IA en annexe 1" },
+      { id: "c3-3", libelle: "Développement ≤ 40 pages, introduction et conclusion comprises" },
+      { id: "c3-4", libelle: "Annexe n° 1 « Usage de l'IA » (modèle SIEC) signée, au début du rapport" },
       { id: "c3-5", libelle: "Établissement de formation anonymisé" },
       { id: "c3-6", libelle: "Soutenance blanche réalisée" },
     ],
@@ -156,7 +161,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     sousTitre: "Votre rôle dans l'accompagnement du stagiaire DCG et dans l'évaluation de son stage.",
     dates: [
       { id: "dt-1", libelle: "Point mi-parcours avec l'équipe pédagogique", date: "2027-06-18" },
-      { id: "dt-2", libelle: "Évaluation de fin de stage et signature de l'attestation (DCG 1 : 25 juin, DCG 2 : 9 juillet)", date: "2027-06-25" },
+      { id: "dt-2", libelle: "Évaluation de fin de stage, confirmation en ligne et attestation signée (DCG 1 : 25 juin, DCG 2 : 9 juillet)", date: "2027-06-25" },
     ],
     sections: [
       { id: "gt-a", titre: "Votre rôle", contenu: [
@@ -166,7 +171,8 @@ export const GUIDES_INITIAUX: Guide[] = [
       ] },
       { id: "gt-b", titre: "Évaluation et attestation", contenu: [
         "À la fin du stage, complétez l'évaluation professionnelle (compétences techniques, posture et communication, autonomie, appréciation globale).",
-        "Signez électroniquement l'attestation de stage : elle crédite automatiquement les semaines sur le compteur réglementaire de l'étudiant (8 semaines exigées sur le cursus).",
+        "Confirmez en ligne la fin du stage, puis remettez l'attestation officielle : sur papier à en-tête avec le logo ou le cachet de l'organisation, avec la fonction occupée et les missions effectuées, datée après la fin du stage et signée par l'employeur ou le dirigeant. Un modèle pré-rempli est téléchargeable dans votre espace.",
+        "L'équipe pédagogique vérifie l'attestation ; les semaines sont alors créditées sur le compteur de l'étudiant (8 semaines exigées sur le cursus).",
       ] },
       { id: "gt-c", titre: "Confidentialité", contenu: [
         "L'étudiant est tenu au secret professionnel. Le visa de confidentialité confirme que le sujet du rapport et les informations utilisées ne portent pas atteinte aux intérêts de l'organisation.",
@@ -182,7 +188,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "ct-1", libelle: "Convention signée" },
       { id: "ct-2", libelle: "Point mi-parcours réalisé" },
       { id: "ct-3", libelle: "Évaluation de fin de stage complétée" },
-      { id: "ct-4", libelle: "Attestation signée" },
+      { id: "ct-4", libelle: "Attestation signée par l'employeur ou le dirigeant et remise" },
       { id: "ct-5", libelle: "Visa de confidentialité donné" },
     ],
     trames: ["evaluation-tuteur", "attestation"],

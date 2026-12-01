@@ -27,13 +27,15 @@ export function Badge({ tone = "slate", children, icon: Icon, className }: { ton
 
 const statutTone: Record<string, Tone> = {
   "Non déposé": "slate", "Déposé": "sky", "À revoir": "amber", "Validé": "emerald",
-  "Manquante": "rose", "Signée tuteur": "emerald", "Validée équipe": "emerald",
+  "Manquante": "rose", "Signée tuteur": "amber", "Validée équipe": "emerald",
   "Envoyée": "slate", "Relancée": "sky", "Entretien": "indigo", "Refusée": "rose", "Acceptée": "emerald",
   "Proposée": "sky", "Validée": "emerald", "Retenue": "indigo",
   "Inscrit cursus complet": "slate", "Dispensé BTS CG": "violet", "Admis parallèle - Rattrapage P1/P2": "amber",
 };
+/** Libellés affichés quand le statut stocké ne parle pas de lui-même */
+const statutLibelle: Record<string, string> = { "Signée tuteur": "Fin confirmée, à vérifier", "Validée équipe": "Vérifiée" };
 export function StatutBadge({ statut }: { statut: string }) {
-  return <Badge tone={statutTone[statut] ?? "slate"}>{statut}</Badge>;
+  return <Badge tone={statutTone[statut] ?? "slate"}>{statutLibelle[statut] ?? statut}</Badge>;
 }
 
 export function Hypothese({ texte = "Hypothèse à vérifier dans le texte officiel" }: { texte?: string }) {

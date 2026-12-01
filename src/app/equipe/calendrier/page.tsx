@@ -116,7 +116,7 @@ export default function Calendrier() {
           </div>
           <p className="mt-3 text-xs text-slate-500">
             Créneau de <b>{dureeCreneau(p)} min</b>. La planification automatique part du {formatDate(p.soutenances.dateDebut)} à {p.soutenances.heureDebut} et passe au jour ouvré suivant après {p.soutenances.heureFin}.
-            Durées réglementaires indiquées par défaut : 15 min d&apos;exposé + 45 min d&apos;entretien (à vérifier dans la circulaire).
+            Durées par défaut, choisies par l&apos;établissement : 15 min d&apos;exposé + 45 min d&apos;entretien. Le texte officiel fixe seulement une durée d&apos;une heure au plus (arrêté du 4 août 2025, art. 10).
           </p>
         </Card>
       </div>

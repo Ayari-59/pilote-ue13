@@ -7,12 +7,13 @@ import {
 } from "lucide-react";
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
-  REGLES, RUBRIQUES_FICHE, semainesValidees, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
+  REGLES, RUBRIQUES_FICHE, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
   problematiqueRetenue, libelleUE, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
 } from "@/lib/rules";
 import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
 import type { GuideId } from "@/lib/types";
 import { BadgeConvention } from "./Convention";
+import { BadgeLieu, VerificationAttestation } from "./Attestation";
 import { Badge, Button, Callout, Modal, ProgressBar, StatutBadge, Textarea, cx, Stars } from "./ui";
 import { BadgeAlternant, ProfilEleve } from "./Alternance";
 
@@ -26,6 +27,7 @@ export function imprimerModale() {
 /** Jauge réglementaire X / 8 semaines */
 export function JaugeSemaines({ s, e, compact }: { s: AppState; e: Etudiant; compact?: boolean }) {
   const sem = semainesValidees(s, e);
+  const attente = semainesEnAttente(s, e);
   const ok = sem >= REGLES.semainesMinimum;
   if (compact) {
     return (
@@ -38,10 +40,11 @@ export function JaugeSemaines({ s, e, compact }: { s: AppState; e: Etudiant; com
   return (
     <div>
       <div className="flex items-end justify-between">
-        <p className="text-3xl font-semibold text-slate-900">{sem}<span className="text-lg font-normal text-slate-400"> / {REGLES.semainesMinimum} semaines validées</span></p>
+        <p className="text-3xl font-semibold text-slate-900">{sem}<span className="text-lg font-normal text-slate-400"> / {REGLES.semainesMinimum} semaines justifiées</span></p>
         {ok ? <Badge tone="emerald" icon={CheckCircle2}>Quota atteint</Badge> : <Badge tone="amber">{REGLES.semainesMinimum - sem} sem. restantes</Badge>}
       </div>
       <div className="mt-3"><ProgressBar value={sem} max={REGLES.semainesMinimum} /></div>
+      {attente > 0 && <p className="mt-2 text-xs text-amber-800">+ {attente} sem. effectuées, en attente de l&apos;attestation vérifiée par l&apos;équipe.</p>}
       {e.statutInscription === "Dispensé BTS CG" && <p className="mt-2 text-xs text-violet-700">Dont {REGLES.equivalenceBTSCG} semaines par équivalence BTS CG (hypothèse de paramétrage).</p>}
     </div>
   );
@@ -87,7 +90,7 @@ export function FicheObservationView({ fiche }: { fiche: FicheObservation }) {
   );
 }
 
-export function StageResume({ s, st }: { s: AppState; st: Stage }) {
+export function StageResume({ s, st, equipe = false }: { s: AppState; st: Stage; equipe?: boolean }) {
   const tuteur = s.tuteurs.find((t) => t.id === st.tuteurId);
   return (
     <div className="rounded-lg border border-slate-200 p-3">
@@ -102,11 +105,13 @@ export function StageResume({ s, st }: { s: AppState; st: Stage }) {
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
         <span>{st.contrat ? "Contrat" : "Convention"} : <BadgeConvention st={st} /></span>
         <span>Fiche signalétique : <StatutBadge statut={st.ficheSignaletique} /></span>
-        <span>Attestation : <StatutBadge statut={st.attestation.statut} /></span>
+        {!equipe && <span>Attestation : <StatutBadge statut={st.attestation.statut} /></span>}
+        <span><BadgeLieu st={st} /></span>
         <span>Mi-parcours : {st.pointMiParcours.fait ? <Badge tone="emerald">Fait</Badge> : <Badge>À planifier</Badge>}</span>
         {st.visite?.enseignantId && st.visite.statut !== "Annulée" && <span>Visite : {st.visite.statut === "Effectuée" ? <Badge tone="emerald">Effectuée</Badge> : st.visite.date ? <Badge tone="sky">{formatDate(st.visite.date)}</Badge> : <Badge>À fixer</Badge>}</span>}
         <span>Visa confidentialité : {st.visaConfidentialite ? <Badge tone="emerald" icon={ShieldCheck}>Donné</Badge> : <Badge>Non</Badge>}</span>
       </div>
+      {equipe && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600"><span>Attestation :</span><VerificationAttestation s={s} st={st} compact /></div>}
       {tuteur && <p className="mt-2 text-xs text-slate-500"><Building2 className="mr-1 inline h-3.5 w-3.5" />Tuteur : {tuteur.prenom} {tuteur.nom}, {tuteur.fonction}</p>}
       {st.attestation.statut !== "Manquante" && <p className="mt-1 text-xs text-emerald-700"><PenLine className="mr-1 inline h-3.5 w-3.5" />Attestation : {st.attestation.signataire} — {formatDate(st.attestation.dateSignature)}</p>}
       {st.evaluation && (
@@ -208,7 +213,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
 
           <div className="space-y-6 md:col-span-2">
             <SectionFiche titre={`Stages et contrats (${stages.length})`} icone={Briefcase}>
-              <div className="space-y-2">{stages.length ? stages.map((st) => <StageResume key={st.id} s={s} st={st} />) : <p className="text-sm text-slate-400">Aucun stage enregistré.</p>}</div>
+              <div className="space-y-2">{stages.length ? stages.map((st) => <StageResume key={st.id} s={s} st={st} equipe />) : <p className="text-sm text-slate-400">Aucun stage enregistré.</p>}</div>
             </SectionFiche>
             {e.promo !== "DCG1" && (
               <SectionFiche titre="Rapport de stage" icone={FileCheck2}>

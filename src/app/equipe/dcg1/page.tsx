@@ -7,6 +7,7 @@ import { REGLES, stagesDe, formatDate, stageTermine } from "@/lib/rules";
 import type { Etudiant, StatutValidation, StatutCandidature } from "@/lib/types";
 import { Badge, Button, Card, FilterChips, PageHeader, SearchInput, StatutBadge, Tabs, Modal, EmptyState, toast, Field, Input, Select, Callout } from "@/components/ui";
 import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSemaines } from "@/components/shared";
+import { VerificationAttestation } from "@/components/Attestation";
 import { StageFormModal } from "@/components/StageFormModal";
 import { BadgeConvention } from "@/components/Convention";
 import Link from "next/link";
@@ -140,14 +141,7 @@ export default function ParcoursDCG1() {
                     ))}
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2.5">
                       <span className="font-medium text-slate-700">Attestation de stage n°1</span>
-                      <div className="flex items-center gap-2">
-                        <StatutBadge statut={st.attestation.statut} />
-                        {st.attestation.statut === "Manquante" ? (
-                          <Button size="sm" variant="valider" icon={CheckCircle2} onClick={() => { actions.validerAttestationEquipe(st.id, true, "Attestation papier – validée par l'équipe"); toast(`+${st.semaines} semaines créditées à ${e.prenom} ${e.nom}`); }}>Valider (+{st.semaines} sem.)</Button>
-                        ) : (
-                          <Button size="sm" variant="ghost" onClick={() => actions.validerAttestationEquipe(st.id, false)}>Annuler</Button>
-                        )}
-                      </div>
+                      <VerificationAttestation s={s} st={st} />
                     </div>
                     {stageTermine(st) && st.attestation.statut === "Manquante" && <Callout tone="rose" icon={AlertTriangle}>Stage terminé : attestation employeur à collecter.</Callout>}
                   </div>
