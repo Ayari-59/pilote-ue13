@@ -12,6 +12,10 @@ import type { AppState, Role } from "@/lib/types";
 import { cx, Toaster, useMounted } from "./ui";
 import { demarrerCloud, useStatutCloud, rolesAutorises, deconnexion, choisirDemo, connexionConfiguree, useEcrituresEnCours, choisirEtablissement } from "@/lib/cloud";
 import { EcranConnexion } from "./Connexion";
+import { LIENS_LEGAUX } from "./PagePublique";
+
+/** Pages publiques (lisibles sans compte) : affichées hors de la coquille de l'application. */
+const PAGES_PUBLIQUES = LIENS_LEGAUX.map((l) => l.href);
 import { Pictogramme, NomMarque } from "./Logo";
 import { PageSquelette } from "./donnees";
 import { TEINTES, TEINTE_GROUPE, TeinteContexte, teinteIcone, type Teinte } from "@/lib/couleurs";
@@ -98,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // L'URL fait foi : on aligne le rôle actif sur l'espace consulté
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || PAGES_PUBLIQUES.includes(pathname)) return;
     const seg = pathname.split("/")[1] as Role | "magic" | "";
     if (autorises) {
       // compte réel : seuls les espaces correspondant au compte sont accessibles
@@ -265,10 +269,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             : <>Année {s.anneeUniversitaire} · démonstration (données fictives)</>}
           {process.env.NEXT_PUBLIC_VERSION && <span className="ml-1">· version du {process.env.NEXT_PUBLIC_VERSION}</span>}
         </p>
+        <p className="mt-1 flex justify-center gap-3 text-xs text-slate-400">
+          {LIENS_LEGAUX.map((l) => <Link key={l.href} href={l.href} className="hover:text-slate-600 hover:underline">{l.label}</Link>)}
+        </p>
       </div>
     </div>
   );
 
+  if (PAGES_PUBLIQUES.includes(pathname)) return <>{children}</>;
   if (mounted && cloud.etat !== "demo" && cloud.etat !== "pret") return <><EcranConnexion statut={cloud} /><Toaster /></>;
 
   return (
