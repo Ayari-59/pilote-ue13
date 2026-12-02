@@ -14,6 +14,7 @@ import { demarrerCloud, useStatutCloud, rolesAutorises, deconnexion, choisirDemo
 import { EcranConnexion } from "./Connexion";
 import { Pictogramme, NomMarque } from "./Logo";
 import { PageSquelette } from "./donnees";
+import { TEINTES, TEINTE_GROUPE, TeinteContexte, teinteIcone, type Teinte } from "@/lib/couleurs";
 
 // Navigation par grandes fonctions. `court` + `mobile` : entrée de la barre du bas sur téléphone.
 type ItemNav = { href: string; label: string; icon: LucideIcon; groupe?: string; court?: string; mobile?: boolean };
@@ -106,6 +107,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const pageActive = NAV[role].find((item) => (item.href === HOME[role] ? pathname === item.href : pathname.startsWith(item.href)));
   const espace = ROLES.find((r) => r.id === role);
+  // Teinte de chaque entrée du menu : celle de son module (groupe) ; dans « Mon espace », celle de l'objet
+  const teinteEspace: Teinte = role === "etudiant" ? "jalon" : role === "tuteur" ? "violet" : "bleu";
+  const teintes = new Map<ItemNav, Teinte>();
+  NAV[role].reduce<string | undefined>((groupe, item) => {
+    const g = item.groupe ?? groupe;
+    teintes.set(item, g === "Mon espace" || !g ? teinteIcone(item.icon) ?? teinteEspace : TEINTE_GROUPE[g] ?? teinteEspace);
+    return g;
+  }, undefined);
+  const contexteTeinte = { module: (pageActive && teintes.get(pageActive)) || teinteEspace, espace: role };
   const enseignantConnecte = connecte ? s.enseignants.find((x) => x.id === cloud.compte?.ref_id) : null;
   const utilisateur: { nom: string; detail: string } | null =
     role === "etudiant" && etudiant ? { nom: `${etudiant.prenom} ${etudiant.nom}`, detail: `Étudiant · ${promoLabel(etudiant.promo)}` }
@@ -193,9 +203,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               {item.groupe && <p className="mb-1 mt-5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{item.groupe}</p>}
               <Link href={item.href} aria-current={active ? "page" : undefined}
                 className={cx("relative mb-px flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13.5px] transition-colors", active ? "bg-white/[0.08] font-medium text-white before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-jalon-300" : "text-slate-300/90 hover:bg-white/[0.04] hover:text-white")}>
-                <item.icon className={cx("h-4 w-4", active ? "text-jalon-300" : "text-slate-400")} strokeWidth={1.9} />
+                <item.icon className={cx("h-4 w-4", TEINTES[teintes.get(item) ?? "bleu"].menu)} strokeWidth={1.9} />
                 <span className="flex-1 truncate">{item.label}</span>
-                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-500/90 px-1.5 py-px text-[11px] font-semibold text-white">{nbAlertes}</span>}
+                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-600 px-1.5 py-px text-[11px] font-semibold text-white">{nbAlertes}</span>}
               </Link>
             </div>
           );
@@ -292,7 +302,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <p className="mt-2 font-semibold text-rose-900">Accès désactivé</p>
                 <p className="mt-1 text-sm text-rose-800">Le compte de {bloque} a été désactivé par l&apos;administration. Contactez l&apos;équipe pédagogique pour le réactiver.</p>
               </div>
-            ) : children}
+            ) : <TeinteContexte.Provider value={contexteTeinte}>{children}</TeinteContexte.Provider>}
         </main>
       </div>
       {/* Téléphone : navigation au pouce, toujours visible */}
