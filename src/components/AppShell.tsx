@@ -5,10 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Briefcase, FileText, Mic, Scale, Building2, BookOpen, GraduationCap, UserRound,
-  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight, Building, Award, LayoutGrid, BarChart3, SlidersHorizontal } from "lucide-react";
+  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight, Building, Award, LayoutGrid, BarChart3, SlidersHorizontal, PowerOff } from "lucide-react";
 import { actions, resetDemo, useAppState } from "@/lib/store";
-import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
-import type { Role } from "@/lib/types";
+import { calculerAlertes, promoLabel, accesDe, moduleDeLaPage, identiteDe } from "@/lib/rules";
+import type { AppState, Role } from "@/lib/types";
 import { cx, Toaster, useMounted } from "./ui";
 import { demarrerCloud, useStatutCloud, rolesAutorises, deconnexion, choisirDemo, connexionConfiguree, useEcrituresEnCours, choisirEtablissement } from "@/lib/cloud";
 import { EcranConnexion } from "./Connexion";
@@ -69,6 +69,18 @@ const ROLES: { id: Role; label: string; short: string; icon: LucideIcon }[] = [
 
 const HOME: Record<Role, string> = { plateforme: "/plateforme", admin: "/admin", equipe: "/equipe", etudiant: "/etudiant", tuteur: "/tuteur" };
 
+/** Menu sans les pages des modules désactivés ; l'intitulé de groupe passe à l'élément suivant */
+function navVisible(items: ItemNav[], s: AppState): ItemNav[] {
+  const out: ItemNav[] = [];
+  let groupeEnAttente: string | undefined;
+  for (const it of items) {
+    if (moduleDeLaPage(s, it.href)) { groupeEnAttente ??= it.groupe; continue; }
+    out.push(groupeEnAttente && !it.groupe ? { ...it, groupe: groupeEnAttente } : it);
+    groupeEnAttente = undefined;
+  }
+  return out;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const s = useAppState();
   const mounted = useMounted();
@@ -105,7 +117,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const bloque = role === "etudiant" && etudiant && !accesDe(s, "etudiant", etudiant.id).actif ? `${etudiant.prenom} ${etudiant.nom}`
     : role === "tuteur" && tuteur && !accesDe(s, "tuteur", tuteur.id).actif ? `${tuteur.prenom} ${tuteur.nom}` : null;
 
-  const pageActive = NAV[role].find((item) => (item.href === HOME[role] ? pathname === item.href : pathname.startsWith(item.href)));
+  const nav = navVisible(NAV[role], s);
+  const moduleCoupe = mounted ? moduleDeLaPage(s, pathname) : null;
+  const identite = identiteDe(s);
+  const nomEtab = identite.nom || (connecte ? cloud.etab?.nom : undefined);
+  const pageActive = nav.find((item) => (item.href === HOME[role] ? pathname === item.href : pathname.startsWith(item.href)));
   const espace = ROLES.find((r) => r.id === role);
   const enseignantConnecte = connecte ? s.enseignants.find((x) => x.id === cloud.compte?.ref_id) : null;
   const utilisateur: { nom: string; detail: string } | null =
@@ -133,10 +149,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {connecte && cloud.etab && (
-        <div className="mx-4 mt-4 rounded-lg bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.07]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Établissement</p>
-          <p className="truncate text-sm font-medium text-white" title={cloud.etab.nom}>{cloud.etab.nom}</p>
+      {nomEtab && role !== "plateforme" && (
+        <div className="mx-4 mt-4 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.07]">
+          {identite.logo && <img src={identite.logo} alt="" className="h-9 w-9 shrink-0 rounded bg-white object-contain p-0.5" />}
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Établissement</p>
+            <p className="truncate text-sm font-medium text-white" title={nomEtab}>{nomEtab}</p>
+          </div>
         </div>
       )}
       {connecte && (new Set(cloud.etabs.map((x) => x.etablissement_id)).size > 1 || (cloud.superadmin && cloud.etabs.length > 0)) && (
@@ -187,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="mt-2 flex-1 px-3 pb-4" aria-label="Navigation principale">
-        {NAV[role].map((item) => {
+        {nav.map((item) => {
           const active = item === pageActive;
           return (
             <div key={item.href}>
@@ -293,13 +312,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <p className="mt-2 font-semibold text-rose-900">Accès désactivé</p>
                 <p className="mt-1 text-sm text-rose-800">Le compte de {bloque} a été désactivé par l&apos;administration. Contactez l&apos;équipe pédagogique pour le réactiver.</p>
               </div>
+            ) : moduleCoupe ? (
+              <div className="mx-auto mt-16 max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-carte">
+                <PowerOff className="mx-auto h-8 w-8 text-slate-400" />
+                <p className="mt-2 font-semibold text-slate-900">Module désactivé</p>
+                <p className="mt-1 text-sm text-slate-600">Le module « {moduleCoupe.libelle} » n&apos;est pas utilisé par votre établissement. Un administrateur peut le réactiver dans Réglages de l&apos;établissement.</p>
+              </div>
             ) : children}
         </main>
       </div>
       {/* Téléphone : navigation au pouce, toujours visible */}
       <nav aria-label="Navigation rapide" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
         <ul className="mx-auto flex max-w-lg">
-          {NAV[role].filter((i) => i.mobile).map((item) => {
+          {nav.filter((i) => i.mobile).map((item) => {
             const active = item === pageActive;
             return (
               <li key={item.href} className="flex-1">

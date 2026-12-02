@@ -46,6 +46,7 @@ async function commeUtilisateur(email, sql, params) {
   // 2. L'administrateur de l'établissement adapte une règle, avec un motif
   { const { p, ctx, errs } = await session(browser, 'ayamdi@gmail.com');
     await p.goto(B + 'admin/reglages'); await p.waitForSelector('h1:has-text("Réglages de l\'établissement")', { timeout: 15000 });
+    await p.getByRole('button', { name: 'Règles du diplôme', exact: true }).click(); await p.waitForTimeout(300);
     const grat = p.getByLabel('Gratification minimale (€ par heure)');
     ok('gratification : valeur du référentiel de la plateforme', (await grat.inputValue()) === '4.62');
     ok('gratification : non modifiable par l\'établissement', await grat.isDisabled());
@@ -76,6 +77,7 @@ async function commeUtilisateur(email, sql, params) {
 
     // incohérence : Partie 3 minimum > maximum
     await p.goto(B + 'admin/reglages'); await p.waitForTimeout(600);
+    await p.getByRole('button', { name: 'Règles du diplôme', exact: true }).click(); await p.waitForTimeout(300);
     const p3 = p.getByLabel('Partie 3, minimum (pages)'); await p3.fill('35'); await p3.press('Enter'); await settle(p);
     ok('incohérence détectée', (await p.locator('main').innerText()).includes('minimum supérieur à son maximum'));
     await p.getByRole('button', { name: 'Revenir au référentiel : Partie 3, minimum' }).click(); await settle(p);

@@ -5,7 +5,7 @@
 // - en mode connecté, la base recalcule ces empreintes, horodate, relève l'e-mail
 //   authentifié et l'adresse IP, et tient un journal non modifiable (supabase/signature.sql).
 import type { AppState, ConventionStage, RoleSignataire, SignatureElectronique, Stage } from "./types";
-import { ORDRE_SIGNATURE, REGLES, formatDate, gratificationObligatoire, promoLabel } from "./rules";
+import { ORDRE_SIGNATURE, REGLES, identiteDe, adresseEtablissement, formatDate, gratificationObligatoire, promoLabel } from "./rules";
 
 /* ---------- SHA-256 (synchrone, sur les octets UTF-8) ---------- */
 const K = new Uint32Array([
@@ -61,11 +61,11 @@ export function texteConvention(s: AppState, st: Stage, c: Pick<ConventionStage,
   return [
     `Référence ${c.reference}`,
     `Convention de stage tripartite — ${promoLabel(st.niveau)}`,
-    `Entre l'établissement de formation, représenté par son chef d'établissement ou son délégataire ;`,
+    (() => { const i = identiteDe(s); const adr = adresseEtablissement(i); return `Entre l'établissement de formation${i.nom ? ` ${i.nom}` : ""}${adr ? ` (${adr})` : ""}, représenté par ${i.representantNom ? `${i.representantNom}${i.representantFonction ? `, ${i.representantFonction}` : ""}` : "son chef d'établissement ou son délégataire"} ;`; })(),
     `l'organisme d'accueil ${st.entreprise} (${st.ville}), représenté par ${t ? `${t.prenom} ${t.nom}, ${t.fonction}` : "son représentant légal"} ;`,
     `et l'étudiant(e) ${e.prenom} ${e.nom}, inscrit(e) en ${promoLabel(e.promo)} — Diplôme de comptabilité et de gestion.`,
     "Article 1 — Objet",
-    "La présente convention règle les rapports entre les parties pour le stage prévu dans le cadre de l'UE 13 « Communication professionnelle » du diplôme de comptabilité et de gestion (au moins 8 semaines sur le cursus, arrêté du 4 août 2025). Le stage a une finalité pédagogique ; il ne peut avoir pour objet l'exécution d'une tâche régulière correspondant à un poste de travail permanent.",
+    `La présente convention règle les rapports entre les parties pour le stage prévu dans le cadre de l'UE 13 « Communication professionnelle » du diplôme de comptabilité et de gestion (au moins ${REGLES.semainesMinimum} semaines sur le cursus, arrêté du 4 août 2025). Le stage a une finalité pédagogique ; il ne peut avoir pour objet l'exécution d'une tâche régulière correspondant à un poste de travail permanent.`,
     "Article 2 — Dates, durée et horaires",
     `Du ${formatDate(st.dateDebut)} au ${formatDate(st.dateFin)}, soit ${st.semaines} semaines${etranger ? `, en ${st.pays}` : ""}. Horaires : ${c.horaires}. La durée de présence hebdomadaire ne dépasse pas celle des salariés de l'organisme ; toute présence la nuit, le dimanche ou un jour férié est mentionnée ici.`,
     "Article 3 — Missions et lieu",

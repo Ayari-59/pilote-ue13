@@ -465,6 +465,20 @@ export interface Parametres {
   derogations?: Partial<Record<string, Derogation>>;
   /** listes de référence propres à l'établissement (absente : liste de référence de SupStage) */
   listes?: ListesEtablissement;
+  /** modules désactivés par l'établissement (absent ou true : actif) */
+  modules?: Partial<Record<ModuleOptionnel, boolean>>;
+  /** identité de l'établissement, reprise dans les conventions et l'interface */
+  etablissement?: IdentiteEtablissement;
+}
+
+export type ModuleOptionnel = "cours" | "alternance" | "visites" | "soutenances" | "statistiques";
+export interface IdentiteEtablissement {
+  nom?: string; adresse?: string; codePostal?: string; ville?: string; uai?: string;
+  telephone?: string; email?: string; siteWeb?: string;
+  /** représentant qui signe les conventions (chef d'établissement ou délégataire) */
+  representantNom?: string; representantFonction?: string;
+  /** logo en data URL (PNG, redimensionné à 320 px au plus) */
+  logo?: string;
 }
 
 export interface ListeEtablissement<T> { valeurs: T[]; majLe: string; majPar: string }

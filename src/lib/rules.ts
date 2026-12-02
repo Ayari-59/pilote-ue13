@@ -3,7 +3,7 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, Derogation, ListesEtablissement, NomListe, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
+  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
 } from "./types";
 
 // --------------------------------------------------------------------------------------
@@ -149,6 +149,26 @@ export function synchroniserRegles(p?: Pick<Parametres, "derogations" | "listes"
   remplir(OBJETS_ENTRETIEN, l.objetsEntretien);
   NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
 }
+
+// --------------------------------------------------------------------------------------
+// Modules optionnels et identité de l'établissement (lot 3)
+// --------------------------------------------------------------------------------------
+export const MODULES: { id: ModuleOptionnel; libelle: string; detail: string; chemins: string[] }[] = [
+  { id: "cours", libelle: "Cours UE 13", detail: "Séquences, séances, QCM et devoirs pour l'équipe et les étudiants.", chemins: ["/equipe/cours", "/etudiant/cours"] },
+  { id: "alternance", libelle: "Suivi des alternants", detail: "Page Alternants, entretiens de suivi et alertes d'entretien en retard. Les contrats restent enregistrés et comptés.", chemins: ["/equipe/alternance"] },
+  { id: "visites", libelle: "Visites de stage", detail: "Répartition des visites entre professeurs, consignes et comptes rendus.", chemins: ["/equipe/visites"] },
+  { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'évaluation.", chemins: ["/equipe/soutenances"] },
+  { id: "statistiques", libelle: "Statistiques", detail: "Tableaux et graphiques de pilotage de l'équipe.", chemins: ["/equipe/statistiques"] },
+];
+export const moduleActif = (s: AppState, m: ModuleOptionnel) => parametresDe(s).modules?.[m] !== false;
+/** Module désactivé auquel appartient une page (null : page toujours disponible) */
+export const moduleDeLaPage = (s: AppState, chemin: string) =>
+  MODULES.find((m) => m.chemins.some((c) => chemin === c || chemin.startsWith(c + "/")) && !moduleActif(s, m.id)) ?? null;
+
+export const identiteDe = (s: AppState): IdentiteEtablissement => parametresDe(s).etablissement ?? {};
+/** Coordonnées sur une ligne : adresse, code postal et ville */
+export const adresseEtablissement = (i: IdentiteEtablissement) =>
+  [i.adresse, [i.codePostal, i.ville].filter(Boolean).join(" ")].map((x) => x?.trim()).filter(Boolean).join(", ");
 
 /** Listes de l'établissement qui diffèrent de la liste de référence */
 export const LIBELLE_LISTE: Record<NomListe, string> = {
@@ -590,7 +610,7 @@ export function calculerAlertes(s: AppState): Alerte[] {
           else if (j <= parametresDe(s).delaiAlerteConvention) alertes.push({ id: `conv-${st.id}`, etudiantId: e.id, type: "convention", gravite: "attention", message: `${nom} : ${doc} non validé à J-${j} du début chez ${st.entreprise}` });
         }
         const pe = prochainEntretien(s, st);
-        if (pe?.retard && j <= 0) alertes.push({ id: `ent-${st.id}`, etudiantId: e.id, type: "entretien", gravite: "attention", message: `${nom} : entretien de suivi d'alternance en retard (attendu le ${formatDate(pe.date)}, ${st.entreprise})` });
+        if (pe?.retard && j <= 0 && moduleActif(s, "alternance")) alertes.push({ id: `ent-${st.id}`, etudiantId: e.id, type: "entretien", gravite: "attention", message: `${nom} : entretien de suivi d'alternance en retard (attendu le ${formatDate(pe.date)}, ${st.entreprise})` });
         if (stageTermine(st) && st.attestation.statut === "Manquante") {
           alertes.push({ id: `att-${st.id}`, etudiantId: e.id, type: "attestation", gravite: "bloquant", message: `${nom} : attestation employeur de fin de contrat manquante (${st.entreprise}, terminé le ${formatDate(st.dateFin)})` });
         }

@@ -3,15 +3,15 @@
 // et repris dans les pages métier (Calendrier & échéances…). Chaque bloc écrit dans parametres.
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award } from "lucide-react";
+import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, echeances, formatDate, formatDateHeure, incoherencesRegles,
-  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, type CleRegle, type MetaRegle,
+  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, MODULES, type CleRegle, type MetaRegle,
 } from "@/lib/rules";
-import { useStatutCloud } from "@/lib/cloud";
+import { clientBase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
 import { Badge, Button, Callout, Card, Checkbox, Field, Input, Select, Textarea, toast, cx } from "@/components/ui";
-import type { NomListe } from "@/lib/types";
+import type { IdentiteEtablissement, NomListe } from "@/lib/types";
 
 /** Champ texte ou nombre enregistré à la sortie du champ (évite une écriture par frappe) */
 export function ChampDiffere({ value, onCommit, type = "text", className, min, max, step, label, disabled, placeholder }: {
@@ -368,5 +368,112 @@ export function ListesReference() {
         verifier={(b) => b.some((x) => !x.trim()) ? "Chaque objet doit avoir un libellé." : doublons(b.map((x) => x.trim())) ? "Deux objets portent le même libellé." : null}
         ligne={(x, maj, i) => <Input aria-label={`Objet d'entretien ${i + 1}`} value={x} onChange={(e) => maj(e.target.value)} />} />
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ Établissement : identité et modules (lot 3)
+/** Réduit une image à 320 px au plus et la renvoie en PNG (data URL), sans l'envoyer nulle part */
+function reduireLogo(f: File): Promise<string> {
+  return new Promise((ok, ko) => {
+    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type)) { ko(new Error("Format attendu : PNG, JPEG, WebP ou SVG")); return; }
+    if (f.size > 3 * 1024 * 1024) { ko(new Error("Image trop lourde (3 Mo au plus)")); return; }
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 320 / Math.max(img.naturalWidth || 320, img.naturalHeight || 320));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round((img.naturalWidth || 320) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 320) * k));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const d = c.toDataURL("image/png");
+      d.length > 300_000 ? ko(new Error("Logo trop détaillé : essayez une image plus simple")) : ok(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ko(new Error("Image illisible")); };
+    img.src = url;
+  });
+}
+
+export function CarteIdentite() {
+  const s = useAppState();
+  const cloud = useStatutCloud();
+  const i = parametresDe(s).etablissement ?? {};
+  const nomBase = cloud.etat === "pret" ? cloud.etab?.nom : undefined;
+  const maj = (patch: Partial<IdentiteEtablissement>) => actions.majParametres((x) => {
+    const n = { ...(x.etablissement ?? {}), ...patch };
+    (Object.keys(n) as (keyof IdentiteEtablissement)[]).forEach((k) => { if (!n[k]) delete n[k]; });
+    x.etablissement = Object.keys(n).length ? n : undefined;
+  });
+  const majNom = async (v: string) => {
+    const nom = v.trim();
+    maj({ nom });
+    // en ligne : le nom de la fiche établissement (console plateforme, choix d'établissement) suit
+    if (nom && cloud.etat === "pret" && cloud.etab && cloud.compte?.admin && nom !== cloud.etab.nom) {
+      const sb = clientBase();
+      const { error } = sb ? await sb.from("ue13_etablissements").update({ nom }).eq("id", cloud.etab.id) : { error: null };
+      if (error) toast(`Nom non transmis à la plateforme : ${error.message}`, "error"); else majEtabCourant({ nom });
+    }
+  };
+  const champ = (k: keyof IdentiteEtablissement, label: string, aide?: string, type = "text") => (
+    <Field label={label} hint={aide}><ChampDiffere type={type} value={i[k] ?? ""} onCommit={(v) => maj({ [k]: v.trim() })} label={label} /></Field>
+  );
+  return (
+    <Card title="Identité de l'établissement" icon={Landmark}>
+      <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <div>
+          <p className="mb-1.5 text-xs font-semibold text-slate-700">Logo</p>
+          <div className="flex h-36 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
+            {i.logo ? <img src={i.logo} alt="Logo de l'établissement" className="max-h-full max-w-full object-contain" /> : <ImageIcon className="h-8 w-8 text-slate-300" />}
+          </div>
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-indigo-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">
+            <Upload className="h-4 w-4" />{i.logo ? "Remplacer" : "Choisir une image"}
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" aria-label="Logo de l'établissement"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) reduireLogo(f).then((d) => { maj({ logo: d }); toast("Logo enregistré"); }, (er: Error) => toast(er.message, "error")); }} />
+          </label>
+          {i.logo && <Button size="sm" variant="ghost" icon={Trash2} className="ml-1 mt-2" onClick={() => maj({ logo: "" })}>Retirer</Button>}
+          <p className="mt-1 text-xs text-slate-500">Affiché dans le menu et en tête des conventions. Réduit à 320 px.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Nom de l'établissement" hint={nomBase && !i.nom ? `Actuellement : ${nomBase}` : "Repris dans le menu et les conventions."}>
+            <ChampDiffere value={i.nom ?? nomBase ?? ""} onCommit={(v) => void majNom(v)} label="Nom de l'établissement" />
+          </Field>
+          {champ("uai", "Code UAI (RNE)", "Identifiant officiel de l'établissement, facultatif.")}
+          <div className="sm:col-span-2">{champ("adresse", "Adresse")}</div>
+          {champ("codePostal", "Code postal")}
+          {champ("ville", "Ville")}
+          {champ("telephone", "Téléphone", undefined, "tel")}
+          {champ("email", "E-mail de contact", "Adresse du secrétariat ou de la coordination.", "email")}
+          {champ("representantNom", "Signataire des conventions", "Chef d'établissement ou délégataire, nommé dans les conventions.")}
+          {champ("representantFonction", "Fonction du signataire", "Ex. Proviseur, Directeur des formations.")}
+        </div>
+      </div>
+      <p className="mt-4 text-xs text-slate-500">Les conventions déjà signées gardent le texte figé à leur première signature ; les nouvelles reprennent ces informations.</p>
+    </Card>
+  );
+}
+
+export function CarteModules() {
+  const s = useAppState();
+  const actifs = parametresDe(s).modules ?? {};
+  return (
+    <Card title="Modules utilisés" icon={LayoutGrid} subtitle="Un module désactivé disparaît des menus de toute l'équipe et des étudiants ; ses données sont conservées.">
+      <ul className="divide-y divide-slate-100">
+        {MODULES.map((m) => {
+          const on = actifs[m.id] !== false;
+          return (
+            <li key={m.id} className="flex items-start justify-between gap-4 py-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-900">{m.libelle}</p>
+                <p className="text-xs text-slate-500">{m.detail}</p>
+              </div>
+              <button type="button" role="switch" aria-checked={on} aria-label={`Module ${m.libelle}`}
+                onClick={() => { actions.majParametres((x) => { const n = { ...(x.modules ?? {}) }; if (on) n[m.id] = false; else delete n[m.id]; x.modules = Object.keys(n).length ? n : undefined; }); toast(on ? `Module « ${m.libelle} » désactivé` : `Module « ${m.libelle} » activé`, "info"); }}
+                className={cx("relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500", on ? "bg-jalon-600" : "bg-slate-300")}>
+                <span className={cx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-[1.375rem]" : "left-0.5")} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }

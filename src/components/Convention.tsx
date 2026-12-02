@@ -1,11 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
 import { PenLine, CheckCircle2, Clock, Lock, Download, FileSignature, ShieldCheck, Circle, AlertTriangle, Stamp, History, Undo2 } from "lucide-react";
-import type { AppState, ConventionStage, RoleSignataire, Stage } from "@/lib/types";
+import type { AppState, ConventionStage, IdentiteEtablissement, RoleSignataire, Stage } from "@/lib/types";
 import { useStatutCloud } from "@/lib/cloud";
 import { texteConvention, verifierConvention, nomConcorde, type VerificationConvention } from "@/lib/signature";
 import { actions } from "@/lib/store";
-import { libelleDocument, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, prochainSignataire, etatConvention, formatDate, formatDateHeure, type EtatConvention } from "@/lib/rules";
+import { libelleDocument, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, prochainSignataire, etatConvention, formatDate, formatDateHeure, type EtatConvention, identiteDe, adresseEtablissement } from "@/lib/rules";
 import { Badge, Button, Callout, Checkbox, Field, Input, cx, toast, type Tone } from "./ui";
 import { BoutonDepot, LienDocument } from "./Depot";
 import { modeDepot, supprimerFichier, type RefDocument } from "@/lib/documents";
@@ -69,7 +69,7 @@ function CorpsConvention({ texte, c }: { texte: string; c: ConventionStage }) {
 const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
 
 /** Dossier de preuve : convention + certificat de signature, à imprimer ou enregistrer en PDF. */
-function ouvrirDossierPreuve(c: ConventionStage, texte: string, verif: VerificationConvention) {
+function ouvrirDossierPreuve(c: ConventionStage, texte: string, verif: VerificationConvention, id: IdentiteEtablissement) {
   const lignes = texte.split("\n").map((l, i) => i === 0 ? `<p class="ref">${esc(l)}</p>` : i === 1 ? `<h1>${esc(l)}</h1>` : /^Article \d+/.test(l) ? `<h2>${esc(l)}</h2>` : `<p>${esc(l)}</p>`).join("");
   const lignesSig = ORDRE_SIGNATURE.map((r, i) => {
     const sg = c.signatures[r];
@@ -79,11 +79,14 @@ function ouvrirDossierPreuve(c: ConventionStage, texte: string, verif: Verificat
   const etat = verif.documentIntegre === null ? "Convention signée avant la mise en place du dossier de preuve : texte non figé."
     : verif.documentIntegre && verif.chaineIntegre !== false ? "Vérification réussie : le texte et les signatures n'ont pas été modifiés depuis leur apposition."
     : "ATTENTION : les empreintes recalculées ne correspondent pas. Le document a pu être modifié après signature.";
+  const coord = [adresseEtablissement(id), id.telephone, id.email, id.uai ? `UAI ${id.uai}` : ""].filter(Boolean).join(" · ");
+  const entete = id.nom || id.logo ? `<div class="entete">${id.logo && /^data:image\/(png|jpeg|webp);base64,/.test(id.logo) ? `<img src="${id.logo}" alt="">` : ""}<div>${id.nom ? `<b>${esc(id.nom)}</b>` : ""}${coord ? `<p>${esc(coord)}</p>` : ""}</div></div>` : "";
   const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(c.reference)} — convention signée</title><style>
 body{font-family:Calibri,Arial,sans-serif;font-size:10.5pt;line-height:1.45;margin:1.6cm;color:#1e293b}h1{text-align:center;font-size:14pt;margin:4px 0 14px}h2{font-size:11pt;margin:12px 0 2px}p{margin:3px 0}.ref{text-align:center;font-size:8.5pt;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
 .preuve{page-break-before:always}table{width:100%;border-collapse:collapse;font-size:9pt;margin-top:8px}td,th{border:1px solid #cbd5e1;padding:6px;vertical-align:top;text-align:left}th{background:#f1f5f9}.h{font-family:Consolas,monospace;font-size:7.5pt;word-break:break-all}
 .ok{padding:8px 10px;border-radius:6px;background:${verif.documentIntegre === false || verif.chaineIntegre === false ? "#fee2e2" : "#ecfdf5"};margin:10px 0}small{color:#64748b}
-</style></head><body>${lignes}
+.entete{display:flex;align-items:center;gap:12px;border-bottom:1px solid #cbd5e1;padding-bottom:8px;margin-bottom:12px}.entete img{max-height:56px;max-width:140px}.entete p{margin:0;font-size:9pt;color:#475569}.entete b{font-size:11pt;color:#0f2240}
+</style></head><body>${entete}${lignes}
 <section class="preuve"><h1>Certificat de signature électronique</h1>
 <p><b>Document :</b> ${esc(c.reference)} — convention de stage tripartite</p>
 <p><b>Empreinte SHA-256 du texte signé :</b> <span class="h">${esc(c.empreinteDoc ?? "—")}</span></p>
@@ -132,7 +135,7 @@ export function ConventionPanel({ s, st, role, signataire, sansEncartManuelle = 
       <CircuitSignature st={st} />
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" icon={FileSignature} onClick={() => setVoir((v) => !v)}>{voir ? "Masquer la convention" : "Lire la convention"}</Button>
-        <Button size="sm" variant="ghost" icon={Download} onClick={() => ouvrirDossierPreuve(c, texte, verif)}>{Object.keys(c.signatures).length ? "Dossier de preuve (PDF)" : "Imprimer / PDF"}</Button>
+        <Button size="sm" variant="ghost" icon={Download} onClick={() => ouvrirDossierPreuve(c, texte, verif, identiteDe(s))}>{Object.keys(c.signatures).length ? "Dossier de preuve (PDF)" : "Imprimer / PDF"}</Button>
         {altere ? <Badge tone="rose" icon={AlertTriangle}>Document modifié après signature</Badge>
           : verif.documentIntegre ? <Badge tone="emerald" icon={ShieldCheck}>Texte figé et intègre</Badge>
           : Object.keys(c.signatures).length ? <Badge tone="slate">Signée avant la mise en place du dossier de preuve</Badge>
