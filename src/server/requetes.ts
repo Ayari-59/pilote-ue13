@@ -13,6 +13,7 @@ const TABLES: Record<string, Op[]> = {
   ue13_etablissements: ["select", "insert", "update"],
   ue13_superadmins: ["select"],
   ue13_signatures: ["select"],
+  ue13_referentiel: ["select", "update"],
 };
 /** Fonctions appelables ; scalaire = renvoie une seule valeur (pas une liste de lignes) */
 const FONCTIONS: Record<string, { args: string[]; scalaire: boolean }> = {

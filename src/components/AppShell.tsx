@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Briefcase, FileText, Mic, Scale, Building2, BookOpen, GraduationCap, UserRound,
-  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight, Building, Award, LayoutGrid, BarChart3 } from "lucide-react";
+  Users, RotateCcw, CalendarDays, Landmark, ArrowLeftRight, LogOut, CloudUpload, FileSignature, KeyRound, Upload, Lock, Menu, X, ClipboardList, Link2, MapPin, ShieldCheck, type LucideIcon, Library, ListTree, PenLine, Repeat, ChevronRight, Building, Award, LayoutGrid, BarChart3, SlidersHorizontal } from "lucide-react";
 import { actions, resetDemo, useAppState } from "@/lib/store";
 import { calculerAlertes, promoLabel, accesDe } from "@/lib/rules";
 import type { Role } from "@/lib/types";
@@ -23,6 +23,7 @@ const NAV: Record<Role, ItemNav[]> = {
   ],
   admin: [
     { href: "/admin", label: "Utilisateurs & accès", icon: KeyRound, groupe: "Paramètres", court: "Accès", mobile: true },
+    { href: "/admin/reglages", label: "Réglages de l'établissement", icon: SlidersHorizontal, court: "Réglages", mobile: true },
     { href: "/admin/import", label: "Import ÉD / Pronote", icon: Upload, court: "Import", mobile: true },
     { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays, court: "Calendrier", mobile: true },
     { href: "/equipe", label: "Espace équipe pédagogique", icon: LayoutDashboard, groupe: "Accès rapide" },
@@ -195,7 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className={cx("relative mb-px flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13.5px] transition-colors", active ? "bg-white/[0.08] font-medium text-white before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-jalon-300" : "text-slate-300/90 hover:bg-white/[0.04] hover:text-white")}>
                 <item.icon className={cx("h-4 w-4", active ? "text-jalon-300" : "text-slate-400")} strokeWidth={1.9} />
                 <span className="flex-1 truncate">{item.label}</span>
-                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-500/90 px-1.5 py-px text-[11px] font-semibold text-white">{nbAlertes}</span>}
+                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-600 px-1.5 py-px text-[11px] font-semibold text-white">{nbAlertes}</span>}
               </Link>
             </div>
           );

@@ -8,6 +8,7 @@ import Dcg1 from "@/app/equipe/dcg1/page";
 import Admin from "@/app/admin/page";
 import Plateforme from "@/app/plateforme/page";
 import AdminImport from "@/app/admin/import/page";
+import AdminReglages from "@/app/admin/reglages/page";
 import Conventions from "@/app/equipe/conventions/page";
 import Dcg23 from "@/app/equipe/dcg23/page";
 import Soutenances from "@/app/equipe/soutenances/page";
@@ -38,7 +39,7 @@ if (__APERCU__) {
 }
 
 const PAGES: Record<string, React.ComponentType> = {
-  "/": Home, "/plateforme": Plateforme, "/admin": Admin, "/admin/import": AdminImport, "/equipe": Equipe, "/equipe/dcg1": Dcg1, "/equipe/dcg23": Dcg23, "/equipe/conventions": Conventions, "/equipe/soutenances": Soutenances,
+  "/": Home, "/plateforme": Plateforme, "/admin": Admin, "/admin/import": AdminImport, "/admin/reglages": AdminReglages, "/equipe": Equipe, "/equipe/dcg1": Dcg1, "/equipe/dcg23": Dcg23, "/equipe/conventions": Conventions, "/equipe/soutenances": Soutenances,
   "/equipe/tutorats": Tutorats, "/equipe/visites": Visites, "/equipe/tuteurs": Tuteurs, "/equipe/guides": Guides, "/equipe/calendrier": Calendrier, "/equipe/etudiants": EtudiantsEquipe, "/equipe/entreprises": Entreprises, "/equipe/evaluations": Evaluations, "/equipe/statistiques": Statistiques, "/equipe/cours": CoursEquipe, "/etudiant/cours": CoursEtudiant, "/etudiant": Etudiant,
   "/etudiant/guides": EtudiantGuides, "/tuteur": Tuteur, "/tuteur/livret": Livret,
 };

@@ -7,7 +7,7 @@ const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const B = process.env.BASE_STATIQUE || 'http://localhost:8080/';
 const ECRANS = ['equipe', 'equipe-statistiques', 'equipe-calendrier', 'equipe-etudiants', 'equipe-dcg1', 'equipe-dcg23', 'equipe-entreprises',
   'equipe-tuteurs', 'equipe-conventions', 'equipe-visites', 'equipe-tutorats', 'equipe-soutenances', 'equipe-evaluations', 'equipe-cours',
-  'equipe-guides', 'etudiant', 'etudiant-cours', 'etudiant-guides', 'tuteur', 'tuteur-livret', 'admin', 'admin-import'];
+  'equipe-guides', 'etudiant', 'etudiant-cours', 'etudiant-guides', 'tuteur', 'tuteur-livret', 'admin', 'admin-import', 'admin-reglages'];
 const MOBILE = ['equipe', 'equipe-etudiants', 'equipe-conventions', 'etudiant', 'tuteur', 'equipe-statistiques'];
 let fails = 0; const ok = (l, c, d) => { if (!c) fails++; console.log((c ? 'OK  ' : 'FAIL') + ' ' + l); if (!c && d) console.log('     ' + d); };
 const logo = (n) => /text-jalon-500/.test(n.html) && />Stage</.test(n.html);

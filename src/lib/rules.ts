@@ -3,30 +3,137 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
+  AppState, Parametres, Derogation, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
 } from "./types";
 
-export const REGLES = {
+// --------------------------------------------------------------------------------------
+// Règles du diplôme : trois niveaux (décision de Hamdi, 02/12/2026 « plateforme + dérogation »)
+//   1. valeurs inscrites dans le code (REGLES_TEXTE, textes officiels connus au 02/12/2026) ;
+//   2. référentiel de la plateforme (table ue13_referentiel), tenu à jour par l'administrateur de la plateforme ;
+//   3. dérogations de l'établissement (parametres.derogations), signalées et visibles depuis la console plateforme.
+// REGLES contient les valeurs en vigueur pour l'établissement courant : il est recalculé par le store
+// à chaque changement d'état (synchroniserRegles), on le lit donc toujours au moment du rendu.
+// --------------------------------------------------------------------------------------
+export interface Regles {
+  semainesMinimum: number;
+  semainesDCG1: number;
+  semainesDCG2: number;
+  candidaturesMinDCG1: number;
+  pagesMaxTotal: number; // hors annexes et bibliographie
+  pagesMaxP1: number;
+  pagesMaxP2: number;
+  pagesMinP3: number;
+  pagesMaxP3: number;
+  dureeSoutenanceMax: number; // minutes
+  equivalenceBTSCG: number; // HYPOTHÈSE : équivalence de stage des titulaires du BTS CG
+  // Gratification (Code de l'éducation, art. L124-6 et D124-6) : obligatoire au-delà de 2 mois de présence
+  // dans le même organisme au cours d'une même année d'enseignement, soit plus de 44 jours de 7 heures.
+  // Minimum légal : 15 % du plafond horaire de la Sécurité sociale = 4,50 € en 2026 (à mettre à jour chaque 1er janvier).
+  gratificationSeuilJours: number;
+  gratificationHoraireMin: number;
+  gratificationAnnee: number;
+}
+export type CleRegle = keyof Regles;
+
+export const REGLES_TEXTE: Regles = {
   semainesMinimum: 8,
-  semainesParStage: { DCG1: 3, DCG2: 5 } as Record<string, number>,
-  debutStage: "premier lundi de juin",
+  semainesDCG1: 3,
+  semainesDCG2: 5,
   candidaturesMinDCG1: 5,
-  pagesMaxTotal: 40, // hors annexes et bibliographie
+  pagesMaxTotal: 40,
   pagesMaxP1: 6,
   pagesMaxP2: 4,
   pagesMinP3: 20,
   pagesMaxP3: 30,
-  dureeExposeMin: 15,
-  dureeEntretienMin: 45,
-  // HYPOTHÈSE : équivalence de stage accordée aux titulaires du BTS CG (stages BTS ≥ 8 sem.)
+  dureeSoutenanceMax: 60,
   equivalenceBTSCG: 8,
-  // Gratification (Code de l'éducation, art. L124-6 et D124-6) : obligatoire au-delà de 2 mois de présence
-  // dans le même organisme au cours d'une même année d'enseignement, soit plus de 44 jours de 7 heures.
-  // Minimum légal : 15 % du plafond horaire de la Sécurité sociale = 4,50 € en 2026 (à mettre à jour chaque 1er janvier).
   gratificationSeuilJours: 44,
   gratificationHoraireMin: 4.5,
   gratificationAnnee: 2026,
-} as const;
+};
+
+/** officiel : texte du diplôme ; etablissement : usage recommandé que chaque établissement adapte ; legal : loi, non dérogeable */
+export type NatureRegle = "officiel" | "etablissement" | "legal";
+export interface MetaRegle { cle: CleRegle; groupe: string; libelle: string; unite: string; nature: NatureRegle; source: string; min: number; max: number; pas?: number }
+export const REGLES_META: MetaRegle[] = [
+  { cle: "semainesMinimum", groupe: "Stages", libelle: "Durée minimale de stage sur le cursus", unite: "semaines", nature: "officiel", source: "Arrêté du 4 août 2025, art. 10", min: 1, max: 52 },
+  { cle: "semainesDCG1", groupe: "Stages", libelle: "Stage de DCG 1", unite: "semaines", nature: "etablissement", source: "Répartition recommandée (3 + 5 semaines)", min: 0, max: 52 },
+  { cle: "semainesDCG2", groupe: "Stages", libelle: "Stage de DCG 2", unite: "semaines", nature: "etablissement", source: "Répartition recommandée (3 + 5 semaines)", min: 0, max: 52 },
+  { cle: "candidaturesMinDCG1", groupe: "Stages", libelle: "Candidatures minimales en DCG 1", unite: "candidatures", nature: "etablissement", source: "Démarche de prospection du DCG 1", min: 0, max: 50 },
+  { cle: "equivalenceBTSCG", groupe: "Stages", libelle: "Équivalence accordée aux titulaires du BTS CG", unite: "semaines", nature: "etablissement", source: "Hypothèse à confirmer", min: 0, max: 52 },
+  { cle: "pagesMaxTotal", groupe: "Rapport", libelle: "Développement (trois parties)", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 200 },
+  { cle: "pagesMaxP1", groupe: "Rapport", libelle: "Partie 1", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 100 },
+  { cle: "pagesMaxP2", groupe: "Rapport", libelle: "Partie 2", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 100 },
+  { cle: "pagesMinP3", groupe: "Rapport", libelle: "Partie 3, minimum", unite: "pages", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 0, max: 200 },
+  { cle: "pagesMaxP3", groupe: "Rapport", libelle: "Partie 3, maximum", unite: "pages", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 200 },
+  { cle: "dureeSoutenanceMax", groupe: "Soutenance", libelle: "Durée maximale de l'épreuve orale", unite: "minutes", nature: "officiel", source: "Arrêté du 4 août 2025, art. 10", min: 10, max: 240 },
+  { cle: "gratificationSeuilJours", groupe: "Gratification", libelle: "Seuil de gratification obligatoire", unite: "jours de présence", nature: "legal", source: "Code de l'éducation, art. L124-6", min: 1, max: 365 },
+  { cle: "gratificationHoraireMin", groupe: "Gratification", libelle: "Gratification minimale", unite: "€ par heure", nature: "legal", source: "Code de l'éducation, art. D124-6 (15 % du plafond horaire de la Sécurité sociale)", min: 0, max: 100, pas: 0.01 },
+  { cle: "gratificationAnnee", groupe: "Gratification", libelle: "Année du montant", unite: "", nature: "legal", source: "À mettre à jour chaque 1er janvier", min: 2024, max: 2100 },
+];
+export const metaRegle = (c: CleRegle) => REGLES_META.find((m) => m.cle === c)!;
+export const regleDerogeable = (c: CleRegle) => metaRegle(c).nature !== "legal";
+export const LIBELLE_NATURE: Record<NatureRegle, string> = { officiel: "Texte officiel", etablissement: "Usage recommandé", legal: "Loi (non modifiable)" };
+
+/** Valeurs en vigueur pour l'établissement courant (mutables : voir synchroniserRegles) */
+export const REGLES = {
+  ...REGLES_TEXTE,
+  semainesParStage: { DCG1: REGLES_TEXTE.semainesDCG1, DCG2: REGLES_TEXTE.semainesDCG2 } as Record<string, number>,
+  // durées par défaut des soutenances blanches (réglables dans les paramètres de l'établissement)
+  dureeExposeMin: 15,
+  dureeEntretienMin: 45,
+};
+
+/** Nettoie un jeu de règles venu de la base : seules les clés connues et les nombres valides sont gardés */
+export function reglesValides(x: unknown): Partial<Regles> {
+  const r: Partial<Regles> = {};
+  if (!x || typeof x !== "object") return r;
+  for (const m of REGLES_META) {
+    const v = (x as Record<string, unknown>)[m.cle];
+    if (typeof v === "number" && Number.isFinite(v) && v >= m.min && v <= m.max) r[m.cle] = v;
+  }
+  return r;
+}
+
+let referentielPlateforme: Partial<Regles> = {};
+/** Référentiel de la plateforme (chargé depuis la base ; vide en démonstration) */
+export function definirReferentielPlateforme(r: unknown) { referentielPlateforme = reglesValides(r); }
+export const referentielPlateformeBrut = () => ({ ...referentielPlateforme });
+/** Règles de référence : code + référentiel de la plateforme */
+export const reglesReference = (): Regles => ({ ...REGLES_TEXTE, ...referentielPlateforme });
+
+/** Dérogations de l'établissement réellement applicables (clés dérogeables, valeurs valides) */
+export function derogationsValides(d?: Partial<Record<CleRegle, Derogation>>): Partial<Regles> {
+  const brut: Record<string, number> = {};
+  for (const [k, v] of Object.entries(d ?? {})) if (v && regleDerogeable(k as CleRegle)) brut[k] = v.valeur;
+  return reglesValides(brut);
+}
+/** Règles en vigueur : référence + dérogations */
+export const reglesEnVigueur = (d?: Partial<Record<CleRegle, Derogation>>): Regles => ({ ...reglesReference(), ...derogationsValides(d) });
+
+/** Recalcule REGLES (appelé par le store à chaque changement d'état) */
+export function synchroniserRegles(d?: Partial<Record<CleRegle, Derogation>>) {
+  const r = reglesEnVigueur(d);
+  Object.assign(REGLES, r);
+  REGLES.semainesParStage = { DCG1: r.semainesDCG1, DCG2: r.semainesDCG2 };
+}
+
+/** Écarts de l'établissement par rapport au référentiel (valeur différente seulement) */
+export function ecartsAuReferentiel(d?: Partial<Record<CleRegle, Derogation>>) {
+  const ref = reglesReference();
+  const val = derogationsValides(d);
+  return REGLES_META.filter((m) => val[m.cle] !== undefined && val[m.cle] !== ref[m.cle])
+    .map((m) => ({ meta: m, reference: ref[m.cle], valeur: val[m.cle]!, motif: d?.[m.cle]?.motif }));
+}
+
+/** Contrôles de cohérence des règles en vigueur (affichés dans les réglages) */
+export function incoherencesRegles(r: Regles): string[] {
+  const out: string[] = [];
+  if (r.pagesMinP3 > r.pagesMaxP3) out.push("La Partie 3 a un minimum supérieur à son maximum.");
+  if (r.pagesMaxP1 + r.pagesMaxP2 + r.pagesMinP3 > r.pagesMaxTotal) out.push(`Parties 1 et 2 au maximum et Partie 3 au minimum dépassent déjà les ${r.pagesMaxTotal} pages.`);
+  if (r.semainesDCG1 + r.semainesDCG2 < r.semainesMinimum) out.push(`Les stages de DCG 1 et DCG 2 (${r.semainesDCG1} + ${r.semainesDCG2} semaines) n'atteignent pas les ${r.semainesMinimum} semaines exigées.`);
+  return out;
+}
 
 // --------------------------------------------------------------------------------------
 // Lieu de stage recevable (annexe 1 de l'arrêté du 4 août 2025, partie 3 de l'UE 13 ; page « Épreuves » du SIEC) :

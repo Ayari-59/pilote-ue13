@@ -298,3 +298,10 @@ Vocabulaire : le suivi des candidatures s'appelle « Mes candidatures » côté 
 - **Rapport** : mêmes parties et mêmes limites de pages ; chaque partie peut porter des « consignes pour les alternants » (`PartieTrame.alternance`), modifiables par l'équipe, affichées seulement aux alternants.
 - **Données** : champs `contrat` et `entretiens` de la fiche stage, `parametres.alternance` ; aucun script SQL (données en JSON).
 - Test : `tests/e2e/alternance.js` (mode démonstration, port 3013).
+
+## Paramétrage des règles du diplôme (lot 1)
+- **Trois niveaux** : valeurs inscrites dans le code (`REGLES_TEXTE`, `src/lib/rules.ts`) → référentiel de la plateforme (table `ue13_referentiel`, console plateforme) → dérogations de l'établissement (`parametres.derogations`, page **Administration › Réglages de l'établissement**). Les montants légaux (gratification) ne sont pas dérogeables.
+- Chaque écart garde sa valeur, son motif, sa date et son auteur ; il est recopié dans `ue13_etablissements.derogations` pour la console plateforme.
+- `REGLES` contient les valeurs en vigueur pour l'établissement courant : le store le recalcule à chaque changement d'état (`synchroniserRegles`).
+- **Base** : exécuter `neon/30-parametrage.sql` une fois (relançable) sur la base existante, AVANT la mise en ligne. Sans ce script, l'application garde les valeurs du code.
+- Test : `tests/e2e/parametrage.js` (22 contrôles, base vierge, mode connecté).

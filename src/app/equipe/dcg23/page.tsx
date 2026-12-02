@@ -107,7 +107,7 @@ export default function ParcoursDCG23() {
       {tab === "conformite" && (
         <>
           <div className="mb-3 flex items-center justify-between">
-            <Callout icon={ShieldCheck}>Contrôle avant inscription SIEC / Cyclades : au moins 8 semaines justifiées par des attestations vérifiées, lieux de stage recevables, pagination P1/P2/P3/Total, Annexe n° 1 « Usage de l'IA » au début du rapport, anonymisation, problématique validée et version définitive.</Callout>
+            <Callout icon={ShieldCheck}>Contrôle avant inscription SIEC / Cyclades : au moins {REGLES.semainesMinimum} semaines justifiées par des attestations vérifiées, lieux de stage recevables, pagination P1/P2/P3/Total, Annexe n° 1 « Usage de l'IA » au début du rapport, anonymisation, problématique validée et version définitive.</Callout>
           </div>
           <label className="mb-3 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={onlyKo} onChange={(ev) => setOnlyKo(ev.target.checked)} className="rounded border-slate-300 text-indigo-600" /> Afficher uniquement les dossiers non conformes</label>
           <div className="grid gap-4 lg:grid-cols-2">

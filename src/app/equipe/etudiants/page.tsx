@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { Users, ArrowRight, GraduationCap, AlertTriangle, Repeat } from "lucide-react";
 import { useAppState } from "@/lib/store";
-import { calculerAlertes, estAlternant, promoLabel, semainesValidees, stagesDe, type Alerte } from "@/lib/rules";
+import { REGLES, calculerAlertes, estAlternant, promoLabel, semainesValidees, stagesDe, type Alerte } from "@/lib/rules";
 import { Badge, Button, Card, FilterChips, PageHeader } from "@/components/ui";
 import { DossierEtudiantModal, JaugeSemaines } from "@/components/shared";
 import { BadgeAlternant } from "@/components/Alternance";
@@ -50,7 +50,7 @@ export default function Etudiants() {
         <Indicateur label="Étudiants suivis" icon={GraduationCap} value={s.etudiants.length} hint={`DCG 1 : ${nb("DCG1")} · DCG 2 : ${nb("DCG2")} · DCG 3 : ${nb("DCG3")}`} />
         <Indicateur label="À accompagner" icon={AlertTriangle} tone={aAccompagner ? "rose" : "emerald"} value={aAccompagner} hint="Au moins une alerte bloquante" />
         <Indicateur label="Alternants" icon={Repeat} tone="violet" value={alternants} hint="Contrat d'apprentissage ou de professionnalisation" href="/equipe/alternance" />
-        <Indicateur label="Quota 8 semaines (DCG 3)" icon={GraduationCap} tone="emerald" value={`${s.etudiants.filter((e) => e.promo === "DCG3" && semainesValidees(s, e) >= 8).length} / ${nb("DCG3")}`} hint="Étudiants de DCG 3 à 8 semaines ou plus" />
+        <Indicateur label={`Quota ${REGLES.semainesMinimum} semaines (DCG 3)`} icon={GraduationCap} tone="emerald" value={`${s.etudiants.filter((e) => e.promo === "DCG3" && semainesValidees(s, e) >= REGLES.semainesMinimum).length} / ${nb("DCG3")}`} hint={`Étudiants de DCG 3 à ${REGLES.semainesMinimum} semaines ou plus`} />
       </div>
 
       <Card className="mt-6" padded={false}>

@@ -459,7 +459,12 @@ export interface Parametres {
   trameRapport?: TrameRapport;
   /** autorise une problématique de Partie 3 rattachée à l'UE 13 (absent : non) ; l'annexe 1 exige « au moins une UE du DCG » sans exclure l'UE 13 */
   ue13EnPartie3?: boolean;
+  /** écarts de l'établissement au référentiel de la plateforme, par règle (absent : aucun) */
+  derogations?: Partial<Record<string, Derogation>>;
 }
+
+/** Valeur propre à l'établissement pour une règle du diplôme, avec son motif (vu par la plateforme) */
+export interface Derogation { valeur: number; motif?: string; majLe: string; majPar: string }
 
 export interface AppState {
   version: number;

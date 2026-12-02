@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 import { FileText, Users, Pencil, Eye, Save, RotateCcw, Plus, Trash2, ArrowUp, ArrowDown, Download, Undo2, StickyNote } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import { useStatutCloud } from "@/lib/cloud";
-import { TRAME_RAPPORT_DEFAUT, avancement, consignesAlternance, libellePages, partiesDeLAnnee, suiviDe, trameDe, trameWord } from "@/lib/rapport";
-import { formatDateHeure, promoLabel, uid } from "@/lib/rules";
+import { trameRapportDefaut, avancement, consignesAlternance, libellePages, partiesDeLAnnee, suiviDe, trameDe, trameWord } from "@/lib/rapport";
+import { REGLES, formatDateHeure, promoLabel, uid } from "@/lib/rules";
 import { telechargerDoc } from "@/lib/trames";
 import type { BlocTrame, Etudiant, PartieTrame, Promo, TrameRapport } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, FilterChips, Input, Modal, PageHeader, ProgressBar, SearchInput, Tabs, Textarea, cx, toast } from "@/components/ui";
@@ -111,7 +111,7 @@ function EditeurPartie({ p, onChange, onSupprimer, onMonter, onDescendre }: {
             <Field label="Pages minimum"><Input type="number" min={0} value={p.pagesMin ?? ""} onChange={(e) => set({ pagesMin: num(e.target.value) })} /></Field>
             <Field label="Pages maximum"><Input type="number" min={0} value={p.pagesMax ?? ""} onChange={(e) => set({ pagesMax: num(e.target.value) })} /></Field>
             <div className="space-y-2 pt-6">
-              <Checkbox checked={!!p.horsTotal} onChange={(v) => set({ horsTotal: v || undefined })} label="Hors total des 40 pages" />
+              <Checkbox checked={!!p.horsTotal} onChange={(v) => set({ horsTotal: v || undefined })} label={`Hors total des ${REGLES.pagesMaxTotal} pages`} />
               <Checkbox checked={!!p.hypothese} onChange={(v) => set({ hypothese: v || undefined })} label="Recommandation (non réglementaire)" />
             </div>
           </div>
@@ -170,7 +170,7 @@ function EditeurPlan() {
   return (
     <div className="space-y-4">
       <Callout title="Un plan propre à votre établissement">
-        Le plan proposé reprend la structure de l&apos;annexe 1 de l&apos;arrêté (Partie 1 ≤ 6 p., Partie 2 ≤ 4 p., Partie 3 de 20 à 30 p., 40 p. maximum hors annexes et bibliographie, introduction et conclusion comprises par choix de l&apos;établissement, le texte ne les mentionnant pas ; Annexe n° 1 « Usage de l&apos;IA » au début du rapport) et des recommandations d&apos;usage marquées comme telles. Adaptez consignes, exemples et points de vérification : les étudiants voient la version enregistrée.
+        Le plan proposé reprend la structure de l&apos;annexe 1 de l&apos;arrêté (Partie 1 ≤ {REGLES.pagesMaxP1} p., Partie 2 ≤ {REGLES.pagesMaxP2} p., Partie 3 de {REGLES.pagesMinP3} à {REGLES.pagesMaxP3} p., {REGLES.pagesMaxTotal} p. maximum hors annexes et bibliographie, introduction et conclusion comprises par choix de l&apos;établissement, le texte ne les mentionnant pas ; Annexe n° 1 « Usage de l&apos;IA » au début du rapport) et des recommandations d&apos;usage marquées comme telles. Adaptez consignes, exemples et points de vérification : les étudiants voient la version enregistrée.
         <div className="mt-2"><Checkbox checked={!!s.parametres?.ue13EnPartie3} onChange={(v) => { actions.majParametres((p) => { p.ue13EnPartie3 = v || undefined; }); toast(v ? "Les étudiants peuvent rattacher leur problématique à l'UE 13" : "UE 13 retirée des choix de problématique", "info"); }}
           label="Autoriser l'UE 13 comme UE de rattachement de la problématique (Partie 3)" />
           <span className="mt-0.5 block text-xs text-slate-500">L&apos;annexe 1 demande un sujet « directement en rapport avec au moins une UE du DCG » sans exclure l&apos;UE 13. Désactivé par défaut, en attendant l&apos;avis de l&apos;inspection.</span></div>
@@ -194,7 +194,7 @@ function EditeurPlan() {
       }] }))}>Ajouter une partie</Button>
       <Modal open={reset} onClose={() => setReset(false)} title="Revenir au plan par défaut ?"
         footer={<><Button variant="secondary" onClick={() => setReset(false)}>Annuler</Button>
-          <Button variant="danger" icon={RotateCcw} onClick={() => { actions.majTrameRapport(null, auteur); setBrouillon(structuredClone(TRAME_RAPPORT_DEFAUT)); setVersion((v) => v + 1); setReset(false); toast("Plan par défaut rétabli", "info"); }}>Rétablir</Button></>}>
+          <Button variant="danger" icon={RotateCcw} onClick={() => { actions.majTrameRapport(null, auteur); setBrouillon(trameRapportDefaut()); setVersion((v) => v + 1); setReset(false); toast("Plan par défaut rétabli", "info"); }}>Rétablir</Button></>}>
         <p className="text-sm text-slate-700">Les consignes, exemples et points de vérification propres à votre établissement seront remplacés par le plan par défaut. Les cases déjà cochées par les étudiants sont conservées pour les points qui existent dans les deux versions.</p>
       </Modal>
     </div>

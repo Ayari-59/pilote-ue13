@@ -10,7 +10,7 @@ import type {
 import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
-import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
+import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
 import type { TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, SuiviPartie, TrameRapport } from "./types";
 
 const STORAGE_KEY = "ue13-suivi-dcg-v5";
@@ -73,6 +73,7 @@ function load() {
   } catch {
     /* stockage indisponible : on reste en mémoire */
   }
+  synchroniserRegles(state.parametres?.derogations);
 }
 
 function persist() {
@@ -85,6 +86,7 @@ function persist() {
 }
 
 function emit() {
+  synchroniserRegles(state.parametres?.derogations);
   listeners.forEach((l) => l());
 }
 
@@ -107,6 +109,7 @@ export function subscribe(l: () => void) {
     if (!modeConnecte && ev.key === STORAGE_KEY && ev.newValue) {
       try {
         state = JSON.parse(ev.newValue) as AppState;
+        synchroniserRegles(state.parametres?.derogations);
         l();
       } catch {
         /* ignore */
@@ -559,6 +562,15 @@ export const actions = {
     if (dt) dt.date = date;
   }),
   setAnneeUniversitaire: (annee: string) => update((d) => { d.anneeUniversitaire = annee; }),
+  /** Dérogation de l'établissement à une règle du référentiel (null : revenir au référentiel) */
+  majDerogation: (cle: string, valeur: number | null, motif: string, auteur: string) => update((d) => {
+    const p = structuredClone(parametresDe(d));
+    const der = { ...(p.derogations ?? {}) };
+    if (valeur === null) delete der[cle];
+    else der[cle] = { valeur, motif: motif.trim() || undefined, majLe: now(), majPar: auteur };
+    p.derogations = Object.keys(der).length ? der : undefined;
+    d.parametres = p;
+  }),
   majParametres: (fn: (p: Parametres) => void) => update((d) => {
     const p = structuredClone(parametresDe(d));
     fn(p);
