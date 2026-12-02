@@ -4,6 +4,7 @@ import { Mail, LogOut, Loader2, AlertTriangle, PlayCircle, CheckCircle2, UserX, 
 import { envoyerLien, verifierCode, deconnexion, choisirDemo, choisirEtablissement, type StatutCloud } from "@/lib/cloud";
 import { Button, cx } from "./ui";
 import { Pictogramme, NomMarque } from "./Logo";
+import { PiedLegal } from "./PagePublique";
 
 // Les trois jalons du logo racontent le parcours suivi par l'application
 const JALONS = [
@@ -75,6 +76,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <p className="mt-8 text-center text-xs text-slate-500">SupStage · Équipe pédagogique, étudiants et tuteurs entreprise</p>
+        <PiedLegal className="mt-2 pb-0" />
       </main>
     </div>
   );
