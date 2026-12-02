@@ -109,7 +109,11 @@ export async function choisirDansOneDrive(): Promise<FichierChoisi | null> {
         ok(lien ? { url: lien, nom: f.name ?? "Document OneDrive" } : null);
       },
       cancel: () => ok(null),
-      error: (e: any) => ko(new Error(e?.message || "Sélecteur OneDrive indisponible")),
+      error: (e: any) => {
+        console.error("Sélecteur OneDrive", e);
+        const detail = [e?.errorCode, e?.message].filter(Boolean).join(" : ");
+        ko(new Error(detail ? `OneDrive : ${detail}` : "Sélecteur OneDrive indisponible"));
+      },
     });
   });
 }
