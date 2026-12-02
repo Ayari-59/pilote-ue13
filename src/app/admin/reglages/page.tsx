@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { SlidersHorizontal, Scale, CalendarDays, Mic, MapPin, ListTree } from "lucide-react";
+import { SlidersHorizontal, Scale, CalendarDays, Mic, MapPin, ListTree, ListChecks } from "lucide-react";
 import { PageHeader, Tabs } from "@/components/ui";
-import { CarteAnnee, CarteDelais, CartePeriodes, CarteRapport, CarteSoutenances, CarteSuivi, ReglesDiplome } from "@/components/Reglages";
+import { ListesReference, CarteAnnee, CarteDelais, CartePeriodes, CarteRapport, CarteSoutenances, CarteSuivi, ReglesDiplome } from "@/components/Reglages";
 
-type Onglet = "regles" | "calendrier" | "soutenances" | "suivi" | "rapport";
+type Onglet = "regles" | "listes" | "calendrier" | "soutenances" | "suivi" | "rapport";
 const ONGLETS: { id: Onglet; label: string; icon: typeof Scale }[] = [
   { id: "regles", label: "Règles du diplôme", icon: Scale },
+  { id: "listes", label: "Listes de référence", icon: ListChecks },
   { id: "calendrier", label: "Calendrier", icon: CalendarDays },
   { id: "soutenances", label: "Soutenances", icon: Mic },
   { id: "suivi", label: "Visites & alternance", icon: MapPin },
@@ -23,6 +24,7 @@ export default function ReglagesEtablissement() {
         subtitle="Toutes les règles et options de votre établissement au même endroit. Chaque modification s'applique aussitôt aux alertes, aux contrôles et aux espaces étudiants et tuteurs." />
       <Tabs tabs={ONGLETS} active={onglet} onChange={setOnglet} />
       {onglet === "regles" && <ReglesDiplome />}
+      {onglet === "listes" && <ListesReference />}
       {onglet === "calendrier" && <div className="grid gap-5 lg:grid-cols-3"><CarteAnnee /><CarteDelais /><CartePeriodes /></div>}
       {onglet === "soutenances" && <CarteSoutenances />}
       {onglet === "suivi" && <CarteSuivi />}

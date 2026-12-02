@@ -3,7 +3,7 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, Derogation, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
+  AppState, Parametres, Derogation, ListesEtablissement, NomListe, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
 } from "./types";
 
 // --------------------------------------------------------------------------------------
@@ -111,11 +111,54 @@ export function derogationsValides(d?: Partial<Record<CleRegle, Derogation>>): P
 /** Règles en vigueur : référence + dérogations */
 export const reglesEnVigueur = (d?: Partial<Record<CleRegle, Derogation>>): Regles => ({ ...reglesReference(), ...derogationsValides(d) });
 
-/** Recalcule REGLES (appelé par le store à chaque changement d'état) */
-export function synchroniserRegles(d?: Partial<Record<CleRegle, Derogation>>) {
-  const r = reglesEnVigueur(d);
+/** Remplace le contenu d'un tableau exporté sans changer sa référence (les modules qui l'importent le voient) */
+function remplir<T>(cible: T[], valeurs: T[]) { cible.splice(0, cible.length, ...valeurs); }
+const texte = (v: unknown, max = 400) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** Listes de l'établissement nettoyées ; une liste vide ou invalide revient à celle de référence */
+export function listesValides(l?: ListesEtablissement) {
+  const lieux = (l?.lieux?.valeurs ?? []).map((x) => ({ value: texte(x?.value, 80), aide: texte(x?.aide), recevabilite: x?.recevabilite }))
+    .filter((x): x is TypeOrganismeListe => !!x.value && (x.recevabilite === "recevable" || x.recevabilite === "service" || x.recevabilite === "non"));
+  const mentions = (l?.mentions?.valeurs ?? []).map((x) => ({ id: texte(x?.id, 40), libelle: texte(x?.libelle) })).filter((x) => x.id && x.libelle);
+  const rubriques = RUBRIQUES_FICHE_DEFAUT.map((d) => {
+    const x = l?.rubriques?.valeurs.find((r) => r?.key === d.key);
+    return { key: d.key as RubriqueKey, titre: texte(x?.titre, 120) || d.titre, aide: texte(x?.aide) || d.aide };
+  });
+  const criteres = (l?.criteres?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 160), bloc: texte(x?.bloc, 60) || "Entretien", max: Math.round(Number(x?.max)) }))
+    .filter((x) => x.key && x.libelle && x.max >= 1 && x.max <= 100);
+  const objets = (l?.objetsEntretien?.valeurs ?? []).map((x) => texte(x, 80)).filter(Boolean);
+  return {
+    lieux: lieux.length ? lieux : TYPES_ORGANISME_DEFAUT,
+    mentions: mentions.length ? mentions : MENTIONS_ATTESTATION_DEFAUT,
+    rubriques,
+    criteres: criteres.length ? criteres : CRITERES_SOUTENANCE_DEFAUT,
+    objetsEntretien: objets.length ? [...new Set(objets)] : OBJETS_ENTRETIEN_DEFAUT,
+  };
+}
+
+/** Recalcule REGLES et les listes de référence (appelé par le store à chaque changement d'état) */
+export function synchroniserRegles(p?: Pick<Parametres, "derogations" | "listes">) {
+  const r = reglesEnVigueur(p?.derogations);
   Object.assign(REGLES, r);
   REGLES.semainesParStage = { DCG1: r.semainesDCG1, DCG2: r.semainesDCG2 };
+  const l = listesValides(p?.listes);
+  remplir(TYPES_ORGANISME, l.lieux);
+  remplir(MENTIONS_ATTESTATION, l.mentions);
+  remplir(RUBRIQUES_FICHE, l.rubriques);
+  remplir(CRITERES_SOUTENANCE, l.criteres);
+  remplir(OBJETS_ENTRETIEN, l.objetsEntretien);
+  NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
+}
+
+/** Listes de l'établissement qui diffèrent de la liste de référence */
+export const LIBELLE_LISTE: Record<NomListe, string> = {
+  lieux: "Lieux de stage recevables", mentions: "Mentions de l'attestation", rubriques: "Rubriques de la fiche d'observation",
+  criteres: "Grille de soutenance", objetsEntretien: "Objets des entretiens d'alternance",
+};
+export function listesModifiees(l?: ListesEtablissement): NomListe[] {
+  const v = listesValides(l);
+  const ref = listesValides();
+  return (Object.keys(LIBELLE_LISTE) as NomListe[]).filter((k) => l?.[k] && JSON.stringify(v[k]) !== JSON.stringify(ref[k]));
 }
 
 /** Écarts de l'établissement par rapport au référentiel (valeur différente seulement) */
@@ -140,21 +183,31 @@ export function incoherencesRegles(r: Regles): string[] {
 // cabinet d'expertise comptable, commissariat aux comptes, ou services comptables et financiers
 // d'une entreprise, d'une collectivité publique ou d'une association, en France ou à l'étranger.
 // --------------------------------------------------------------------------------------
-export const TYPES_ORGANISME: { value: TypeOrganisme; aide: string }[] = [
-  { value: "Cabinet d'expertise comptable", aide: "Recevable quel que soit le service." },
-  { value: "Commissariat aux comptes", aide: "Recevable quel que soit le service." },
-  { value: "Entreprise", aide: "Recevable seulement dans les services comptables et financiers." },
-  { value: "Collectivité publique", aide: "Recevable seulement dans les services comptables et financiers." },
-  { value: "Association", aide: "Recevable seulement dans les services comptables et financiers." },
-  { value: "Autre organisme", aide: "Non recevable pour l'UE 13." },
+/** recevable : sans condition ; service : seulement dans un service comptable et financier ; non : non recevable */
+export type Recevabilite = "recevable" | "service" | "non";
+export interface TypeOrganismeListe { value: TypeOrganisme; aide: string; recevabilite: Recevabilite }
+export const TYPES_ORGANISME_DEFAUT: TypeOrganismeListe[] = [
+  { value: "Cabinet d'expertise comptable", aide: "Recevable quel que soit le service.", recevabilite: "recevable" },
+  { value: "Commissariat aux comptes", aide: "Recevable quel que soit le service.", recevabilite: "recevable" },
+  { value: "Entreprise", aide: "Recevable seulement dans les services comptables et financiers.", recevabilite: "service" },
+  { value: "Collectivité publique", aide: "Recevable seulement dans les services comptables et financiers.", recevabilite: "service" },
+  { value: "Association", aide: "Recevable seulement dans les services comptables et financiers.", recevabilite: "service" },
+  { value: "Autre organisme", aide: "Non recevable pour l'UE 13.", recevabilite: "non" },
 ];
-export const organismeSansCondition = (t?: TypeOrganisme) => t === "Cabinet d'expertise comptable" || t === "Commissariat aux comptes";
+/** Types d'organisme en vigueur pour l'établissement (mutable : voir synchroniserRegles) */
+export const TYPES_ORGANISME: TypeOrganismeListe[] = [...TYPES_ORGANISME_DEFAUT];
+export const recevabiliteDe = (t?: TypeOrganisme): Recevabilite | undefined => TYPES_ORGANISME.find((x) => x.value === t)?.recevabilite;
+export const organismeSansCondition = (t?: TypeOrganisme) => recevabiliteDe(t) === "recevable";
+/** le type d'organisme impose de préciser si le service est comptable et financier */
+export const organismeAvecConditionService = (t?: TypeOrganisme) => recevabiliteDe(t) === "service";
 export type EtatLieu = "Recevable" | "À préciser" | "Non recevable";
 /** Recevabilité du lieu de stage (ou de l'employeur d'un alternant) pour l'UE 13 */
 export function etatLieu(st: Pick<Stage, "typeOrganisme" | "serviceComptableFinancier">): EtatLieu {
   if (!st.typeOrganisme) return "À préciser";
-  if (st.typeOrganisme === "Autre organisme") return "Non recevable";
-  if (organismeSansCondition(st.typeOrganisme)) return "Recevable";
+  const rec = recevabiliteDe(st.typeOrganisme);
+  if (!rec) return "À préciser"; // type retiré de la liste de l'établissement
+  if (rec === "non") return "Non recevable";
+  if (rec === "recevable") return "Recevable";
   if (st.serviceComptableFinancier === undefined) return "À préciser";
   return st.serviceComptableFinancier ? "Recevable" : "Non recevable";
 }
@@ -167,7 +220,7 @@ export const MOTIF_LIEU: Record<EtatLieu, string> = {
 // --------------------------------------------------------------------------------------
 // Attestation de stage ou d'employeur : mentions exigées par le SIEC (page « Épreuves » du DCG, zoom UE 13)
 // --------------------------------------------------------------------------------------
-export const MENTIONS_ATTESTATION: { id: string; libelle: string }[] = [
+export const MENTIONS_ATTESTATION_DEFAUT: { id: string; libelle: string }[] = [
   { id: "organisme", libelle: "Identité de l'organisme, avec son logo et/ou son cachet" },
   { id: "candidat", libelle: "Identité du candidat" },
   { id: "dates", libelle: "Dates d'entrée et de sortie" },
@@ -176,6 +229,8 @@ export const MENTIONS_ATTESTATION: { id: string; libelle: string }[] = [
   { id: "edition", libelle: "Date d'édition, postérieure à la fin de la période attestée" },
   { id: "signature", libelle: "Nom et signature de l'employeur ou du dirigeant" },
 ];
+/** Mentions exigées par l'établissement (mutable : voir synchroniserRegles) */
+export const MENTIONS_ATTESTATION: { id: string; libelle: string }[] = [...MENTIONS_ATTESTATION_DEFAUT];
 
 /** Jours de présence (5 par semaine de stage) dans le même organisme au cours de l'année d'enseignement du stage */
 export function joursPresenceMemeOrganisme(s: AppState, st: Stage): number {
@@ -211,19 +266,22 @@ export const UES: { code: UE; libelle: string; technique: boolean }[] = [
 
 export const libelleUE = (ue: UE) => UES.find((u) => u.code === ue)?.libelle ?? ue;
 
-export const RUBRIQUES_FICHE = [
+export const RUBRIQUES_FICHE_DEFAUT = [
   { key: "cadreActeurs", titre: "1. Cadre & acteurs", aide: "Organisation, service, date, lieu ; qui communique avec qui (statuts, rôles, relations hiérarchiques ou fonctionnelles) ?" },
   { key: "canalSupport", titre: "2. Canal & support", aide: "Oral / écrit / numérique ; réunion, mail, téléphone, visioconférence, note, outil collaboratif… Pourquoi ce canal ?" },
   { key: "natureSituation", titre: "3. Nature de la situation", aide: "Informer, convaincre, négocier, gérer un conflit, animer, rendre compte… Enjeux et objectifs de chaque acteur." },
   { key: "leviersFreins", titre: "4. Leviers & freins / bruits communicationnels", aide: "Ce qui a facilité ou perturbé l'échange : bruits techniques, sémantiques, psychologiques, culturels ; écoute, reformulation, non-verbal." },
   { key: "bilanReflexif", titre: "5. Bilan réflexif", aide: "Ce que vous en retenez ; ce que vous auriez fait autrement ; lien possible avec la Partie 2 du rapport et les notions du cours." },
 ] as const;
+export type RubriqueKey = (typeof RUBRIQUES_FICHE_DEFAUT)[number]["key"];
+/** Rubriques de la fiche d'observation : clés fixes, titres et aides propres à l'établissement (mutable) */
+export const RUBRIQUES_FICHE: { key: RubriqueKey; titre: string; aide: string }[] = RUBRIQUES_FICHE_DEFAUT.map((x) => ({ ...x }));
 
-export type RubriqueKey = (typeof RUBRIQUES_FICHE)[number]["key"];
 
 // Grille de l'établissement (aucune grille nationale n'est publiée) : 20 points. Le critère « programme » reflète
 // l'article 10 de l'arrêté du 4 août 2025 : la commission peut interroger le candidat sur le programme de l'UE 13.
-export const CRITERES_SOUTENANCE = [
+export interface CritereSoutenance { key: string; libelle: string; bloc: string; max: number }
+export const CRITERES_SOUTENANCE_DEFAUT: CritereSoutenance[] = [
   { key: "structure", libelle: "Structure et clarté de l'exposé", bloc: "Exposé", max: 3 },
   { key: "oral", libelle: "Communication orale et non verbale", bloc: "Exposé", max: 2 },
   { key: "temps", libelle: "Gestion du temps et supports", bloc: "Exposé", max: 2 },
@@ -232,9 +290,12 @@ export const CRITERES_SOUTENANCE = [
   { key: "programme", libelle: "Maîtrise des notions du programme de l'UE 13", bloc: "Entretien", max: 2 },
   { key: "argumentation", libelle: "Qualité de l'argumentation et des réponses", bloc: "Entretien", max: 2 },
   { key: "posture", libelle: "Posture professionnelle et réflexivité", bloc: "Entretien", max: 2 },
-] as const;
+];
+/** Grille de soutenance de l'établissement (mutable : voir synchroniserRegles) */
+export const CRITERES_SOUTENANCE: CritereSoutenance[] = CRITERES_SOUTENANCE_DEFAUT.map((x) => ({ ...x }));
 
-export const NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
+// liaison vivante : les modules qui l'importent voient la valeur recalculée par synchroniserRegles
+export let NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
 
 // --------------------------------------------------------------------------------------
 // Calculs étudiants
@@ -413,7 +474,9 @@ export function semainesEcoulees(st: Stage): number {
 
 // HYPOTHÈSE H20 : premier entretien dans les 2 mois du contrat, puis au moins un entretien par trimestre (réglables)
 export const ALTERNANCE_DEFAUT = { premierEntretienJours: 60, intervalleEntretiensJours: 90 };
-export const OBJETS_ENTRETIEN = ["Entretien de démarrage", "Point d'étape", "Bilan de fin d'année"] as const;
+export const OBJETS_ENTRETIEN_DEFAUT: string[] = ["Entretien de démarrage", "Point d'étape", "Bilan de fin d'année"];
+/** Objets des entretiens de suivi des alternants (mutable : voir synchroniserRegles) */
+export const OBJETS_ENTRETIEN: string[] = [...OBJETS_ENTRETIEN_DEFAUT];
 
 /** Prochain entretien attendu pour un contrat (null : contrat terminé ou pas encore commencé) */
 export function prochainEntretien(s: AppState, st: Stage): { date: string; jours: number; retard: boolean } | null {

@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 import { base, type ClientBase, emailConnecte, demanderCode, validerCode, fermerSession } from "./base";
 import type { AppState, AccesUtilisateur, TypeCompte, Role, ImportJournal } from "./types";
 import { creerEtatVide } from "./seed";
-import { definirReferentielPlateforme, ecartsAuReferentiel } from "./rules";
+import { definirReferentielPlateforme, ecartsAuReferentiel, listesModifiees } from "./rules";
 import { GUIDES_INITIAUX } from "./guides";
 import { activerModeConnecte, remplacerEtat, getState } from "./store";
 import { toast } from "@/components/ui";
@@ -301,7 +301,7 @@ interface Lot { upserts: Ligne[]; maj: Ligne[]; suppr: { collection: string; id:
 function calculerLot(avant: AppState, apres: AppState, equipe: boolean): Lot {
   const lot: Lot = { upserts: [], maj: [], suppr: [], comptes: [] };
   // Dérogations aux règles du diplôme : recopiées sur la fiche de l'établissement pour la console plateforme
-  if (JSON.stringify(avant.parametres?.derogations ?? {}) !== JSON.stringify(apres.parametres?.derogations ?? {})) lot.derogations = resumeDerogations(apres);
+  if (JSON.stringify([avant.parametres?.derogations ?? {}, avant.parametres?.listes ?? {}]) !== JSON.stringify([apres.parametres?.derogations ?? {}, apres.parametres?.listes ?? {}])) lot.derogations = resumeDerogations(apres);
   const comptesTouches = new Set<string>();
   for (const col of COLLECTIONS) {
     const a = new Map((avant[col] as unknown as Element[]).map((x) => [x.id, x]));
@@ -395,10 +395,13 @@ async function ecrire(lot: Lot) {
 
 /** Ce que la plateforme voit des dérogations : règle, valeur de l'établissement, valeur de référence, motif */
 function resumeDerogations(s: AppState): Record<string, unknown> {
-  return Object.fromEntries(ecartsAuReferentiel(s.parametres?.derogations).map((e) => {
+  return Object.fromEntries(ecartsAuReferentiel(s.parametres?.derogations).map((e): [string, unknown] => {
     const d = s.parametres?.derogations?.[e.meta.cle];
     return [e.meta.cle, { valeur: e.valeur, reference: e.reference, motif: e.motif ?? null, majLe: d?.majLe ?? null, majPar: d?.majPar ?? null }];
-  }));
+  }).concat(listesModifiees(s.parametres?.listes).map((nom): [string, unknown] => {
+    const l = s.parametres?.listes?.[nom];
+    return [`liste:${nom}`, { liste: true, elements: l?.valeurs.length ?? 0, majLe: l?.majLe ?? null, majPar: l?.majPar ?? null }];
+  })));
 }
 
 function traduire(msg: string) {

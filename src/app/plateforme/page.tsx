@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Landmark, Plus, Power, ShieldCheck, Users, GraduationCap, Building2, HardDrive, Pencil, Check, X, Mail, RefreshCw, Scale, Save, AlertTriangle, RotateCcw } from "lucide-react";
 import { clientBase, preparerEmailInvitation, useStatutCloud } from "@/lib/cloud";
-import { formatDateHeure, uid, REGLES_META, REGLES_TEXTE, LIBELLE_NATURE, definirReferentielPlateforme, incoherencesRegles, metaRegle, reglesValides, type CleRegle, type Regles } from "@/lib/rules";
+import { formatDateHeure, uid, REGLES_META, REGLES_TEXTE, LIBELLE_NATURE, definirReferentielPlateforme, incoherencesRegles, metaRegle, reglesValides, type CleRegle, type Regles, LIBELLE_LISTE } from "@/lib/rules";
 import { Badge, Button, Callout, Card, Field, Input, Modal, PageHeader, StatCard, toast, EmptyState, cx } from "@/components/ui";
 
 interface Ecart { valeur: number; reference: number; motif: string | null; majLe: string | null; majPar: string | null }
@@ -195,10 +195,11 @@ const fmtR = (c: CleRegle, v: number) => (metaRegle(c).pas ? v.toFixed(2).replac
 /** Écarts choisis par un établissement (résumé écrit par son administrateur) */
 function EcartsEtablissement({ ecarts }: { ecarts?: Record<string, Ecart> | null }) {
   const liste = Object.entries(ecarts ?? {}).filter(([k]) => REGLES_META.some((m) => m.cle === k));
-  if (!liste.length) return <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500"><Scale className="mr-1 inline h-3.5 w-3.5" />Règles du diplôme : conformes au référentiel.</p>;
+  const listes = Object.entries(ecarts ?? {}).filter(([k]) => k.startsWith("liste:") && k.slice(6) in LIBELLE_LISTE) as unknown as [string, { elements: number; majLe: string | null; majPar: string | null }][];
+  if (!liste.length && !listes.length) return <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500"><Scale className="mr-1 inline h-3.5 w-3.5" />Règles du diplôme : conformes au référentiel.</p>;
   return (
     <div className="mt-4 border-t border-slate-100 pt-3">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-slate-800"><Scale className="h-4 w-4 text-slate-500" /> {liste.length} règle(s) propres à l&apos;établissement</p>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-slate-800"><Scale className="h-4 w-4 text-slate-500" /> {liste.length} règle(s) et {listes.length} liste(s) propres à l&apos;établissement</p>
       <ul className="mt-1.5 space-y-1">
         {liste.map(([k, x]) => {
           const m = metaRegle(k as CleRegle);
@@ -210,6 +211,13 @@ function EcartsEtablissement({ ecarts }: { ecarts?: Record<string, Ecart> | null
             </li>
           );
         })}
+        {listes.map(([k, x]) => (
+          <li key={k} className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
+            <Badge tone="sky">Liste adaptée</Badge>
+            <span><b>{LIBELLE_LISTE[k.slice(6) as keyof typeof LIBELLE_LISTE]}</b> : {x.elements} élément(s)</span>
+            <span className="text-slate-500">{x.majPar ? `· ${x.majPar}` : ""}{x.majLe ? `, le ${formatDateHeure(x.majLe)}` : ""}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );

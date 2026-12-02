@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Download, FileCheck2, MapPin } from "lucide-react";
 import type { AppState, Stage, TypeOrganisme } from "@/lib/types";
 import { actions } from "@/lib/store";
-import { etatLieu, formatDate, MENTIONS_ATTESTATION, MOTIF_LIEU, organismeSansCondition, TYPES_ORGANISME, type EtatLieu } from "@/lib/rules";
+import { etatLieu, formatDate, MENTIONS_ATTESTATION, MOTIF_LIEU, organismeAvecConditionService, TYPES_ORGANISME, type EtatLieu } from "@/lib/rules";
 import { telechargerAttestation } from "@/lib/trames";
 import { Badge, Button, Callout, Checkbox, Field, Input, Modal, Select, StatutBadge, toast, type Tone } from "./ui";
 
@@ -23,14 +23,14 @@ export const lieuVide = (st?: Partial<Stage>): LieuForm => ({
 });
 export const lieuVersStage = (f: LieuForm) => ({
   typeOrganisme: f.typeOrganisme || undefined, service: f.service.trim() || undefined,
-  serviceComptableFinancier: f.typeOrganisme && !organismeSansCondition(f.typeOrganisme) && f.typeOrganisme !== "Autre organisme" ? f.serviceComptableFinancier : undefined,
+  serviceComptableFinancier: organismeAvecConditionService(f.typeOrganisme || undefined) ? f.serviceComptableFinancier : undefined,
   pays: f.pays.trim() && f.pays.trim().toLowerCase() !== "france" ? f.pays.trim() : undefined,
   fonction: f.fonction.trim() || undefined,
 });
 
 export function ChampsLieu({ f, setF }: { f: LieuForm; setF: (f: LieuForm) => void }) {
   const aide = TYPES_ORGANISME.find((t) => t.value === f.typeOrganisme)?.aide;
-  const conditionService = !!f.typeOrganisme && !organismeSansCondition(f.typeOrganisme) && f.typeOrganisme !== "Autre organisme";
+  const conditionService = organismeAvecConditionService(f.typeOrganisme || undefined);
   const etat = etatLieu(lieuVersStage(f));
   return (
     <>

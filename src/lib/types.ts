@@ -107,7 +107,8 @@ export interface ContratAlternance {
   numero?: string; // numéro de dépôt du contrat (OPCO), facultatif
 }
 
-export type ObjetEntretien = "Entretien de démarrage" | "Point d'étape" | "Bilan de fin d'année";
+/** Objets proposés par défaut : « Entretien de démarrage », « Point d'étape », « Bilan de fin d'année » (liste réglable) */
+export type ObjetEntretien = string;
 
 /** Entretien de suivi de l'alternant (enseignant, maître d'apprentissage, alternant) : remplace la visite unique */
 export interface EntretienSuivi {
@@ -202,7 +203,8 @@ export interface VisiteStage {
   compteRendu?: CompteRenduVisite;
 }
 
-export type TypeOrganisme = "Cabinet d'expertise comptable" | "Commissariat aux comptes" | "Entreprise" | "Collectivité publique" | "Association" | "Autre organisme";
+/** Types proposés par défaut : cabinet, commissariat aux comptes, entreprise, collectivité, association, autre (liste réglable) */
+export type TypeOrganisme = string;
 export type TypeStructure = "Cabinet d'expertise comptable" | "Entreprise privée" | "Association" | "Secteur public" | "Banque / Assurance";
 export type CanalCandidature = "Candidature spontanée" | "Réponse à une offre" | "Réseau personnel" | "Forum / Salon" | "LinkedIn" | "Plateforme école";
 export type StatutCandidature = "Envoyée" | "Relancée" | "Entretien" | "Refusée" | "Acceptée";
@@ -461,7 +463,19 @@ export interface Parametres {
   ue13EnPartie3?: boolean;
   /** écarts de l'établissement au référentiel de la plateforme, par règle (absent : aucun) */
   derogations?: Partial<Record<string, Derogation>>;
+  /** listes de référence propres à l'établissement (absente : liste de référence de SupStage) */
+  listes?: ListesEtablissement;
 }
+
+export interface ListeEtablissement<T> { valeurs: T[]; majLe: string; majPar: string }
+export interface ListesEtablissement {
+  lieux?: ListeEtablissement<{ value: string; aide: string; recevabilite: "recevable" | "service" | "non" }>;
+  mentions?: ListeEtablissement<{ id: string; libelle: string }>;
+  rubriques?: ListeEtablissement<{ key: string; titre: string; aide: string }>;
+  criteres?: ListeEtablissement<{ key: string; libelle: string; bloc: string; max: number }>;
+  objetsEntretien?: ListeEtablissement<string>;
+}
+export type NomListe = keyof ListesEtablissement;
 
 /** Valeur propre à l'établissement pour une règle du diplôme, avec son motif (vu par la plateforme) */
 export interface Derogation { valeur: number; motif?: string; majLe: string; majPar: string }

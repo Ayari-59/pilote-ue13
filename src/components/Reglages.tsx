@@ -1,16 +1,17 @@
 "use client";
 // Blocs de réglages de l'établissement, réunis dans « Réglages de l'établissement » (/admin/reglages)
 // et repris dans les pages métier (Calendrier & échéances…). Chaque bloc écrit dans parametres.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, echeances, formatDate, formatDateHeure, incoherencesRegles,
-  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, type CleRegle, type MetaRegle,
+  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, type CleRegle, type MetaRegle,
 } from "@/lib/rules";
 import { useStatutCloud } from "@/lib/cloud";
-import { Badge, Button, Callout, Card, Checkbox, Field, Input, toast, cx } from "@/components/ui";
+import { Badge, Button, Callout, Card, Checkbox, Field, Input, Select, Textarea, toast, cx } from "@/components/ui";
+import type { NomListe } from "@/lib/types";
 
 /** Champ texte ou nombre enregistré à la sortie du champ (évite une écriture par frappe) */
 export function ChampDiffere({ value, onCommit, type = "text", className, min, max, step, label, disabled, placeholder }: {
@@ -245,3 +246,127 @@ export function ReglesDiplome({ modifiable = true }: { modifiable?: boolean }) {
 }
 
 export type { CleRegle };
+
+// ------------------------------------------------------------------ Listes de référence (lot 2)
+type Brouillon<T> = T[];
+/** Éditeur générique d'une liste : brouillon local, enregistrement explicite, retour à la liste de référence */
+function EditeurListe<T>({ titre, icon, description, nom, enVigueur, reference, nouvel, ligne, verifier, avertissement, fixe }: {
+  titre: string; icon: typeof Scale; description: ReactNode; nom: NomListe; enVigueur: T[]; reference: T[];
+  nouvel?: () => T; ligne: (x: T, maj: (x: T) => void, i: number) => ReactNode; verifier?: (l: T[]) => string | null; avertissement?: ReactNode; fixe?: boolean;
+}) {
+  const s = useAppState();
+  const auteur = useAuteur();
+  const meta = parametresDe(s).listes?.[nom];
+  const [b, setB] = useState<Brouillon<T>>(() => structuredClone(enVigueur));
+  const cleVig = JSON.stringify(enVigueur);
+  useEffect(() => setB(JSON.parse(cleVig) as T[]), [cleVig]);
+  const modifie = JSON.stringify(b) !== cleVig;
+  const propre = JSON.stringify(enVigueur) !== JSON.stringify(reference);
+  const erreur = verifier?.(b) ?? (b.length === 0 ? "La liste ne peut pas être vide." : null);
+  const maj = (i: number) => (x: T) => setB(b.map((y, j) => (j === i ? x : y)));
+  const deplacer = (i: number, d: -1 | 1) => { const l = [...b]; [l[i], l[i + d]] = [l[i + d], l[i]]; setB(l); };
+  return (
+    <Card title={titre} icon={icon} subtitle={propre ? `Liste de l'établissement${meta?.majLe ? `, modifiée le ${formatDateHeure(meta.majLe)} par ${meta.majPar}` : ""}` : "Liste de référence de SupStage"}
+      actions={propre ? <Badge tone="sky">Propre à l&apos;établissement</Badge> : <Badge tone="emerald" icon={CheckCircle2}>Référence</Badge>}>
+      <div className="space-y-3">
+        <p className="text-sm text-slate-600">{description}</p>
+        {avertissement}
+        <ol className="space-y-2">
+          {b.map((x, i) => (
+            <li key={i} className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-2.5">
+              <span className="tabular mt-2 w-5 shrink-0 text-right text-xs text-slate-400">{i + 1}.</span>
+              <div className="min-w-0 flex-1">{ligne(x, maj(i), i)}</div>
+              {!fixe && (
+                <div className="flex shrink-0 gap-0.5">
+                  <Button size="sm" variant="ghost" icon={ArrowUp} disabled={i === 0} aria-label={`Monter l'élément ${i + 1}`} onClick={() => deplacer(i, -1)} />
+                  <Button size="sm" variant="ghost" icon={ArrowDown} disabled={i === b.length - 1} aria-label={`Descendre l'élément ${i + 1}`} onClick={() => deplacer(i, 1)} />
+                  <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Supprimer l'élément ${i + 1}`} onClick={() => setB(b.filter((_, j) => j !== i))} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+        {erreur && <p className="text-xs text-rose-600">{erreur}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          {nouvel && <Button size="sm" variant="secondary" icon={Plus} onClick={() => setB([...b, nouvel()])}>Ajouter</Button>}
+          <span className="flex-1" />
+          <Button size="sm" variant="ghost" icon={Undo2} disabled={!modifie} onClick={() => setB(JSON.parse(cleVig) as T[])}>Annuler</Button>
+          <Button size="sm" variant="ghost" icon={RotateCcw} disabled={!propre && !modifie} onClick={() => { actions.majListe(nom, null, auteur); toast("Liste de référence rétablie", "info"); }}>Revenir à la référence</Button>
+          <Button size="sm" icon={Save} disabled={!modifie || !!erreur} onClick={() => {
+            if (JSON.stringify(b) === JSON.stringify(reference)) actions.majListe(nom, null, auteur);
+            else actions.majListe(nom, b as never, auteur);
+            toast("Liste enregistrée : elle s'applique aussitôt");
+          }}>Enregistrer</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+const cleNouvelle = (prefixe: string) => `${prefixe}_${Math.random().toString(36).slice(2, 8)}`;
+const doublons = (l: string[]) => l.some((x, i) => x && l.indexOf(x) !== i);
+const LIB_RECEVABILITE = { recevable: "Recevable", service: "Recevable en service comptable et financier", non: "Non recevable" } as const;
+
+export function ListesReference() {
+  const s = useAppState();
+  const l = listesValides(parametresDe(s).listes);
+  const ref = listesValides();
+  const typesUtilises = new Set(s.stages.map((st) => st.typeOrganisme).filter(Boolean));
+  return (
+    <div className="space-y-5">
+      <Callout icon={Scale} title="Listes de référence">
+        Ces listes viennent des textes officiels et de SupStage. Votre établissement peut les adapter : la liste modifiée s&apos;applique aussitôt à toute l&apos;équipe et aux espaces étudiants et tuteurs, et la plateforme voit quelles listes sont propres à l&apos;établissement. Un bouton permet toujours de revenir à la référence.
+      </Callout>
+
+      <EditeurListe nom="lieux" titre="Lieux de stage recevables" icon={Building2} enVigueur={l.lieux} reference={ref.lieux}
+        description="Types d'organisme proposés à la saisie d'un stage ou d'un contrat, et leur recevabilité pour l'UE 13."
+        nouvel={() => ({ value: "", aide: "", recevabilite: "service" as const })}
+        verifier={(b) => b.some((x) => !x.value.trim()) ? "Chaque type doit avoir un nom." : doublons(b.map((x) => x.value.trim())) ? "Deux types portent le même nom." : null}
+        avertissement={(() => { const manquants = [...typesUtilises].filter((t) => !l.lieux.some((x) => x.value === t)); return manquants.length ? <Callout tone="amber" icon={AlertTriangle}>Type(s) encore utilisé(s) par des stages mais absent(s) de la liste : {manquants.join(", ")}. Leur lieu passe « à préciser ».</Callout> : null; })()}
+        ligne={(x, maj) => (
+          <div className="grid gap-2 md:grid-cols-[minmax(0,14rem)_minmax(0,16rem)_minmax(0,1fr)]">
+            <Input aria-label="Type d'organisme" value={x.value} placeholder="Type d'organisme" onChange={(e) => maj({ ...x, value: e.target.value })} />
+            <Select aria-label={`Recevabilité : ${x.value || "nouveau type"}`} value={x.recevabilite} onChange={(e) => maj({ ...x, recevabilite: e.target.value as typeof x.recevabilite })}>
+              {(Object.keys(LIB_RECEVABILITE) as (keyof typeof LIB_RECEVABILITE)[]).map((k) => <option key={k} value={k}>{LIB_RECEVABILITE[k]}</option>)}
+            </Select>
+            <Input aria-label={`Aide : ${x.value || "nouveau type"}`} value={x.aide} placeholder="Aide affichée à la saisie" onChange={(e) => maj({ ...x, aide: e.target.value })} />
+          </div>
+        )} />
+
+      <EditeurListe nom="mentions" titre="Mentions de l'attestation" icon={FileCheck2} enVigueur={l.mentions} reference={ref.mentions}
+        description="Mentions que l'équipe vérifie sur chaque attestation de stage ou d'employeur avant de créditer les semaines. La référence reprend les 7 mentions exigées par le SIEC."
+        nouvel={() => ({ id: cleNouvelle("m"), libelle: "" })}
+        verifier={(b) => b.some((x) => !x.libelle.trim()) ? "Chaque mention doit avoir un libellé." : null}
+        avertissement={<p className="text-xs text-slate-500">Une attestation déjà validée reste validée ; une mention ajoutée sera demandée pour les prochaines vérifications.</p>}
+        ligne={(x, maj, i) => <Input aria-label={`Mention ${i + 1}`} value={x.libelle} onChange={(e) => maj({ ...x, libelle: e.target.value })} />} />
+
+      <EditeurListe nom="rubriques" titre="Rubriques de la fiche d'observation (DCG 1)" icon={ClipboardList} enVigueur={l.rubriques} reference={ref.rubriques} fixe
+        description="Les cinq rubriques restent les mêmes (les fiches déjà rédigées sont conservées) ; vous adaptez leur titre et la consigne vue par l'étudiant."
+        ligne={(x, maj, i) => (
+          <div className="space-y-2">
+            <Input aria-label={`Titre de la rubrique ${i + 1}`} value={x.titre} onChange={(e) => maj({ ...x, titre: e.target.value })} />
+            <Textarea aria-label={`Consigne de la rubrique ${i + 1}`} rows={2} value={x.aide} onChange={(e) => maj({ ...x, aide: e.target.value })} />
+          </div>
+        )} />
+
+      <EditeurListe nom="criteres" titre="Grille de soutenance blanche" icon={Award} enVigueur={l.criteres} reference={ref.criteres}
+        description={<>Critères, blocs et points. Total actuel de la grille : <b>{l.criteres.reduce((a, c) => a + c.max, 0)} points</b>. Aucune grille nationale n&apos;est publiée : cette grille est celle de l&apos;établissement.</>}
+        nouvel={() => ({ key: cleNouvelle("c"), libelle: "", bloc: "Entretien", max: 2 })}
+        verifier={(b) => b.some((x) => !x.libelle.trim() || !x.bloc.trim()) ? "Chaque critère doit avoir un libellé et un bloc." : b.some((x) => !(x.max >= 1 && x.max <= 100)) ? "Les points vont de 1 à 100." : null}
+        avertissement={<p className="text-xs text-slate-500">Les grilles déjà saisies gardent leurs points ; la nouvelle grille s&apos;applique aux prochaines saisies.</p>}
+        ligne={(x, maj, i) => (
+          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_9rem_6rem]">
+            <Input aria-label={`Critère ${i + 1}`} value={x.libelle} placeholder="Critère" onChange={(e) => maj({ ...x, libelle: e.target.value })} />
+            <Input aria-label={`Bloc du critère ${i + 1}`} value={x.bloc} placeholder="Bloc (Exposé…)" onChange={(e) => maj({ ...x, bloc: e.target.value })} />
+            <div className="flex items-center gap-1.5"><Input aria-label={`Points du critère ${i + 1}`} type="number" min={1} max={100} value={x.max} onChange={(e) => maj({ ...x, max: Math.round(Number(e.target.value) || 0) })} /><span className="text-xs text-slate-500">pts</span></div>
+          </div>
+        )} />
+
+      <EditeurListe nom="objetsEntretien" titre="Objets des entretiens d'alternance" icon={Repeat} enVigueur={l.objetsEntretien} reference={ref.objetsEntretien}
+        description="Objets proposés à la saisie d'un entretien de suivi d'un alternant."
+        nouvel={() => ""}
+        verifier={(b) => b.some((x) => !x.trim()) ? "Chaque objet doit avoir un libellé." : doublons(b.map((x) => x.trim())) ? "Deux objets portent le même libellé." : null}
+        ligne={(x, maj, i) => <Input aria-label={`Objet d'entretien ${i + 1}`} value={x} onChange={(e) => maj(e.target.value)} />} />
+    </div>
+  );
+}

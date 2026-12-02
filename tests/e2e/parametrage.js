@@ -87,10 +87,10 @@ async function commeUtilisateur(email, sql, params) {
 
   // 3. La console plateforme affiche les écarts de l'établissement
   { const { p, ctx, errs } = await session(browser, 'ayamdi@gmail.com');
-    await p.goto(B + 'plateforme'); await p.waitForSelector('text=règle(s) propres à l\'établissement', { timeout: 15000 });
+    await p.goto(B + 'plateforme'); await p.waitForSelector('text=propres à l\'établissement', { timeout: 15000 });
     const t = await p.locator('main').innerText();
     ok('plateforme : écart et motif visibles', t.includes('45 pages max. (référentiel : 40)') && t.includes('Expérimentation validée'));
-    await p.locator('text=règle(s) propres à l\'établissement').scrollIntoViewIfNeeded();
+    await p.locator('text=propres à l\'établissement').scrollIntoViewIfNeeded();
     await p.screenshot({ path: SORTIE + '/plateforme-ecarts.png', fullPage: true });
     ok('pas d\'erreur console (plateforme, écarts)', errs.length === 0); if (errs.length) console.log(errs);
     await ctx.close(); }

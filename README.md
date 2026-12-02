@@ -305,3 +305,8 @@ Vocabulaire : le suivi des candidatures s'appelle « Mes candidatures » côté 
 - `REGLES` contient les valeurs en vigueur pour l'établissement courant : le store le recalcule à chaque changement d'état (`synchroniserRegles`).
 - **Base** : exécuter `neon/30-parametrage.sql` une fois (relançable) sur la base existante, AVANT la mise en ligne. Sans ce script, l'application garde les valeurs du code.
 - Test : `tests/e2e/parametrage.js` (22 contrôles, base vierge, mode connecté).
+
+## Listes de référence propres à l'établissement (lot 2)
+- Onglet **Listes de référence** des Réglages : lieux de stage recevables (type, recevabilité, aide), mentions de l'attestation, titres et consignes des 5 rubriques de la fiche d'observation, grille de soutenance (critères, blocs, points ; total recalculé), objets des entretiens d'alternance.
+- Données : `parametres.listes` (ligne `config/general`), chaque liste avec date et auteur ; absente = liste de référence. Les tableaux exportés (`TYPES_ORGANISME`, `MENTIONS_ATTESTATION`, `RUBRIQUES_FICHE`, `CRITERES_SOUTENANCE`, `OBJETS_ENTRETIEN`, `NOTE_MAX_SOUTENANCE`) sont recalculés par `synchroniserRegles`. Les listes adaptées apparaissent dans la console plateforme. Aucun script SQL de plus.
+- Test : `tests/e2e/listes.js` (21 contrôles, site statique de démonstration).
