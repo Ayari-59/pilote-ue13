@@ -17,6 +17,8 @@ const config: Config = {
         // Marine #0F2240 en 900 : barre latérale, panneau de connexion
         nuit: { 700: "#1f3a63", 800: "#142c4f", 850: "#112645", 900: "#0f2240", 950: "#0a1830" },
         // Vert d'eau #13A38F en 500 : accent de marque (jalons, « Stage »)
+        // Violet « iris » : bandeau de l'espace tuteur (piste couleurs du 02/12/2026)
+        iris: { 50: "#f1effa", 100: "#e2ddf5", 300: "#b3a8e6", 600: "#4a3a9a", 700: "#3d3082", 800: "#32286b", 900: "#2a2160" },
         jalon: { 50: "#e7f7f4", 100: "#c8eee7", 200: "#97dfd3", 300: "#3fd1bb", 400: "#22b9a3", 500: "#13a38f", 600: "#0e8576", 700: "#0b6a5e", 800: "#0a554c", 900: "#08463f" },
       },
       boxShadow: {

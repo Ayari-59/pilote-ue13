@@ -6,6 +6,7 @@ import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Check, Inbox, Search, type LucideIcon } from "lucide-react";
 import { cx, EmptyState, StatCard } from "./ui";
+import { BANDEAU_ESPACE, useTeintePage } from "@/lib/couleurs";
 
 // ---------------------------------------------------------------- Écran étroit
 // Un seul rendu à la fois (tableau OU cartes) : pas de doublons invisibles dans la page.
@@ -325,17 +326,20 @@ export function Bandeau({ surtitre, titre, children, actions, chiffres }: {
   surtitre?: string; titre: string; children?: ReactNode; actions?: ReactNode;
   chiffres?: { libelle: string; valeur: ReactNode; detail?: string }[];
 }) {
+  const b = BANDEAU_ESPACE[useTeintePage().espace] ?? BANDEAU_ESPACE.admin;
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-nuit-900 px-5 py-6 text-white shadow-flottant sm:mb-8 sm:px-8 sm:py-8">
+    <section className={cx("relative mb-6 overflow-hidden rounded-2xl px-5 py-6 text-white shadow-flottant sm:mb-8 sm:px-8 sm:py-8", b.fond)}>
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(rgba(255,255,255,.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.7)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:radial-gradient(ellipse_at_85%_20%,black,transparent_65%)]" />
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-jalon-500/20 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -top-16 right-40 h-48 w-48 rounded-full bg-amber-400/20 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-10 h-64 w-64 rounded-full bg-jalon-300/20 blur-3xl" />
       <svg aria-hidden viewBox="0 0 48 48" className="pointer-events-none absolute -bottom-28 right-6 hidden h-80 w-80 opacity-[0.08] md:block">
         <path d="M30.5 15.5c-1.5-2-4-3.2-7-3.2-4.3 0-7.3 2.3-7.3 5.6 0 3.4 2.9 4.7 7 5.7 4.2 1 7.1 2.3 7.1 5.9 0 3.5-3.2 5.9-7.6 5.9-3.4 0-6.2-1.3-7.8-3.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
         <path d="M31.8 36.2l3 3 5.4-6" fill="none" stroke="#3FD1BB" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-2xl">
-          {surtitre && <p className="mb-1.5 text-surtitre font-semibold uppercase text-jalon-300">{surtitre}</p>}
+          {surtitre && <p className={cx("mb-1.5 text-surtitre font-semibold uppercase", b.surtitre)}>{surtitre}</p>}
           <h1 className="font-display text-[1.6rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]">{titre}</h1>
           {children && <div className="mt-2 text-sm leading-relaxed text-slate-300 sm:text-[15px]">{children}</div>}
         </div>
@@ -344,9 +348,9 @@ export function Bandeau({ surtitre, titre, children, actions, chiffres }: {
       {chiffres && chiffres.length > 0 && (
         <dl className="relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-4">
           {chiffres.map((c) => (
-            <div key={c.libelle} className="bg-nuit-900/80 px-4 py-3 backdrop-blur">
+            <div key={c.libelle} className="bg-black/20 px-4 py-3 backdrop-blur">
               <dt className="text-xs text-slate-300">{c.libelle}</dt>
-              <dd className="font-display mt-0.5 text-xl font-bold tracking-[-0.01em] text-white">{c.valeur}{c.detail && <span className="ml-1.5 text-xs font-medium text-jalon-300">{c.detail}</span>}</dd>
+              <dd className="font-display mt-0.5 text-xl font-bold tracking-[-0.01em] text-white">{c.valeur}{c.detail && <span className="ml-1.5 text-xs font-medium text-jalon-200">{c.detail}</span>}</dd>
             </div>
           ))}
         </dl>
