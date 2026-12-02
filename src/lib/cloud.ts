@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 import { base, type ClientBase, emailConnecte, demanderCode, validerCode, fermerSession } from "./base";
 import type { AppState, AccesUtilisateur, TypeCompte, Role, ImportJournal } from "./types";
 import { creerEtatVide } from "./seed";
-import { definirReferentielPlateforme, ecartsAuReferentiel, listesModifiees } from "./rules";
+import { definirReferentielPlateforme, ecartsAuReferentiel, listesModifiees, identiteDe, texteDe, remplirModele, TEXTES_DEFAUT } from "./rules";
 import { GUIDES_INITIAUX } from "./guides";
 import { activerModeConnecte, remplacerEtat, getState } from "./store";
 import { toast } from "@/components/ui";
@@ -416,14 +416,15 @@ function traduire(msg: string) {
 // Invitations : le compte est créé dans la base ; on prépare l'e-mail d'invitation dans la
 // messagerie de l'administrateur (aucune clé secrète n'est nécessaire côté navigateur).
 // -------------------------------------------------------------------------------------
-export function preparerEmailInvitation(emails: string[]): "mail" | "copie" | "aucun" {
+export function preparerEmailInvitation(emails: string[], modeleEtablissement = true): "mail" | "copie" | "aucun" {
   const dest = [...new Set(emails.map((e) => e.trim()).filter(Boolean))];
   if (!dest.length) return "aucun";
   const site = window.location.origin;
-  const objet = "Votre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG)";
-  const corps = `Bonjour,\n\nVotre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG – Communication professionnelle), est ouvert.\n\n` +
-    `1. Rendez-vous sur ${site}\n2. Saisissez votre adresse e-mail (celle à laquelle vous recevez ce message)\n` +
-    `3. Cliquez sur le lien de connexion que vous recevrez, ou saisissez le code à 6 chiffres indiqué dans le même e-mail : aucun mot de passe n'est nécessaire.\n\nCordialement,\nL'équipe pédagogique`;
+  // modèle de l'établissement courant (Réglages › Textes) ; la console plateforme garde le modèle par défaut
+  const s = getState();
+  const etablissement = identiteDe(s).nom || (statut.etat === "pret" ? statut.etab?.nom : undefined);
+  const objet = remplirModele(modeleEtablissement ? texteDe(s, "invitationObjet") : TEXTES_DEFAUT.invitationObjet, { site, etablissement });
+  const corps = remplirModele(modeleEtablissement ? texteDe(s, "invitationCorps") : TEXTES_DEFAUT.invitationCorps, { site, etablissement: modeleEtablissement ? etablissement : undefined });
   const url = `mailto:?bcc=${encodeURIComponent(dest.join(","))}&subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
   if (url.length < 1900) { window.location.href = url; return "mail"; }
   void navigator.clipboard?.writeText(dest.join("; ")).catch(() => undefined);

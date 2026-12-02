@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { SlidersHorizontal, Scale, CalendarDays, Mic, MapPin, ListTree, ListChecks, Landmark } from "lucide-react";
+import { SlidersHorizontal, Scale, CalendarDays, Mic, MapPin, ListTree, ListChecks, Landmark, Mail } from "lucide-react";
 import { PageHeader, Tabs } from "@/components/ui";
 import { ReglagesDocuments } from "@/components/ReglagesDocuments";
-import { CarteIdentite, CarteModules, ListesReference, CarteAnnee, CarteDelais, CartePeriodes, CarteRapport, CarteSoutenances, CarteSuivi, ReglesDiplome } from "@/components/Reglages";
+import { CarteIdentite, CarteModules, ListesReference, CarteAnnee, CarteDelais, CartePeriodes, CarteRapport, CarteSoutenances, CarteSuivi, ReglesDiplome, TextesEtablissementReglages } from "@/components/Reglages";
 
-type Onglet = "etablissement" | "regles" | "listes" | "calendrier" | "soutenances" | "suivi" | "rapport";
+type Onglet = "etablissement" | "regles" | "listes" | "calendrier" | "soutenances" | "suivi" | "rapport" | "textes";
 const ONGLETS: { id: Onglet; label: string; icon: typeof Scale }[] = [
   { id: "etablissement", label: "Établissement", icon: Landmark },
   { id: "regles", label: "Règles du diplôme", icon: Scale },
@@ -14,6 +14,7 @@ const ONGLETS: { id: Onglet; label: string; icon: typeof Scale }[] = [
   { id: "soutenances", label: "Soutenances", icon: Mic },
   { id: "suivi", label: "Visites & alternance", icon: MapPin },
   { id: "rapport", label: "Rapport", icon: ListTree },
+  { id: "textes", label: "Textes", icon: Mail },
 ];
 
 export default function ReglagesEtablissement() {
@@ -32,6 +33,7 @@ export default function ReglagesEtablissement() {
       {onglet === "soutenances" && <CarteSoutenances />}
       {onglet === "suivi" && <CarteSuivi />}
       {onglet === "rapport" && <CarteRapport />}
+      {onglet === "textes" && <TextesEtablissementReglages />}
     </div>
   );
 }

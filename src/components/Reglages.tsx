@@ -3,15 +3,15 @@
 // et repris dans les pages métier (Calendrier & échéances…). Chaque bloc écrit dans parametres.
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon } from "lucide-react";
+import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, echeances, formatDate, formatDateHeure, incoherencesRegles,
-  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, MODULES, type CleRegle, type MetaRegle,
+  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, MODULES, TEXTES_DEFAUT, VARIABLES_TEXTES, type CleRegle, type MetaRegle,
 } from "@/lib/rules";
 import { clientBase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
 import { Badge, Button, Callout, Card, Checkbox, Field, Input, Select, Textarea, toast, cx } from "@/components/ui";
-import type { IdentiteEtablissement, NomListe } from "@/lib/types";
+import type { IdentiteEtablissement, NomListe, TextesEtablissement } from "@/lib/types";
 
 /** Champ texte ou nombre enregistré à la sortie du champ (évite une écriture par frappe) */
 export function ChampDiffere({ value, onCommit, type = "text", className, min, max, step, label, disabled, placeholder }: {
@@ -475,5 +475,70 @@ export function CarteModules() {
         })}
       </ul>
     </Card>
+  );
+}
+
+// --------------------------------------------------------------------------------------
+// Textes de l'établissement (lot 4)
+// --------------------------------------------------------------------------------------
+function TexteModifiable({ cle, titre, aide, lignes = 5, placeholder }: { cle: keyof TextesEtablissement; titre: string; aide: string; lignes?: number; placeholder?: string }) {
+  const s = useAppState();
+  const actuel = parametresDe(s).textes?.[cle] ?? "";
+  const defaut = TEXTES_DEFAUT[cle];
+  const [brouillon, setBrouillon] = useState(actuel || defaut);
+  useEffect(() => setBrouillon(actuel || defaut), [actuel, defaut]);
+  const propre = !!actuel.trim();
+  const modifie = brouillon !== (actuel || defaut);
+  const enregistrer = (v: string | null) => {
+    actions.majParametres((x) => {
+      const t = { ...(x.textes ?? {}) };
+      const val = v?.trim();
+      if (!val || val === defaut.trim()) delete t[cle]; else t[cle] = val;
+      x.textes = Object.keys(t).length ? t : undefined;
+    });
+    toast(v === null ? "Texte par défaut rétabli" : "Texte enregistré");
+  };
+  return (
+    <div className="space-y-2" data-texte={cle}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-semibold text-slate-800">{titre}</h3>
+        {propre ? <Badge tone="indigo">Propre à l'établissement</Badge> : <Badge tone="slate">{defaut ? "Texte par défaut" : "Aucun"}</Badge>}
+      </div>
+      <p className="text-sm text-slate-500">{aide}</p>
+      <Textarea rows={lignes} aria-label={titre} value={brouillon} placeholder={placeholder} onChange={(e) => setBrouillon(e.target.value)} />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" icon={Save} disabled={!modifie} onClick={() => enregistrer(brouillon)}>Enregistrer</Button>
+        {modifie && <Button size="sm" variant="ghost" onClick={() => setBrouillon(actuel || defaut)}>Annuler</Button>}
+        {propre && <Button size="sm" variant="ghost" icon={Undo2} onClick={() => enregistrer(null)}>{defaut ? "Revenir au texte par défaut" : "Effacer"}</Button>}
+      </div>
+    </div>
+  );
+}
+
+export function TextesEtablissementReglages() {
+  return (
+    <div className="space-y-5">
+      <Card title="E-mail d'invitation" icon={Mail} subtitle="Message préparé quand vous invitez des étudiants, des tuteurs ou des collègues">
+        <div className="space-y-5">
+          <TexteModifiable cle="invitationObjet" titre="Objet de l'e-mail" aide="Ligne d'objet du message." lignes={1} />
+          <TexteModifiable cle="invitationCorps" titre="Corps de l'e-mail" lignes={10}
+            aide={`Variables remplacées à l'envoi : ${VARIABLES_TEXTES.map((v) => `${v.cle} (${v.sens})`).join(", ")}. L'e-mail de connexion (lien et code) reste envoyé par SupStage.`} />
+        </div>
+      </Card>
+      <Card title="Convention de stage" icon={FileCheck2} subtitle="Dispositions ajoutées aux conventions que vous préparez">
+        <TexteModifiable cle="clausesConvention" titre="Dispositions propres à l'établissement" lignes={6}
+          placeholder="Ex. : Le stagiaire respecte le règlement intérieur de l'organisme d'accueil. Toute absence est signalée le jour même au professeur référent."
+          aide="Ajoutées en « Article 8 ter » des nouvelles conventions (une ligne par paragraphe). Les conventions déjà signées ne changent pas." />
+      </Card>
+      <Card title="Messages d'accueil" icon={Megaphone} subtitle="Affichés en tête de l'espace étudiant et de l'espace tuteur (laisser vide pour ne rien afficher)">
+        <div className="space-y-5">
+          <TexteModifiable cle="accueilEtudiant" titre="Message aux étudiants" aide="Ex. : rappel des dates, contact du secrétariat, consignes de dépôt." placeholder="Aucun message" />
+          <TexteModifiable cle="accueilTuteur" titre="Message aux tuteurs" aide="Ex. : remerciements, contact du professeur référent, dates des soutenances." placeholder="Aucun message" />
+        </div>
+      </Card>
+      <Callout icon={BookOpen} title="Autres consignes">
+        Les consignes de visite se règlent dans <Link className="underline" href="/equipe/visites">Visites</Link>, les documents remis aux étudiants dans <Link className="underline" href="/equipe/guides">Guides & circulaires</Link>.
+      </Callout>
+    </div>
   );
 }

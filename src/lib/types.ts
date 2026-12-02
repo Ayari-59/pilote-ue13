@@ -469,6 +469,15 @@ export interface Parametres {
   modules?: Partial<Record<ModuleOptionnel, boolean>>;
   /** identité de l'établissement, reprise dans les conventions et l'interface */
   etablissement?: IdentiteEtablissement;
+  /** textes propres à l'établissement (absent : texte par défaut) */
+  textes?: TextesEtablissement;
+}
+
+export interface TextesEtablissement {
+  invitationObjet?: string; invitationCorps?: string;
+  /** dispositions ajoutées aux nouvelles conventions (article « Dispositions propres à l'établissement ») */
+  clausesConvention?: string;
+  accueilEtudiant?: string; accueilTuteur?: string;
 }
 
 export type ModuleOptionnel = "cours" | "alternance" | "visites" | "soutenances" | "statistiques";

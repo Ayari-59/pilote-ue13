@@ -162,7 +162,7 @@ function FormulaireAdmin({ titre, avecEtablissement, etablissement, onClose, onD
         id: refId, prenom: f.prenomA.trim(), nom: f.nomA.trim(), email, fonction: "Coordination UE 13", specialites: [], heuresUE13: 0, capaciteTutorat: 4,
       } });
       if (o.error) throw o.error;
-      preparerEmailInvitation([email]);
+      preparerEmailInvitation([email], false);
       toast(avecEtablissement ? `Établissement créé. L'e-mail d'invitation de l'administrateur est prêt dans votre messagerie.` : "Administrateur ajouté : l'e-mail d'invitation est prêt dans votre messagerie.");
       onDone();
     } catch (e) {

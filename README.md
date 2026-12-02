@@ -315,3 +315,10 @@ Vocabulaire : le suivi des candidatures s'appelle « Mes candidatures » côté 
 - Onglet **Établissement** des Réglages : nom, code UAI, adresse, téléphone, e-mail, signataire des conventions et sa fonction, logo (réduit à 320 px dans le navigateur, enregistré en PNG dans `parametres.etablissement.logo`). Le nom et le logo s'affichent dans le menu ; le texte des nouvelles conventions et le dossier de preuve les reprennent (les conventions signées gardent leur texte figé). En ligne, le nom met aussi à jour la fiche `ue13_etablissements` (console plateforme).
 - **Modules activables** (`parametres.modules`) : Cours UE 13, Suivi des alternants, Visites de stage, Soutenances blanches, Statistiques. Un module désactivé disparaît des menus (équipe et étudiants) ; l'accès direct affiche « Module désactivé » ; les données sont conservées. Alternance désactivée : plus d'alerte d'entretien en retard.
 - Test : `tests/e2e/etablissement.js` (16 contrôles, site statique de démonstration).
+
+## Textes de l'établissement (lot 4)
+- Onglet **Textes** des Réglages (`parametres.textes`) ; un texte vide ou identique au texte par défaut n'est pas stocké.
+- **E-mail d'invitation** (objet et corps) : modèle utilisé par « Envoyer les invitations » (Utilisateurs & accès, Import). Variables : `{site}`, `{etablissement}`. La console plateforme garde le modèle par défaut. L'e-mail de connexion (lien + code) reste envoyé par SupStage.
+- **Dispositions de la convention** : ajoutées en « Article 8 ter — Dispositions propres à l'établissement » des nouvelles conventions (une ligne par paragraphe). Les conventions signées gardent leur texte figé.
+- **Messages d'accueil** : encadré « Message de <établissement> » en tête de l'espace étudiant et de l'espace tuteur ; vide = rien d'affiché.
+- Test : `tests/e2e/textes.js` (18 contrôles, site statique de démonstration).

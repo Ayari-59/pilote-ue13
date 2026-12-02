@@ -5,7 +5,7 @@
 // - en mode connecté, la base recalcule ces empreintes, horodate, relève l'e-mail
 //   authentifié et l'adresse IP, et tient un journal non modifiable (supabase/signature.sql).
 import type { AppState, ConventionStage, RoleSignataire, SignatureElectronique, Stage } from "./types";
-import { ORDRE_SIGNATURE, REGLES, identiteDe, adresseEtablissement, formatDate, gratificationObligatoire, promoLabel } from "./rules";
+import { ORDRE_SIGNATURE, REGLES, identiteDe, adresseEtablissement, texteDe, formatDate, gratificationObligatoire, promoLabel } from "./rules";
 
 /* ---------- SHA-256 (synchrone, sur les octets UTF-8) ---------- */
 const K = new Uint32Array([
@@ -83,6 +83,7 @@ export function texteConvention(s: AppState, st: Stage, c: Pick<ConventionStage,
     "Article 8 — Attestation et évaluation",
     "À l'issue du stage, l'employeur ou le dirigeant de l'organisme d'accueil délivre une attestation de stage datée et signée, portant le logo ou le cachet de l'organisme, l'identité du stagiaire, les dates d'entrée et de sortie, la fonction occupée, les missions effectuées et, le cas échéant, le montant de la gratification versée. Le tuteur complète la fiche d'évaluation.",
     ...(etranger ? ["Article 8 bis — Stage à l'étranger", `Une fiche d'information présentant la réglementation de ${st.pays} sur les droits et devoirs du stagiaire est annexée à la présente convention. L'étudiant(e) vérifie sa couverture sociale et souscrit, si nécessaire, une assurance rapatriement.`] : []),
+    ...(() => { const cl = texteDe(s, "clausesConvention").split("\n").map((x) => x.trim()).filter(Boolean); return cl.length ? ["Article 8 ter — Dispositions propres à l'établissement", ...cl] : []; })(),
     "Article 9 — Signature électronique",
     "Les parties conviennent de signer la présente convention par voie électronique. Chaque signataire est identifié par son adresse e-mail personnelle, à laquelle un lien de connexion lui est adressé. La signature électronique simple ainsi apposée a la même valeur qu'une signature manuscrite (Code civil, art. 1367 ; règlement (UE) n° 910/2014, art. 25).",
   ].join("\n");

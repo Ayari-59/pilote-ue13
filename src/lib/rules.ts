@@ -3,7 +3,7 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
+  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
 } from "./types";
 
 // --------------------------------------------------------------------------------------
@@ -169,6 +169,30 @@ export const identiteDe = (s: AppState): IdentiteEtablissement => parametresDe(s
 /** Coordonnées sur une ligne : adresse, code postal et ville */
 export const adresseEtablissement = (i: IdentiteEtablissement) =>
   [i.adresse, [i.codePostal, i.ville].filter(Boolean).join(" ")].map((x) => x?.trim()).filter(Boolean).join(", ");
+
+// --------------------------------------------------------------------------------------
+// Textes de l'établissement (lot 4)
+// --------------------------------------------------------------------------------------
+export const TEXTES_DEFAUT: Required<TextesEtablissement> = {
+  invitationObjet: "Votre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG)",
+  invitationCorps: "Bonjour,\n\nVotre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG – Communication professionnelle), est ouvert.\n\n" +
+    "1. Rendez-vous sur {site}\n2. Saisissez votre adresse e-mail (celle à laquelle vous recevez ce message)\n" +
+    "3. Cliquez sur le lien de connexion que vous recevrez, ou saisissez le code à 6 chiffres indiqué dans le même e-mail : aucun mot de passe n'est nécessaire.\n\nCordialement,\nL'équipe pédagogique\n{etablissement}",
+  clausesConvention: "",
+  accueilEtudiant: "",
+  accueilTuteur: "",
+};
+export const VARIABLES_TEXTES = [
+  { cle: "{site}", sens: "adresse du site" },
+  { cle: "{etablissement}", sens: "nom de l'établissement" },
+];
+/** Texte en vigueur (celui de l'établissement, sinon celui par défaut) */
+export const texteDe = (s: AppState, k: keyof TextesEtablissement) => parametresDe(s).textes?.[k]?.trim() || TEXTES_DEFAUT[k];
+/** Remplace les variables d'un modèle */
+export function remplirModele(t: string, v: { site: string; etablissement?: string }) {
+  // sans nom d'établissement, la signature ne laisse pas de ligne vide
+  return t.replaceAll("{site}", v.site).replaceAll("{etablissement}", v.etablissement ?? "").trimEnd();
+}
 
 /** Listes de l'établissement qui diffèrent de la liste de référence */
 export const LIBELLE_LISTE: Record<NomListe, string> = {
