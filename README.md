@@ -298,3 +298,27 @@ Vocabulaire : le suivi des candidatures s'appelle « Mes candidatures » côté 
 - **Rapport** : mêmes parties et mêmes limites de pages ; chaque partie peut porter des « consignes pour les alternants » (`PartieTrame.alternance`), modifiables par l'équipe, affichées seulement aux alternants.
 - **Données** : champs `contrat` et `entretiens` de la fiche stage, `parametres.alternance` ; aucun script SQL (données en JSON).
 - Test : `tests/e2e/alternance.js` (mode démonstration, port 3013).
+
+## Paramétrage des règles du diplôme (lot 1)
+- **Trois niveaux** : valeurs inscrites dans le code (`REGLES_TEXTE`, `src/lib/rules.ts`) → référentiel de la plateforme (table `ue13_referentiel`, console plateforme) → dérogations de l'établissement (`parametres.derogations`, page **Administration › Réglages de l'établissement**). Les montants légaux (gratification) ne sont pas dérogeables.
+- Chaque écart garde sa valeur, son motif, sa date et son auteur ; il est recopié dans `ue13_etablissements.derogations` pour la console plateforme.
+- `REGLES` contient les valeurs en vigueur pour l'établissement courant : le store le recalcule à chaque changement d'état (`synchroniserRegles`).
+- **Base** : exécuter `neon/30-parametrage.sql` une fois (relançable) sur la base existante, AVANT la mise en ligne. Sans ce script, l'application garde les valeurs du code.
+- Test : `tests/e2e/parametrage.js` (22 contrôles, base vierge, mode connecté).
+
+## Listes de référence propres à l'établissement (lot 2)
+- Onglet **Listes de référence** des Réglages : lieux de stage recevables (type, recevabilité, aide), mentions de l'attestation, titres et consignes des 5 rubriques de la fiche d'observation, grille de soutenance (critères, blocs, points ; total recalculé), objets des entretiens d'alternance.
+- Données : `parametres.listes` (ligne `config/general`), chaque liste avec date et auteur ; absente = liste de référence. Les tableaux exportés (`TYPES_ORGANISME`, `MENTIONS_ATTESTATION`, `RUBRIQUES_FICHE`, `CRITERES_SOUTENANCE`, `OBJETS_ENTRETIEN`, `NOTE_MAX_SOUTENANCE`) sont recalculés par `synchroniserRegles`. Les listes adaptées apparaissent dans la console plateforme. Aucun script SQL de plus.
+- Test : `tests/e2e/listes.js` (21 contrôles, site statique de démonstration).
+
+## Identité de l'établissement et modules (lot 3)
+- Onglet **Établissement** des Réglages : nom, code UAI, adresse, téléphone, e-mail, signataire des conventions et sa fonction, logo (réduit à 320 px dans le navigateur, enregistré en PNG dans `parametres.etablissement.logo`). Le nom et le logo s'affichent dans le menu ; le texte des nouvelles conventions et le dossier de preuve les reprennent (les conventions signées gardent leur texte figé). En ligne, le nom met aussi à jour la fiche `ue13_etablissements` (console plateforme).
+- **Modules activables** (`parametres.modules`) : Cours UE 13, Suivi des alternants, Visites de stage, Soutenances blanches, Statistiques. Un module désactivé disparaît des menus (équipe et étudiants) ; l'accès direct affiche « Module désactivé » ; les données sont conservées. Alternance désactivée : plus d'alerte d'entretien en retard.
+- Test : `tests/e2e/etablissement.js` (16 contrôles, site statique de démonstration).
+
+## Textes de l'établissement (lot 4)
+- Onglet **Textes** des Réglages (`parametres.textes`) ; un texte vide ou identique au texte par défaut n'est pas stocké.
+- **E-mail d'invitation** (objet et corps) : modèle utilisé par « Envoyer les invitations » (Utilisateurs & accès, Import). Variables : `{site}`, `{etablissement}`. La console plateforme garde le modèle par défaut. L'e-mail de connexion (lien + code) reste envoyé par SupStage.
+- **Dispositions de la convention** : ajoutées en « Article 8 ter — Dispositions propres à l'établissement » des nouvelles conventions (une ligne par paragraphe). Les conventions signées gardent leur texte figé.
+- **Messages d'accueil** : encadré « Message de <établissement> » en tête de l'espace étudiant et de l'espace tuteur ; vide = rien d'affiché.
+- Test : `tests/e2e/textes.js` (18 contrôles, site statique de démonstration).

@@ -107,7 +107,8 @@ export interface ContratAlternance {
   numero?: string; // numéro de dépôt du contrat (OPCO), facultatif
 }
 
-export type ObjetEntretien = "Entretien de démarrage" | "Point d'étape" | "Bilan de fin d'année";
+/** Objets proposés par défaut : « Entretien de démarrage », « Point d'étape », « Bilan de fin d'année » (liste réglable) */
+export type ObjetEntretien = string;
 
 /** Entretien de suivi de l'alternant (enseignant, maître d'apprentissage, alternant) : remplace la visite unique */
 export interface EntretienSuivi {
@@ -202,7 +203,8 @@ export interface VisiteStage {
   compteRendu?: CompteRenduVisite;
 }
 
-export type TypeOrganisme = "Cabinet d'expertise comptable" | "Commissariat aux comptes" | "Entreprise" | "Collectivité publique" | "Association" | "Autre organisme";
+/** Types proposés par défaut : cabinet, commissariat aux comptes, entreprise, collectivité, association, autre (liste réglable) */
+export type TypeOrganisme = string;
 export type TypeStructure = "Cabinet d'expertise comptable" | "Entreprise privée" | "Association" | "Secteur public" | "Banque / Assurance";
 export type CanalCandidature = "Candidature spontanée" | "Réponse à une offre" | "Réseau personnel" | "Forum / Salon" | "LinkedIn" | "Plateforme école";
 export type StatutCandidature = "Envoyée" | "Relancée" | "Entretien" | "Refusée" | "Acceptée";
@@ -459,7 +461,47 @@ export interface Parametres {
   trameRapport?: TrameRapport;
   /** autorise une problématique de Partie 3 rattachée à l'UE 13 (absent : non) ; l'annexe 1 exige « au moins une UE du DCG » sans exclure l'UE 13 */
   ue13EnPartie3?: boolean;
+  /** écarts de l'établissement au référentiel de la plateforme, par règle (absent : aucun) */
+  derogations?: Partial<Record<string, Derogation>>;
+  /** listes de référence propres à l'établissement (absente : liste de référence de SupStage) */
+  listes?: ListesEtablissement;
+  /** modules désactivés par l'établissement (absent ou true : actif) */
+  modules?: Partial<Record<ModuleOptionnel, boolean>>;
+  /** identité de l'établissement, reprise dans les conventions et l'interface */
+  etablissement?: IdentiteEtablissement;
+  /** textes propres à l'établissement (absent : texte par défaut) */
+  textes?: TextesEtablissement;
 }
+
+export interface TextesEtablissement {
+  invitationObjet?: string; invitationCorps?: string;
+  /** dispositions ajoutées aux nouvelles conventions (article « Dispositions propres à l'établissement ») */
+  clausesConvention?: string;
+  accueilEtudiant?: string; accueilTuteur?: string;
+}
+
+export type ModuleOptionnel = "cours" | "alternance" | "visites" | "soutenances" | "statistiques";
+export interface IdentiteEtablissement {
+  nom?: string; adresse?: string; codePostal?: string; ville?: string; uai?: string;
+  telephone?: string; email?: string; siteWeb?: string;
+  /** représentant qui signe les conventions (chef d'établissement ou délégataire) */
+  representantNom?: string; representantFonction?: string;
+  /** logo en data URL (PNG, redimensionné à 320 px au plus) */
+  logo?: string;
+}
+
+export interface ListeEtablissement<T> { valeurs: T[]; majLe: string; majPar: string }
+export interface ListesEtablissement {
+  lieux?: ListeEtablissement<{ value: string; aide: string; recevabilite: "recevable" | "service" | "non" }>;
+  mentions?: ListeEtablissement<{ id: string; libelle: string }>;
+  rubriques?: ListeEtablissement<{ key: string; titre: string; aide: string }>;
+  criteres?: ListeEtablissement<{ key: string; libelle: string; bloc: string; max: number }>;
+  objetsEntretien?: ListeEtablissement<string>;
+}
+export type NomListe = keyof ListesEtablissement;
+
+/** Valeur propre à l'établissement pour une règle du diplôme, avec son motif (vu par la plateforme) */
+export interface Derogation { valeur: number; motif?: string; majLe: string; majPar: string }
 
 export interface AppState {
   version: number;

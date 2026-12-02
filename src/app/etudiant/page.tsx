@@ -11,6 +11,7 @@ import {
   REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, controlePagination, compterPagesPdf, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique } from "@/lib/rules";
 import type { Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE, VersionRapport } from "@/lib/types";
+import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { BoutonDepot, LienDocument, SelecteursCloud } from "@/components/Depot";
 import { lienValide, modeDepot, supprimerFichier, televerser, verifierFichier, type RefDocument } from "@/lib/documents";
@@ -54,6 +55,7 @@ export default function PortailEtudiant() {
         ]}>
         {e.statutInscription}{profilAlternance(s, e.id) ? ` · Alternant (${profilAlternance(s, e.id)!.toLowerCase()})` : ""}
       </Bandeau>
+      <MessageAccueil public="etudiant" />
 
       <ProchainesEcheances s={s} guides={[e.promo]} />
 

@@ -5,6 +5,7 @@ import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen
 import { actions, useAppState } from "@/lib/store";
 import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, today } from "@/lib/rules";
 import type { Stage } from "@/lib/types";
+import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { EvaluationEtoiles, JaugeSemaines, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
@@ -32,6 +33,7 @@ export default function EspaceTuteur() {
         ]}>
         {t.fonction} · accès externe sécurisé, sans mot de passe.
       </Bandeau>
+      <MessageAccueil public="tuteur" />
 
       {stages.length > 0 && <AFaire stages={stages} choisir={(id, ancre) => { setSel(id); setTimeout(() => document.getElementById(ancre)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} />}
 

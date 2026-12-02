@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { base, type ClientBase, emailConnecte, demanderCode, validerCode, fermerSession } from "./base";
 import type { AppState, AccesUtilisateur, TypeCompte, Role, ImportJournal } from "./types";
 import { creerEtatVide } from "./seed";
+import { definirReferentielPlateforme, ecartsAuReferentiel, listesModifiees, identiteDe, texteDe, remplirModele, TEXTES_DEFAUT } from "./rules";
 import { GUIDES_INITIAUX } from "./guides";
 import { activerModeConnecte, remplacerEtat, getState } from "./store";
 import { toast } from "@/components/ui";
@@ -198,6 +199,9 @@ async function charger(email: string, silencieux = false, etabForce?: string) {
       id: etabId, nom: etabs.find((e) => e.etablissement_id === etabId)!.etablissement_nom,
       stockage: (infos.data as { stockage?: string } | null)?.stockage ?? "supabase", quota_mo: (infos.data as { quota_mo?: number } | null)?.quota_mo ?? 200,
     };
+    // Référentiel des règles du diplôme tenu par la plateforme (sans le script SQL : valeurs du code)
+    const ref = await sb.from("ue13_referentiel").select("regles").eq("id", "national").maybeSingle();
+    definirReferentielPlateforme(ref.error ? null : (ref.data as { regles?: unknown } | null)?.regles);
     const { data: moi, error: e1 } = await sb.rpc("ue13_moi", { etab: etabId });
     if (e1) throw e1;
     const compte = (moi as Compte[] | null)?.[0];
@@ -292,10 +296,12 @@ function versLigne(collection: string, el: object, id?: string): Ligne {
 const ligneConfig = (s: AppState) => versLigne("config", { anneeUniversitaire: s.anneeUniversitaire, dateClotureInscriptionsDCG3: s.dateClotureInscriptionsDCG3, parametres: s.parametres ?? null }, "general");
 const idImport = (j: ImportJournal) => `${j.date}|${j.fichier}`;
 
-interface Lot { upserts: Ligne[]; maj: Ligne[]; suppr: { collection: string; id: string }[]; comptes: Record<string, unknown>[] }
+interface Lot { upserts: Ligne[]; maj: Ligne[]; suppr: { collection: string; id: string }[]; comptes: Record<string, unknown>[]; derogations?: Record<string, unknown> }
 
 function calculerLot(avant: AppState, apres: AppState, equipe: boolean): Lot {
   const lot: Lot = { upserts: [], maj: [], suppr: [], comptes: [] };
+  // Dérogations aux règles du diplôme : recopiées sur la fiche de l'établissement pour la console plateforme
+  if (JSON.stringify([avant.parametres?.derogations ?? {}, avant.parametres?.listes ?? {}]) !== JSON.stringify([apres.parametres?.derogations ?? {}, apres.parametres?.listes ?? {}])) lot.derogations = resumeDerogations(apres);
   const comptesTouches = new Set<string>();
   for (const col of COLLECTIONS) {
     const a = new Map((avant[col] as unknown as Element[]).map((x) => [x.id, x]));
@@ -345,7 +351,7 @@ function synchroniser(avant: AppState, apres: AppState) {
   if (!sb || statut.etat !== "pret" || !statut.compte || !etabCourant) return;
   const equipe = statut.compte.type === "enseignant";
   const lot = calculerLot(avant, apres, equipe);
-  if (!lot.upserts.length && !lot.maj.length && !lot.suppr.length && !lot.comptes.length) return;
+  if (!lot.upserts.length && !lot.maj.length && !lot.suppr.length && !lot.comptes.length && !lot.derogations) return;
   fileEcriture++; notifierSync();
   chaine = chaine.then(async () => {
     try {
@@ -380,6 +386,22 @@ async function ecrire(lot: Lot) {
     const { error } = await s.from("ue13_objets").delete().eq("etablissement_id", etabCourant).eq("collection", d.collection).eq("id", d.id);
     if (error) throw error;
   }
+  if (lot.derogations) {
+    // réservé aux administrateurs ; sans le script neon/30-parametrage.sql la colonne n'existe pas : on n'interrompt rien
+    const { error } = await s.from("ue13_etablissements").update({ derogations: lot.derogations }).eq("id", etabCourant);
+    if (error) console.warn("Dérogations non transmises à la plateforme :", error.message);
+  }
+}
+
+/** Ce que la plateforme voit des dérogations : règle, valeur de l'établissement, valeur de référence, motif */
+function resumeDerogations(s: AppState): Record<string, unknown> {
+  return Object.fromEntries(ecartsAuReferentiel(s.parametres?.derogations).map((e): [string, unknown] => {
+    const d = s.parametres?.derogations?.[e.meta.cle];
+    return [e.meta.cle, { valeur: e.valeur, reference: e.reference, motif: e.motif ?? null, majLe: d?.majLe ?? null, majPar: d?.majPar ?? null }];
+  }).concat(listesModifiees(s.parametres?.listes).map((nom): [string, unknown] => {
+    const l = s.parametres?.listes?.[nom];
+    return [`liste:${nom}`, { liste: true, elements: l?.valeurs.length ?? 0, majLe: l?.majLe ?? null, majPar: l?.majPar ?? null }];
+  })));
 }
 
 function traduire(msg: string) {
@@ -394,14 +416,15 @@ function traduire(msg: string) {
 // Invitations : le compte est créé dans la base ; on prépare l'e-mail d'invitation dans la
 // messagerie de l'administrateur (aucune clé secrète n'est nécessaire côté navigateur).
 // -------------------------------------------------------------------------------------
-export function preparerEmailInvitation(emails: string[]): "mail" | "copie" | "aucun" {
+export function preparerEmailInvitation(emails: string[], modeleEtablissement = true): "mail" | "copie" | "aucun" {
   const dest = [...new Set(emails.map((e) => e.trim()).filter(Boolean))];
   if (!dest.length) return "aucun";
   const site = window.location.origin;
-  const objet = "Votre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG)";
-  const corps = `Bonjour,\n\nVotre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG – Communication professionnelle), est ouvert.\n\n` +
-    `1. Rendez-vous sur ${site}\n2. Saisissez votre adresse e-mail (celle à laquelle vous recevez ce message)\n` +
-    `3. Cliquez sur le lien de connexion que vous recevrez, ou saisissez le code à 6 chiffres indiqué dans le même e-mail : aucun mot de passe n'est nécessaire.\n\nCordialement,\nL'équipe pédagogique`;
+  // modèle de l'établissement courant (Réglages › Textes) ; la console plateforme garde le modèle par défaut
+  const s = getState();
+  const etablissement = identiteDe(s).nom || (statut.etat === "pret" ? statut.etab?.nom : undefined);
+  const objet = remplirModele(modeleEtablissement ? texteDe(s, "invitationObjet") : TEXTES_DEFAUT.invitationObjet, { site, etablissement });
+  const corps = remplirModele(modeleEtablissement ? texteDe(s, "invitationCorps") : TEXTES_DEFAUT.invitationCorps, { site, etablissement: modeleEtablissement ? etablissement : undefined });
   const url = `mailto:?bcc=${encodeURIComponent(dest.join(","))}&subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
   if (url.length < 1900) { window.location.href = url; return "mail"; }
   void navigator.clipboard?.writeText(dest.join("; ")).catch(() => undefined);

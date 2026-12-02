@@ -16,7 +16,8 @@ export const ETATS_PARTIE: { id: EtatPartie; label: string; tone: "slate" | "amb
 
 const v = (id: string, libelle: string) => ({ id, libelle });
 
-export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
+/** Plan par défaut, recalculé à chaque appel pour suivre les règles en vigueur (pages par partie) */
+export const trameRapportDefaut = (): TrameRapport => ({
   parties: [
     {
       id: "liminaires",
@@ -290,16 +291,16 @@ export const TRAME_RAPPORT_DEFAUT: TrameRapport = {
       ],
     },
   ],
-};
+});
 
 export function trameDe(s: AppState): TrameRapport {
-  return parametresDe(s).trameRapport ?? TRAME_RAPPORT_DEFAUT;
+  return parametresDe(s).trameRapport ?? trameRapportDefaut();
 }
 
 /** Consignes « alternants » d'une partie : celles de l'établissement, sinon celles de la trame par défaut */
 export function consignesAlternance(p: PartieTrame): string[] {
   if (p.alternance) return p.alternance;
-  return TRAME_RAPPORT_DEFAUT.parties.find((x) => x.id === p.id)?.alternance ?? [];
+  return trameRapportDefaut().parties.find((x) => x.id === p.id)?.alternance ?? [];
 }
 
 export const suiviDe = (e: Etudiant, partieId: string): SuiviPartie =>

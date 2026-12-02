@@ -3,51 +3,255 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
+  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
 } from "./types";
 
-export const REGLES = {
+// --------------------------------------------------------------------------------------
+// Règles du diplôme : trois niveaux (décision de Hamdi, 02/12/2026 « plateforme + dérogation »)
+//   1. valeurs inscrites dans le code (REGLES_TEXTE, textes officiels connus au 02/12/2026) ;
+//   2. référentiel de la plateforme (table ue13_referentiel), tenu à jour par l'administrateur de la plateforme ;
+//   3. dérogations de l'établissement (parametres.derogations), signalées et visibles depuis la console plateforme.
+// REGLES contient les valeurs en vigueur pour l'établissement courant : il est recalculé par le store
+// à chaque changement d'état (synchroniserRegles), on le lit donc toujours au moment du rendu.
+// --------------------------------------------------------------------------------------
+export interface Regles {
+  semainesMinimum: number;
+  semainesDCG1: number;
+  semainesDCG2: number;
+  candidaturesMinDCG1: number;
+  pagesMaxTotal: number; // hors annexes et bibliographie
+  pagesMaxP1: number;
+  pagesMaxP2: number;
+  pagesMinP3: number;
+  pagesMaxP3: number;
+  dureeSoutenanceMax: number; // minutes
+  equivalenceBTSCG: number; // HYPOTHÈSE : équivalence de stage des titulaires du BTS CG
+  // Gratification (Code de l'éducation, art. L124-6 et D124-6) : obligatoire au-delà de 2 mois de présence
+  // dans le même organisme au cours d'une même année d'enseignement, soit plus de 44 jours de 7 heures.
+  // Minimum légal : 15 % du plafond horaire de la Sécurité sociale = 4,50 € en 2026 (à mettre à jour chaque 1er janvier).
+  gratificationSeuilJours: number;
+  gratificationHoraireMin: number;
+  gratificationAnnee: number;
+}
+export type CleRegle = keyof Regles;
+
+export const REGLES_TEXTE: Regles = {
   semainesMinimum: 8,
-  semainesParStage: { DCG1: 3, DCG2: 5 } as Record<string, number>,
-  debutStage: "premier lundi de juin",
+  semainesDCG1: 3,
+  semainesDCG2: 5,
   candidaturesMinDCG1: 5,
-  pagesMaxTotal: 40, // hors annexes et bibliographie
+  pagesMaxTotal: 40,
   pagesMaxP1: 6,
   pagesMaxP2: 4,
   pagesMinP3: 20,
   pagesMaxP3: 30,
-  dureeExposeMin: 15,
-  dureeEntretienMin: 45,
-  // HYPOTHÈSE : équivalence de stage accordée aux titulaires du BTS CG (stages BTS ≥ 8 sem.)
+  dureeSoutenanceMax: 60,
   equivalenceBTSCG: 8,
-  // Gratification (Code de l'éducation, art. L124-6 et D124-6) : obligatoire au-delà de 2 mois de présence
-  // dans le même organisme au cours d'une même année d'enseignement, soit plus de 44 jours de 7 heures.
-  // Minimum légal : 15 % du plafond horaire de la Sécurité sociale = 4,50 € en 2026 (à mettre à jour chaque 1er janvier).
   gratificationSeuilJours: 44,
   gratificationHoraireMin: 4.5,
   gratificationAnnee: 2026,
-} as const;
+};
+
+/** officiel : texte du diplôme ; etablissement : usage recommandé que chaque établissement adapte ; legal : loi, non dérogeable */
+export type NatureRegle = "officiel" | "etablissement" | "legal";
+export interface MetaRegle { cle: CleRegle; groupe: string; libelle: string; unite: string; nature: NatureRegle; source: string; min: number; max: number; pas?: number }
+export const REGLES_META: MetaRegle[] = [
+  { cle: "semainesMinimum", groupe: "Stages", libelle: "Durée minimale de stage sur le cursus", unite: "semaines", nature: "officiel", source: "Arrêté du 4 août 2025, art. 10", min: 1, max: 52 },
+  { cle: "semainesDCG1", groupe: "Stages", libelle: "Stage de DCG 1", unite: "semaines", nature: "etablissement", source: "Répartition recommandée (3 + 5 semaines)", min: 0, max: 52 },
+  { cle: "semainesDCG2", groupe: "Stages", libelle: "Stage de DCG 2", unite: "semaines", nature: "etablissement", source: "Répartition recommandée (3 + 5 semaines)", min: 0, max: 52 },
+  { cle: "candidaturesMinDCG1", groupe: "Stages", libelle: "Candidatures minimales en DCG 1", unite: "candidatures", nature: "etablissement", source: "Démarche de prospection du DCG 1", min: 0, max: 50 },
+  { cle: "equivalenceBTSCG", groupe: "Stages", libelle: "Équivalence accordée aux titulaires du BTS CG", unite: "semaines", nature: "etablissement", source: "Hypothèse à confirmer", min: 0, max: 52 },
+  { cle: "pagesMaxTotal", groupe: "Rapport", libelle: "Développement (trois parties)", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 200 },
+  { cle: "pagesMaxP1", groupe: "Rapport", libelle: "Partie 1", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 100 },
+  { cle: "pagesMaxP2", groupe: "Rapport", libelle: "Partie 2", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 100 },
+  { cle: "pagesMinP3", groupe: "Rapport", libelle: "Partie 3, minimum", unite: "pages", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 0, max: 200 },
+  { cle: "pagesMaxP3", groupe: "Rapport", libelle: "Partie 3, maximum", unite: "pages", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 200 },
+  { cle: "dureeSoutenanceMax", groupe: "Soutenance", libelle: "Durée maximale de l'épreuve orale", unite: "minutes", nature: "officiel", source: "Arrêté du 4 août 2025, art. 10", min: 10, max: 240 },
+  { cle: "gratificationSeuilJours", groupe: "Gratification", libelle: "Seuil de gratification obligatoire", unite: "jours de présence", nature: "legal", source: "Code de l'éducation, art. L124-6", min: 1, max: 365 },
+  { cle: "gratificationHoraireMin", groupe: "Gratification", libelle: "Gratification minimale", unite: "€ par heure", nature: "legal", source: "Code de l'éducation, art. D124-6 (15 % du plafond horaire de la Sécurité sociale)", min: 0, max: 100, pas: 0.01 },
+  { cle: "gratificationAnnee", groupe: "Gratification", libelle: "Année du montant", unite: "", nature: "legal", source: "À mettre à jour chaque 1er janvier", min: 2024, max: 2100 },
+];
+export const metaRegle = (c: CleRegle) => REGLES_META.find((m) => m.cle === c)!;
+export const regleDerogeable = (c: CleRegle) => metaRegle(c).nature !== "legal";
+export const LIBELLE_NATURE: Record<NatureRegle, string> = { officiel: "Texte officiel", etablissement: "Usage recommandé", legal: "Loi (non modifiable)" };
+
+/** Valeurs en vigueur pour l'établissement courant (mutables : voir synchroniserRegles) */
+export const REGLES = {
+  ...REGLES_TEXTE,
+  semainesParStage: { DCG1: REGLES_TEXTE.semainesDCG1, DCG2: REGLES_TEXTE.semainesDCG2 } as Record<string, number>,
+  // durées par défaut des soutenances blanches (réglables dans les paramètres de l'établissement)
+  dureeExposeMin: 15,
+  dureeEntretienMin: 45,
+};
+
+/** Nettoie un jeu de règles venu de la base : seules les clés connues et les nombres valides sont gardés */
+export function reglesValides(x: unknown): Partial<Regles> {
+  const r: Partial<Regles> = {};
+  if (!x || typeof x !== "object") return r;
+  for (const m of REGLES_META) {
+    const v = (x as Record<string, unknown>)[m.cle];
+    if (typeof v === "number" && Number.isFinite(v) && v >= m.min && v <= m.max) r[m.cle] = v;
+  }
+  return r;
+}
+
+let referentielPlateforme: Partial<Regles> = {};
+/** Référentiel de la plateforme (chargé depuis la base ; vide en démonstration) */
+export function definirReferentielPlateforme(r: unknown) { referentielPlateforme = reglesValides(r); }
+export const referentielPlateformeBrut = () => ({ ...referentielPlateforme });
+/** Règles de référence : code + référentiel de la plateforme */
+export const reglesReference = (): Regles => ({ ...REGLES_TEXTE, ...referentielPlateforme });
+
+/** Dérogations de l'établissement réellement applicables (clés dérogeables, valeurs valides) */
+export function derogationsValides(d?: Partial<Record<CleRegle, Derogation>>): Partial<Regles> {
+  const brut: Record<string, number> = {};
+  for (const [k, v] of Object.entries(d ?? {})) if (v && regleDerogeable(k as CleRegle)) brut[k] = v.valeur;
+  return reglesValides(brut);
+}
+/** Règles en vigueur : référence + dérogations */
+export const reglesEnVigueur = (d?: Partial<Record<CleRegle, Derogation>>): Regles => ({ ...reglesReference(), ...derogationsValides(d) });
+
+/** Remplace le contenu d'un tableau exporté sans changer sa référence (les modules qui l'importent le voient) */
+function remplir<T>(cible: T[], valeurs: T[]) { cible.splice(0, cible.length, ...valeurs); }
+const texte = (v: unknown, max = 400) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** Listes de l'établissement nettoyées ; une liste vide ou invalide revient à celle de référence */
+export function listesValides(l?: ListesEtablissement) {
+  const lieux = (l?.lieux?.valeurs ?? []).map((x) => ({ value: texte(x?.value, 80), aide: texte(x?.aide), recevabilite: x?.recevabilite }))
+    .filter((x): x is TypeOrganismeListe => !!x.value && (x.recevabilite === "recevable" || x.recevabilite === "service" || x.recevabilite === "non"));
+  const mentions = (l?.mentions?.valeurs ?? []).map((x) => ({ id: texte(x?.id, 40), libelle: texte(x?.libelle) })).filter((x) => x.id && x.libelle);
+  const rubriques = RUBRIQUES_FICHE_DEFAUT.map((d) => {
+    const x = l?.rubriques?.valeurs.find((r) => r?.key === d.key);
+    return { key: d.key as RubriqueKey, titre: texte(x?.titre, 120) || d.titre, aide: texte(x?.aide) || d.aide };
+  });
+  const criteres = (l?.criteres?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 160), bloc: texte(x?.bloc, 60) || "Entretien", max: Math.round(Number(x?.max)) }))
+    .filter((x) => x.key && x.libelle && x.max >= 1 && x.max <= 100);
+  const objets = (l?.objetsEntretien?.valeurs ?? []).map((x) => texte(x, 80)).filter(Boolean);
+  return {
+    lieux: lieux.length ? lieux : TYPES_ORGANISME_DEFAUT,
+    mentions: mentions.length ? mentions : MENTIONS_ATTESTATION_DEFAUT,
+    rubriques,
+    criteres: criteres.length ? criteres : CRITERES_SOUTENANCE_DEFAUT,
+    objetsEntretien: objets.length ? [...new Set(objets)] : OBJETS_ENTRETIEN_DEFAUT,
+  };
+}
+
+/** Recalcule REGLES et les listes de référence (appelé par le store à chaque changement d'état) */
+export function synchroniserRegles(p?: Pick<Parametres, "derogations" | "listes">) {
+  const r = reglesEnVigueur(p?.derogations);
+  Object.assign(REGLES, r);
+  REGLES.semainesParStage = { DCG1: r.semainesDCG1, DCG2: r.semainesDCG2 };
+  const l = listesValides(p?.listes);
+  remplir(TYPES_ORGANISME, l.lieux);
+  remplir(MENTIONS_ATTESTATION, l.mentions);
+  remplir(RUBRIQUES_FICHE, l.rubriques);
+  remplir(CRITERES_SOUTENANCE, l.criteres);
+  remplir(OBJETS_ENTRETIEN, l.objetsEntretien);
+  NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
+}
+
+// --------------------------------------------------------------------------------------
+// Modules optionnels et identité de l'établissement (lot 3)
+// --------------------------------------------------------------------------------------
+export const MODULES: { id: ModuleOptionnel; libelle: string; detail: string; chemins: string[] }[] = [
+  { id: "cours", libelle: "Cours UE 13", detail: "Séquences, séances, QCM et devoirs pour l'équipe et les étudiants.", chemins: ["/equipe/cours", "/etudiant/cours"] },
+  { id: "alternance", libelle: "Suivi des alternants", detail: "Page Alternants, entretiens de suivi et alertes d'entretien en retard. Les contrats restent enregistrés et comptés.", chemins: ["/equipe/alternance"] },
+  { id: "visites", libelle: "Visites de stage", detail: "Répartition des visites entre professeurs, consignes et comptes rendus.", chemins: ["/equipe/visites"] },
+  { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'évaluation.", chemins: ["/equipe/soutenances"] },
+  { id: "statistiques", libelle: "Statistiques", detail: "Tableaux et graphiques de pilotage de l'équipe.", chemins: ["/equipe/statistiques"] },
+];
+export const moduleActif = (s: AppState, m: ModuleOptionnel) => parametresDe(s).modules?.[m] !== false;
+/** Module désactivé auquel appartient une page (null : page toujours disponible) */
+export const moduleDeLaPage = (s: AppState, chemin: string) =>
+  MODULES.find((m) => m.chemins.some((c) => chemin === c || chemin.startsWith(c + "/")) && !moduleActif(s, m.id)) ?? null;
+
+export const identiteDe = (s: AppState): IdentiteEtablissement => parametresDe(s).etablissement ?? {};
+/** Coordonnées sur une ligne : adresse, code postal et ville */
+export const adresseEtablissement = (i: IdentiteEtablissement) =>
+  [i.adresse, [i.codePostal, i.ville].filter(Boolean).join(" ")].map((x) => x?.trim()).filter(Boolean).join(", ");
+
+// --------------------------------------------------------------------------------------
+// Textes de l'établissement (lot 4)
+// --------------------------------------------------------------------------------------
+export const TEXTES_DEFAUT: Required<TextesEtablissement> = {
+  invitationObjet: "Votre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG)",
+  invitationCorps: "Bonjour,\n\nVotre accès à SupStage, la plateforme de suivi de l'UE 13 (DCG – Communication professionnelle), est ouvert.\n\n" +
+    "1. Rendez-vous sur {site}\n2. Saisissez votre adresse e-mail (celle à laquelle vous recevez ce message)\n" +
+    "3. Cliquez sur le lien de connexion que vous recevrez, ou saisissez le code à 6 chiffres indiqué dans le même e-mail : aucun mot de passe n'est nécessaire.\n\nCordialement,\nL'équipe pédagogique\n{etablissement}",
+  clausesConvention: "",
+  accueilEtudiant: "",
+  accueilTuteur: "",
+};
+export const VARIABLES_TEXTES = [
+  { cle: "{site}", sens: "adresse du site" },
+  { cle: "{etablissement}", sens: "nom de l'établissement" },
+];
+/** Texte en vigueur (celui de l'établissement, sinon celui par défaut) */
+export const texteDe = (s: AppState, k: keyof TextesEtablissement) => parametresDe(s).textes?.[k]?.trim() || TEXTES_DEFAUT[k];
+/** Remplace les variables d'un modèle */
+export function remplirModele(t: string, v: { site: string; etablissement?: string }) {
+  // sans nom d'établissement, la signature ne laisse pas de ligne vide
+  return t.replaceAll("{site}", v.site).replaceAll("{etablissement}", v.etablissement ?? "").trimEnd();
+}
+
+/** Listes de l'établissement qui diffèrent de la liste de référence */
+export const LIBELLE_LISTE: Record<NomListe, string> = {
+  lieux: "Lieux de stage recevables", mentions: "Mentions de l'attestation", rubriques: "Rubriques de la fiche d'observation",
+  criteres: "Grille de soutenance", objetsEntretien: "Objets des entretiens d'alternance",
+};
+export function listesModifiees(l?: ListesEtablissement): NomListe[] {
+  const v = listesValides(l);
+  const ref = listesValides();
+  return (Object.keys(LIBELLE_LISTE) as NomListe[]).filter((k) => l?.[k] && JSON.stringify(v[k]) !== JSON.stringify(ref[k]));
+}
+
+/** Écarts de l'établissement par rapport au référentiel (valeur différente seulement) */
+export function ecartsAuReferentiel(d?: Partial<Record<CleRegle, Derogation>>) {
+  const ref = reglesReference();
+  const val = derogationsValides(d);
+  return REGLES_META.filter((m) => val[m.cle] !== undefined && val[m.cle] !== ref[m.cle])
+    .map((m) => ({ meta: m, reference: ref[m.cle], valeur: val[m.cle]!, motif: d?.[m.cle]?.motif }));
+}
+
+/** Contrôles de cohérence des règles en vigueur (affichés dans les réglages) */
+export function incoherencesRegles(r: Regles): string[] {
+  const out: string[] = [];
+  if (r.pagesMinP3 > r.pagesMaxP3) out.push("La Partie 3 a un minimum supérieur à son maximum.");
+  if (r.pagesMaxP1 + r.pagesMaxP2 + r.pagesMinP3 > r.pagesMaxTotal) out.push(`Parties 1 et 2 au maximum et Partie 3 au minimum dépassent déjà les ${r.pagesMaxTotal} pages.`);
+  if (r.semainesDCG1 + r.semainesDCG2 < r.semainesMinimum) out.push(`Les stages de DCG 1 et DCG 2 (${r.semainesDCG1} + ${r.semainesDCG2} semaines) n'atteignent pas les ${r.semainesMinimum} semaines exigées.`);
+  return out;
+}
 
 // --------------------------------------------------------------------------------------
 // Lieu de stage recevable (annexe 1 de l'arrêté du 4 août 2025, partie 3 de l'UE 13 ; page « Épreuves » du SIEC) :
 // cabinet d'expertise comptable, commissariat aux comptes, ou services comptables et financiers
 // d'une entreprise, d'une collectivité publique ou d'une association, en France ou à l'étranger.
 // --------------------------------------------------------------------------------------
-export const TYPES_ORGANISME: { value: TypeOrganisme; aide: string }[] = [
-  { value: "Cabinet d'expertise comptable", aide: "Recevable quel que soit le service." },
-  { value: "Commissariat aux comptes", aide: "Recevable quel que soit le service." },
-  { value: "Entreprise", aide: "Recevable seulement dans les services comptables et financiers." },
-  { value: "Collectivité publique", aide: "Recevable seulement dans les services comptables et financiers." },
-  { value: "Association", aide: "Recevable seulement dans les services comptables et financiers." },
-  { value: "Autre organisme", aide: "Non recevable pour l'UE 13." },
+/** recevable : sans condition ; service : seulement dans un service comptable et financier ; non : non recevable */
+export type Recevabilite = "recevable" | "service" | "non";
+export interface TypeOrganismeListe { value: TypeOrganisme; aide: string; recevabilite: Recevabilite }
+export const TYPES_ORGANISME_DEFAUT: TypeOrganismeListe[] = [
+  { value: "Cabinet d'expertise comptable", aide: "Recevable quel que soit le service.", recevabilite: "recevable" },
+  { value: "Commissariat aux comptes", aide: "Recevable quel que soit le service.", recevabilite: "recevable" },
+  { value: "Entreprise", aide: "Recevable seulement dans les services comptables et financiers.", recevabilite: "service" },
+  { value: "Collectivité publique", aide: "Recevable seulement dans les services comptables et financiers.", recevabilite: "service" },
+  { value: "Association", aide: "Recevable seulement dans les services comptables et financiers.", recevabilite: "service" },
+  { value: "Autre organisme", aide: "Non recevable pour l'UE 13.", recevabilite: "non" },
 ];
-export const organismeSansCondition = (t?: TypeOrganisme) => t === "Cabinet d'expertise comptable" || t === "Commissariat aux comptes";
+/** Types d'organisme en vigueur pour l'établissement (mutable : voir synchroniserRegles) */
+export const TYPES_ORGANISME: TypeOrganismeListe[] = [...TYPES_ORGANISME_DEFAUT];
+export const recevabiliteDe = (t?: TypeOrganisme): Recevabilite | undefined => TYPES_ORGANISME.find((x) => x.value === t)?.recevabilite;
+export const organismeSansCondition = (t?: TypeOrganisme) => recevabiliteDe(t) === "recevable";
+/** le type d'organisme impose de préciser si le service est comptable et financier */
+export const organismeAvecConditionService = (t?: TypeOrganisme) => recevabiliteDe(t) === "service";
 export type EtatLieu = "Recevable" | "À préciser" | "Non recevable";
 /** Recevabilité du lieu de stage (ou de l'employeur d'un alternant) pour l'UE 13 */
 export function etatLieu(st: Pick<Stage, "typeOrganisme" | "serviceComptableFinancier">): EtatLieu {
   if (!st.typeOrganisme) return "À préciser";
-  if (st.typeOrganisme === "Autre organisme") return "Non recevable";
-  if (organismeSansCondition(st.typeOrganisme)) return "Recevable";
+  const rec = recevabiliteDe(st.typeOrganisme);
+  if (!rec) return "À préciser"; // type retiré de la liste de l'établissement
+  if (rec === "non") return "Non recevable";
+  if (rec === "recevable") return "Recevable";
   if (st.serviceComptableFinancier === undefined) return "À préciser";
   return st.serviceComptableFinancier ? "Recevable" : "Non recevable";
 }
@@ -60,7 +264,7 @@ export const MOTIF_LIEU: Record<EtatLieu, string> = {
 // --------------------------------------------------------------------------------------
 // Attestation de stage ou d'employeur : mentions exigées par le SIEC (page « Épreuves » du DCG, zoom UE 13)
 // --------------------------------------------------------------------------------------
-export const MENTIONS_ATTESTATION: { id: string; libelle: string }[] = [
+export const MENTIONS_ATTESTATION_DEFAUT: { id: string; libelle: string }[] = [
   { id: "organisme", libelle: "Identité de l'organisme, avec son logo et/ou son cachet" },
   { id: "candidat", libelle: "Identité du candidat" },
   { id: "dates", libelle: "Dates d'entrée et de sortie" },
@@ -69,6 +273,8 @@ export const MENTIONS_ATTESTATION: { id: string; libelle: string }[] = [
   { id: "edition", libelle: "Date d'édition, postérieure à la fin de la période attestée" },
   { id: "signature", libelle: "Nom et signature de l'employeur ou du dirigeant" },
 ];
+/** Mentions exigées par l'établissement (mutable : voir synchroniserRegles) */
+export const MENTIONS_ATTESTATION: { id: string; libelle: string }[] = [...MENTIONS_ATTESTATION_DEFAUT];
 
 /** Jours de présence (5 par semaine de stage) dans le même organisme au cours de l'année d'enseignement du stage */
 export function joursPresenceMemeOrganisme(s: AppState, st: Stage): number {
@@ -104,19 +310,22 @@ export const UES: { code: UE; libelle: string; technique: boolean }[] = [
 
 export const libelleUE = (ue: UE) => UES.find((u) => u.code === ue)?.libelle ?? ue;
 
-export const RUBRIQUES_FICHE = [
+export const RUBRIQUES_FICHE_DEFAUT = [
   { key: "cadreActeurs", titre: "1. Cadre & acteurs", aide: "Organisation, service, date, lieu ; qui communique avec qui (statuts, rôles, relations hiérarchiques ou fonctionnelles) ?" },
   { key: "canalSupport", titre: "2. Canal & support", aide: "Oral / écrit / numérique ; réunion, mail, téléphone, visioconférence, note, outil collaboratif… Pourquoi ce canal ?" },
   { key: "natureSituation", titre: "3. Nature de la situation", aide: "Informer, convaincre, négocier, gérer un conflit, animer, rendre compte… Enjeux et objectifs de chaque acteur." },
   { key: "leviersFreins", titre: "4. Leviers & freins / bruits communicationnels", aide: "Ce qui a facilité ou perturbé l'échange : bruits techniques, sémantiques, psychologiques, culturels ; écoute, reformulation, non-verbal." },
   { key: "bilanReflexif", titre: "5. Bilan réflexif", aide: "Ce que vous en retenez ; ce que vous auriez fait autrement ; lien possible avec la Partie 2 du rapport et les notions du cours." },
 ] as const;
+export type RubriqueKey = (typeof RUBRIQUES_FICHE_DEFAUT)[number]["key"];
+/** Rubriques de la fiche d'observation : clés fixes, titres et aides propres à l'établissement (mutable) */
+export const RUBRIQUES_FICHE: { key: RubriqueKey; titre: string; aide: string }[] = RUBRIQUES_FICHE_DEFAUT.map((x) => ({ ...x }));
 
-export type RubriqueKey = (typeof RUBRIQUES_FICHE)[number]["key"];
 
 // Grille de l'établissement (aucune grille nationale n'est publiée) : 20 points. Le critère « programme » reflète
 // l'article 10 de l'arrêté du 4 août 2025 : la commission peut interroger le candidat sur le programme de l'UE 13.
-export const CRITERES_SOUTENANCE = [
+export interface CritereSoutenance { key: string; libelle: string; bloc: string; max: number }
+export const CRITERES_SOUTENANCE_DEFAUT: CritereSoutenance[] = [
   { key: "structure", libelle: "Structure et clarté de l'exposé", bloc: "Exposé", max: 3 },
   { key: "oral", libelle: "Communication orale et non verbale", bloc: "Exposé", max: 2 },
   { key: "temps", libelle: "Gestion du temps et supports", bloc: "Exposé", max: 2 },
@@ -125,9 +334,12 @@ export const CRITERES_SOUTENANCE = [
   { key: "programme", libelle: "Maîtrise des notions du programme de l'UE 13", bloc: "Entretien", max: 2 },
   { key: "argumentation", libelle: "Qualité de l'argumentation et des réponses", bloc: "Entretien", max: 2 },
   { key: "posture", libelle: "Posture professionnelle et réflexivité", bloc: "Entretien", max: 2 },
-] as const;
+];
+/** Grille de soutenance de l'établissement (mutable : voir synchroniserRegles) */
+export const CRITERES_SOUTENANCE: CritereSoutenance[] = CRITERES_SOUTENANCE_DEFAUT.map((x) => ({ ...x }));
 
-export const NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
+// liaison vivante : les modules qui l'importent voient la valeur recalculée par synchroniserRegles
+export let NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
 
 // --------------------------------------------------------------------------------------
 // Calculs étudiants
@@ -306,7 +518,9 @@ export function semainesEcoulees(st: Stage): number {
 
 // HYPOTHÈSE H20 : premier entretien dans les 2 mois du contrat, puis au moins un entretien par trimestre (réglables)
 export const ALTERNANCE_DEFAUT = { premierEntretienJours: 60, intervalleEntretiensJours: 90 };
-export const OBJETS_ENTRETIEN = ["Entretien de démarrage", "Point d'étape", "Bilan de fin d'année"] as const;
+export const OBJETS_ENTRETIEN_DEFAUT: string[] = ["Entretien de démarrage", "Point d'étape", "Bilan de fin d'année"];
+/** Objets des entretiens de suivi des alternants (mutable : voir synchroniserRegles) */
+export const OBJETS_ENTRETIEN: string[] = [...OBJETS_ENTRETIEN_DEFAUT];
 
 /** Prochain entretien attendu pour un contrat (null : contrat terminé ou pas encore commencé) */
 export function prochainEntretien(s: AppState, st: Stage): { date: string; jours: number; retard: boolean } | null {
@@ -420,7 +634,7 @@ export function calculerAlertes(s: AppState): Alerte[] {
           else if (j <= parametresDe(s).delaiAlerteConvention) alertes.push({ id: `conv-${st.id}`, etudiantId: e.id, type: "convention", gravite: "attention", message: `${nom} : ${doc} non validé à J-${j} du début chez ${st.entreprise}` });
         }
         const pe = prochainEntretien(s, st);
-        if (pe?.retard && j <= 0) alertes.push({ id: `ent-${st.id}`, etudiantId: e.id, type: "entretien", gravite: "attention", message: `${nom} : entretien de suivi d'alternance en retard (attendu le ${formatDate(pe.date)}, ${st.entreprise})` });
+        if (pe?.retard && j <= 0 && moduleActif(s, "alternance")) alertes.push({ id: `ent-${st.id}`, etudiantId: e.id, type: "entretien", gravite: "attention", message: `${nom} : entretien de suivi d'alternance en retard (attendu le ${formatDate(pe.date)}, ${st.entreprise})` });
         if (stageTermine(st) && st.attestation.statut === "Manquante") {
           alertes.push({ id: `att-${st.id}`, etudiantId: e.id, type: "attestation", gravite: "bloquant", message: `${nom} : attestation employeur de fin de contrat manquante (${st.entreprise}, terminé le ${formatDate(st.dateFin)})` });
         }

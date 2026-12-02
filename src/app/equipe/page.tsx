@@ -23,11 +23,11 @@ const TYPES: { value: Alerte["type"] | "tous"; label: string }[] = [
   { value: "lieu", label: "Lieu de stage" },
   { value: "gratification", label: "Gratification" },
   { value: "entretien", label: "Entretien alternant" },
-  { value: "candidatures", label: "< 5 candidatures" },
+  { value: "candidatures", get label() { return `< ${REGLES.candidaturesMinDCG1} candidatures`; } },
   { value: "fiche", label: "Fiche Com. Pro" },
   { value: "pagination", label: "Pagination" },
   { value: "charteIA", label: "Annexe IA" },
-  { value: "semaines", label: "Quota 8 sem." },
+  { value: "semaines", get label() { return `Quota ${REGLES.semainesMinimum} sem.`; } },
   { value: "anonymisation", label: "Anonymisation" },
 ];
 
@@ -38,11 +38,11 @@ const ACTION_ALERTE: Record<Alerte["type"], { titre: string; href: string; bouto
   lieu: { titre: "Lieux de stage à préciser ou non recevables", href: "/equipe/conventions", bouton: "Stages" },
   gratification: { titre: "Gratifications sous le minimum légal", href: "/equipe/conventions", bouton: "Conventions" },
   entretien: { titre: "Entretiens d'alternants à planifier", href: "/equipe/alternance", bouton: "Alternants" },
-  candidatures: { titre: "Étudiants sous les 5 candidatures", href: "/equipe/dcg1", bouton: "Candidatures" },
+  candidatures: { get titre() { return `Étudiants sous les ${REGLES.candidaturesMinDCG1} candidatures`; }, href: "/equipe/dcg1", bouton: "Candidatures" },
   fiche: { titre: "Fiches Com. Pro à obtenir", href: "/equipe/dcg1", bouton: "Fiches" },
   pagination: { titre: "Rapports hors des limites de pages", href: "/equipe/dcg23", bouton: "Rapports" },
   charteIA: { titre: "Annexes n° 1 « Usage de l'IA » manquantes", href: "/equipe/dcg23", bouton: "Rapports" },
-  semaines: { titre: "Quota de 8 semaines non atteint", href: "/equipe/etudiants", bouton: "Étudiants" },
+  semaines: { get titre() { return `Quota de ${REGLES.semainesMinimum} semaines non atteint`; }, href: "/equipe/etudiants", bouton: "Étudiants" },
   anonymisation: { titre: "Rapports à anonymiser", href: "/equipe/dcg23", bouton: "Rapports" },
 };
 
@@ -216,7 +216,7 @@ export default function VueEnsemble() {
                     { l: "Problématique validée", v: list.filter((e) => e.rapport.problematiques.some((x) => x.statut === "Validée" || x.statut === "Retenue")).length },
                   ]
                 : [
-                    { l: "8 semaines validées", v: conformes8 },
+                    { l: `${REGLES.semainesMinimum} semaines validées`, v: conformes8 },
                     { l: "Version déposée", v: list.filter((e) => e.rapport.versions.length > 0).length },
                     { l: "Prêts SIEC / Cyclades", v: prets },
                   ];

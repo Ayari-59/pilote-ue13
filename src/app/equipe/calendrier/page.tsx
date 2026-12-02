@@ -5,6 +5,7 @@ import { actions, useAppState } from "@/lib/store";
 import { echeances, formatDate, parametresDe, dureeCreneau, anneeSuivanteLibelle, type EcheanceCalendrier } from "@/lib/rules";
 import type { GuideId } from "@/lib/types";
 import { Badge, Button, Callout, Card, Field, FilterChips, Input, PageHeader, toast, cx } from "@/components/ui";
+import { CarteAnnee, CarteDelais, CartePeriodes, CarteSoutenances, ChampDiffere } from "@/components/Reglages";
 
 const PUBLICS: { id: GuideId; label: string; tone: "indigo" | "sky" | "violet" | "emerald" }[] = [
   { id: "DCG1", label: "DCG 1", tone: "indigo" },
@@ -14,15 +15,6 @@ const PUBLICS: { id: GuideId; label: string; tone: "indigo" | "sky" | "violet" |
 ];
 const tonPublic = (g: GuideId) => PUBLICS.find((p) => p.id === g)!.tone;
 const libPublic = (g: GuideId) => PUBLICS.find((p) => p.id === g)!.label;
-
-/** Champ texte ou nombre enregistré à la sortie du champ (évite une écriture par frappe) */
-function ChampDiffere({ value, onCommit, type = "text", className, min, label }: { value: string | number; onCommit: (v: string) => void; type?: string; className?: string; min?: number; label?: string }) {
-  const [v, setV] = useState(String(value));
-  useEffect(() => setV(String(value)), [value]);
-  return <Input type={type} min={min} value={v} className={className} aria-label={label} onChange={(e) => setV(e.target.value)}
-    onBlur={() => { if (v !== String(value)) onCommit(v); }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
-}
-const entier = (v: string, min = 0) => Math.max(min, Math.round(Number(v) || 0));
 
 function EtatEcheance({ e, rappel }: { e: EcheanceCalendrier; rappel: number }) {
   if (!e.date) return <Badge tone="amber">Date à fixer</Badge>;
@@ -55,70 +47,10 @@ export default function Calendrier() {
       {sansGuides && <Callout tone="amber" title="Calendrier vide">Les guides et leurs échéances s&apos;installent à la première connexion d&apos;un membre de l&apos;équipe.</Callout>}
 
       <div className="grid gap-5 lg:grid-cols-3">
-        {/* Année et clôture */}
-        <Card title="Année universitaire" icon={GraduationCap}>
-          <div className="space-y-3">
-            <Field label="Libellé de l'année"><ChampDiffere value={s.anneeUniversitaire} onCommit={(v) => { actions.setAnneeUniversitaire(v.trim() || s.anneeUniversitaire); toast("Année mise à jour"); }} /></Field>
-            <Field label="Clôture des inscriptions DCG 3" hint="Date limite pour justifier les 8 semaines de stage. Liée à l'échéance correspondante du guide DCG 3.">
-              <Input type="date" value={s.dateClotureInscriptionsDCG3} onChange={(e) => e.target.value && actions.setClotureDCG3(e.target.value)} />
-            </Field>
-            <div className="rounded-lg bg-slate-50 p-3">
-              <p className="text-xs text-slate-600">Préparer <b>{anneeSuivanteLibelle(s.anneeUniversitaire)}</b> : toutes les dates (échéances, périodes de stage, soutenances, clôture) sont avancées d&apos;un an. Vous ajustez ensuite au jour près.</p>
-              <Button size="sm" variant="secondary" className="mt-2" icon={ArrowRightCircle} onClick={() => {
-                if (!window.confirm(`Passer à l'année ${anneeSuivanteLibelle(s.anneeUniversitaire)} ? Toutes les dates du calendrier et de la progression des cours seront décalées d'un an.`)) return;
-                actions.passerAnneeSuivante(); toast("Calendrier décalé d'un an : vérifiez les dates");
-              }}>Passer à l&apos;année suivante</Button>
-            </div>
-          </div>
-        </Card>
-
-        {/* Délais d'alerte */}
-        <Card title="Délais d'alerte" icon={BellRing}>
-          <div className="space-y-3">
-            <Field label="Alerte convention non signée" hint="Nombre de jours avant le début du stage à partir duquel une convention incomplète est signalée.">
-              <div className="flex items-center gap-2"><span className="text-sm text-slate-500">J-</span>
-                <ChampDiffere type="number" min={1} className="w-24" label="Alerte convention non signée (jours avant le début du stage)" value={p.delaiAlerteConvention} onCommit={(v) => actions.majParametres((x) => { x.delaiAlerteConvention = entier(v, 1); })} /><span className="text-sm text-slate-500">jours</span></div>
-            </Field>
-            <Field label="Échéance « proche »" hint="Une échéance est mise en avant (tableau de bord, portails) quand elle tombe dans ce délai.">
-              <div className="flex items-center gap-2"><ChampDiffere type="number" min={1} className="w-24" label="Échéance proche (jours)" value={p.delaiRappelEcheance} onCommit={(v) => actions.majParametres((x) => { x.delaiRappelEcheance = entier(v, 1); })} /><span className="text-sm text-slate-500">jours</span></div>
-            </Field>
-            <p className="text-xs text-slate-500">{aVenir.length} échéance(s) à venir, dont <b>{proches}</b> dans les {p.delaiRappelEcheance} prochains jours.</p>
-          </div>
-        </Card>
-
-        {/* Périodes de stage */}
-        <Card title="Périodes de stage" icon={Briefcase}>
-          <div className="space-y-4">
-            {(["DCG1", "DCG2"] as const).map((n) => (
-              <div key={n}>
-                <p className="mb-1 text-sm font-medium text-slate-800">Stage {n === "DCG1" ? "DCG 1" : "DCG 2"}</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field label="Début"><Input type="date" value={p.periodesStage[n].debut} onChange={(e) => actions.majParametres((x) => { x.periodesStage[n].debut = e.target.value; })} /></Field>
-                  <Field label="Fin" error={p.periodesStage[n].fin < p.periodesStage[n].debut ? "Avant le début" : undefined}><Input type="date" value={p.periodesStage[n].fin} onChange={(e) => actions.majParametres((x) => { x.periodesStage[n].fin = e.target.value; })} /></Field>
-                </div>
-              </div>
-            ))}
-            <p className="text-xs text-slate-500">Dates proposées par défaut à la saisie d&apos;un stage (modifiables pour chaque élève).</p>
-          </div>
-        </Card>
-
-        {/* Soutenances */}
-        <Card title="Soutenances blanches" icon={Mic} className="lg:col-span-3">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Du"><Input type="date" value={p.soutenances.dateDebut} onChange={(e) => actions.majParametres((x) => { x.soutenances.dateDebut = e.target.value; })} /></Field>
-            <Field label="Au" error={p.soutenances.dateFin < p.soutenances.dateDebut ? "Avant la date de début" : undefined}><Input type="date" value={p.soutenances.dateFin} onChange={(e) => actions.majParametres((x) => { x.soutenances.dateFin = e.target.value; })} /></Field>
-            <Field label="Premier créneau"><Input type="time" value={p.soutenances.heureDebut} onChange={(e) => actions.majParametres((x) => { x.soutenances.heureDebut = e.target.value; })} /></Field>
-            <Field label="Fin de journée"><Input type="time" value={p.soutenances.heureFin} onChange={(e) => actions.majParametres((x) => { x.soutenances.heureFin = e.target.value; })} /></Field>
-            <Field label="Salle par défaut"><ChampDiffere value={p.soutenances.salle} onCommit={(v) => actions.majParametres((x) => { x.soutenances.salle = v.trim(); })} /></Field>
-            <Field label="Exposé (min)"><ChampDiffere type="number" min={1} value={p.soutenances.dureeExposeMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.dureeExposeMin = entier(v, 1); })} /></Field>
-            <Field label="Entretien (min)"><ChampDiffere type="number" min={0} value={p.soutenances.dureeEntretienMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.dureeEntretienMin = entier(v); })} /></Field>
-            <Field label="Battement entre créneaux (min)"><ChampDiffere type="number" min={0} value={p.soutenances.pauseMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.pauseMin = entier(v); })} /></Field>
-          </div>
-          <p className="mt-3 text-xs text-slate-500">
-            Créneau de <b>{dureeCreneau(p)} min</b>. La planification automatique part du {formatDate(p.soutenances.dateDebut)} à {p.soutenances.heureDebut} et passe au jour ouvré suivant après {p.soutenances.heureFin}.
-            Durées par défaut, choisies par l&apos;établissement : 15 min d&apos;exposé + 45 min d&apos;entretien. Le texte officiel fixe seulement une durée d&apos;une heure au plus (arrêté du 4 août 2025, art. 10).
-          </p>
-        </Card>
+        <CarteAnnee />
+        <CarteDelais />
+        <CartePeriodes />
+        <CarteSoutenances className="lg:col-span-3" />
       </div>
 
       {/* Échéances */}

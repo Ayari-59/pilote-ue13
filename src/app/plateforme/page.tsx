@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Landmark, Plus, Power, ShieldCheck, Users, GraduationCap, Building2, HardDrive, Pencil, Check, X, Mail, RefreshCw } from "lucide-react";
+import { Landmark, Plus, Power, ShieldCheck, Users, GraduationCap, Building2, HardDrive, Pencil, Check, X, Mail, RefreshCw, Scale, Save, AlertTriangle, RotateCcw } from "lucide-react";
 import { clientBase, preparerEmailInvitation, useStatutCloud } from "@/lib/cloud";
-import { formatDateHeure, uid } from "@/lib/rules";
-import { Badge, Button, Callout, Card, Field, Input, Modal, PageHeader, StatCard, toast, EmptyState } from "@/components/ui";
+import { formatDateHeure, uid, REGLES_META, REGLES_TEXTE, LIBELLE_NATURE, definirReferentielPlateforme, incoherencesRegles, metaRegle, reglesValides, type CleRegle, type Regles, LIBELLE_LISTE } from "@/lib/rules";
+import { Badge, Button, Callout, Card, Field, Input, Modal, PageHeader, StatCard, toast, EmptyState, cx } from "@/components/ui";
 
-interface Etablissement { id: string; nom: string; ville: string | null; actif: boolean; cree_le: string; quota_mo: number; stockage: string }
+interface Ecart { valeur: number; reference: number; motif: string | null; majLe: string | null; majPar: string | null }
+interface Etablissement { id: string; nom: string; ville: string | null; actif: boolean; cree_le: string; quota_mo: number; stockage: string; derogations?: Record<string, Ecart> | null }
 interface Stats { etablissement_id: string; enseignants: number; etudiants: number; tuteurs: number; admins: number; derniere_activite: string | null }
 interface CompteAdmin { etablissement_id: string; ref_id: string; email: string; actif: boolean; admin: boolean; invitation_le: string | null; derniere_connexion: string | null }
 
@@ -75,6 +76,8 @@ export default function Plateforme() {
         <StatCard label="Tuteurs entreprise" icon={Building2} tone="amber" value={total("tuteurs")} />
       </div>
 
+      <ReferentielRegles />
+
       <div className="mt-5 space-y-4">
         {charge && etabs.length === 0 && <EmptyState title="Aucun établissement" />}
         {etabs.map((e) => {
@@ -125,6 +128,7 @@ export default function Plateforme() {
                   <Button size="sm" variant="ghost" icon={Plus} className="mt-1" onClick={() => setAjoutAdmin(e)}>Ajouter un administrateur</Button>
                 </div>
               </div>
+              <EcartsEtablissement ecarts={e.derogations} />
             </Card>
           );
         })}
@@ -158,7 +162,7 @@ function FormulaireAdmin({ titre, avecEtablissement, etablissement, onClose, onD
         id: refId, prenom: f.prenomA.trim(), nom: f.nomA.trim(), email, fonction: "Coordination UE 13", specialites: [], heuresUE13: 0, capaciteTutorat: 4,
       } });
       if (o.error) throw o.error;
-      preparerEmailInvitation([email]);
+      preparerEmailInvitation([email], false);
       toast(avecEtablissement ? `Établissement créé. L'e-mail d'invitation de l'administrateur est prêt dans votre messagerie.` : "Administrateur ajouté : l'e-mail d'invitation est prêt dans votre messagerie.");
       onDone();
     } catch (e) {
@@ -182,5 +186,118 @@ function FormulaireAdmin({ titre, avecEtablissement, etablissement, onClose, onD
       </div>
       <p className="mt-3 text-xs text-slate-500">L&apos;administrateur se connecte avec cette adresse (lien e-mail) ; il gère ensuite lui-même ses enseignants, élèves, tuteurs et imports École Directe ou Pronote.</p>
     </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ Règles du diplôme
+const fmtR = (c: CleRegle, v: number) => (metaRegle(c).pas ? v.toFixed(2).replace(".", ",") : String(v));
+
+/** Écarts choisis par un établissement (résumé écrit par son administrateur) */
+function EcartsEtablissement({ ecarts }: { ecarts?: Record<string, Ecart> | null }) {
+  const liste = Object.entries(ecarts ?? {}).filter(([k]) => REGLES_META.some((m) => m.cle === k));
+  const listes = Object.entries(ecarts ?? {}).filter(([k]) => k.startsWith("liste:") && k.slice(6) in LIBELLE_LISTE) as unknown as [string, { elements: number; majLe: string | null; majPar: string | null }][];
+  if (!liste.length && !listes.length) return <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500"><Scale className="mr-1 inline h-3.5 w-3.5" />Règles du diplôme : conformes au référentiel.</p>;
+  return (
+    <div className="mt-4 border-t border-slate-100 pt-3">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-slate-800"><Scale className="h-4 w-4 text-slate-500" /> {liste.length} règle(s) et {listes.length} liste(s) propres à l&apos;établissement</p>
+      <ul className="mt-1.5 space-y-1">
+        {liste.map(([k, x]) => {
+          const m = metaRegle(k as CleRegle);
+          return (
+            <li key={k} className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
+              <Badge tone={m.nature === "officiel" ? "amber" : "sky"}>{m.nature === "officiel" ? "Écart au texte officiel" : "Choix local"}</Badge>
+              <span><b>{m.libelle}</b> : {fmtR(m.cle, x.valeur)} {m.unite} (référentiel : {fmtR(m.cle, x.reference)})</span>
+              <span className="text-slate-500">· {x.motif ? `motif : ${x.motif}` : "motif non précisé"}{x.majPar ? ` · ${x.majPar}` : ""}{x.majLe ? `, le ${formatDateHeure(x.majLe)}` : ""}</span>
+            </li>
+          );
+        })}
+        {listes.map(([k, x]) => (
+          <li key={k} className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
+            <Badge tone="sky">Liste adaptée</Badge>
+            <span><b>{LIBELLE_LISTE[k.slice(6) as keyof typeof LIBELLE_LISTE]}</b> : {x.elements} élément(s)</span>
+            <span className="text-slate-500">{x.majPar ? `· ${x.majPar}` : ""}{x.majLe ? `, le ${formatDateHeure(x.majLe)}` : ""}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Référentiel national des règles, tenu par l'administrateur de la plateforme */
+function ReferentielRegles() {
+  const sb = clientBase();
+  const [etat, setEtat] = useState<"chargement" | "absent" | "pret">("chargement");
+  const [enregistre, setEnregistre] = useState<Partial<Regles>>({});
+  const [brouillon, setBrouillon] = useState<Record<string, string>>({});
+  const [maj, setMaj] = useState<{ le: string; par: string | null } | null>(null);
+  const [ouvert, setOuvert] = useState(false);
+
+  const charger = useCallback(async () => {
+    if (!sb) return;
+    const { data, error } = await sb.from("ue13_referentiel").select("regles,maj_le,maj_par").eq("id", "national").maybeSingle();
+    if (error || !data) { setEtat("absent"); return; }
+    const d = data as { regles: unknown; maj_le: string; maj_par: string | null };
+    const r = reglesValides(d.regles);
+    setEnregistre(r);
+    setBrouillon(Object.fromEntries(REGLES_META.map((m) => [m.cle, String(r[m.cle] ?? REGLES_TEXTE[m.cle])])));
+    setMaj({ le: d.maj_le, par: d.maj_par });
+    setEtat("pret");
+  }, [sb]);
+  useEffect(() => { void charger(); }, [charger]);
+
+  const valeurs = Object.fromEntries(REGLES_META.map((m) => [m.cle, Number((brouillon[m.cle] ?? "").replace(",", "."))])) as unknown as Regles;
+  const invalides = REGLES_META.filter((m) => !Number.isFinite(valeurs[m.cle]) || brouillon[m.cle] === "" || valeurs[m.cle] < m.min || valeurs[m.cle] > m.max);
+  const modifie = REGLES_META.some((m) => valeurs[m.cle] !== (enregistre[m.cle] ?? REGLES_TEXTE[m.cle]));
+  const incoherences = invalides.length ? [] : incoherencesRegles(valeurs);
+  const nbAdaptees = Object.keys(enregistre).filter((k) => enregistre[k as CleRegle] !== REGLES_TEXTE[k as CleRegle]).length;
+
+  const enregistrer = async () => {
+    if (!sb || invalides.length) return;
+    // seules les valeurs qui diffèrent du code sont gardées : une mise à jour du code s'applique aux autres
+    const regles = Object.fromEntries(REGLES_META.filter((m) => valeurs[m.cle] !== REGLES_TEXTE[m.cle]).map((m) => [m.cle, valeurs[m.cle]]));
+    const { error } = await sb.from("ue13_referentiel").update({ regles }).eq("id", "national");
+    if (error) { toast(message(error), "error"); return; }
+    definirReferentielPlateforme(regles);
+    toast("Référentiel enregistré : il s'applique à tous les établissements à leur prochain chargement");
+    void charger();
+  };
+
+  return (
+    <Card className="mt-5" title="Référentiel des règles du diplôme" icon={Scale}
+      subtitle="Valeurs appliquées par défaut à tous les établissements. Un établissement peut s'en écarter : l'écart apparaît sur sa fiche ci-dessous. Les montants légaux s'imposent à tous."
+      actions={etat === "pret" && <Button size="sm" variant="secondary" onClick={() => setOuvert((o) => !o)}>{ouvert ? "Replier" : "Afficher et modifier"}</Button>}>
+      {etat === "chargement" && <p className="text-sm text-slate-500">Chargement…</p>}
+      {etat === "absent" && <Callout tone="amber" icon={AlertTriangle} title="Base à compléter">Exécutez le script <code>neon/30-parametrage.sql</code> dans l&apos;éditeur SQL de Neon : en attendant, les valeurs inscrites dans l&apos;application s&apos;appliquent partout et les écarts des établissements ne remontent pas ici.</Callout>}
+      {etat === "pret" && (
+        <>
+          <p className="text-sm text-slate-600">{nbAdaptees ? `${nbAdaptees} valeur(s) mise(s) à jour par la plateforme par rapport aux textes inscrits dans l'application.` : "Valeurs des textes officiels inscrites dans l'application."}{maj?.par ? ` Dernière modification le ${formatDateHeure(maj.le)} par ${maj.par}.` : ""}</p>
+          {ouvert && (
+            <div className="mt-4 space-y-4">
+              {incoherences.length > 0 && <Callout tone="amber" icon={AlertTriangle} title="Règles incohérentes">{incoherences.map((x) => <span key={x} className="block">{x}</span>)}</Callout>}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {REGLES_META.map((m) => {
+                  const different = valeurs[m.cle] !== REGLES_TEXTE[m.cle];
+                  return (
+                    <div key={m.cle} className={cx("rounded-lg border border-slate-200 p-3", different && "border-indigo-200 bg-indigo-50/40")}>
+                      <Field label={m.libelle} error={invalides.includes(m) ? `Entre ${m.min} et ${m.max}` : undefined}
+                        hint={<>{LIBELLE_NATURE[m.nature]} · {m.source}{different && <> · texte inscrit : {fmtR(m.cle, REGLES_TEXTE[m.cle])}</>}</>}>
+                        <div className="flex items-center gap-2">
+                          <Input type="number" min={m.min} max={m.max} step={m.pas ?? 1} className="w-28" value={brouillon[m.cle] ?? ""} onChange={(e) => setBrouillon({ ...brouillon, [m.cle]: e.target.value })} />
+                          <span className="text-xs text-slate-500">{m.unite}</span>
+                        </div>
+                      </Field>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button icon={Save} disabled={!modifie || invalides.length > 0} onClick={() => void enregistrer()}>Enregistrer le référentiel</Button>
+                <Button variant="ghost" icon={RotateCcw} disabled={!modifie} onClick={() => setBrouillon(Object.fromEntries(REGLES_META.map((m) => [m.cle, String(enregistre[m.cle] ?? REGLES_TEXTE[m.cle])])))}>Annuler</Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
   );
 }
