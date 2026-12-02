@@ -6,11 +6,12 @@ import type { ReactNode } from "react";
 
 /** Informations légales de l'éditeur : à compléter avant la mise en ligne (voir docs/google-oauth.md). */
 export const EDITEUR = {
-  nom: "[Nom et prénom de l'éditeur — à compléter]",
-  statut: "[Statut : personne physique / micro-entreprise / association — à compléter]",
-  adresse: "[Adresse postale — à compléter]",
-  siret: "[SIRET le cas échéant — à compléter]",
-  directeurPublication: "[Nom du directeur de la publication — à compléter]",
+  // TODO éditeur : remplacer « en cours de mise à jour » par les vraies informations
+  nom: "SupStage (coordonnées de l'éditeur en cours de mise à jour)",
+  statut: "en cours de mise à jour",
+  adresse: "en cours de mise à jour",
+  siret: "en cours de mise à jour",
+  directeurPublication: "en cours de mise à jour",
   contact: "contact@supstage.fr",
 };
 
