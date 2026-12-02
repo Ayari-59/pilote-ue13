@@ -45,12 +45,12 @@ export default function Statistiques() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicateur label="Effectif" icon={Users} tone="slate" value={stats.effectif} hint={promo === "toutes" ? "Élèves de toutes les promotions" : `Élèves de ${promoLabel(promo)}`} href="/equipe/etudiants" />
-        <Indicateur label="Conventions et contrats signés" icon={FileSignature} tone={stats.cles.documents && stats.cles.signes === stats.cles.documents ? "emerald" : "amber"}
+        <Indicateur label="Effectif" icon={Users} tone="violet" value={stats.effectif} hint={promo === "toutes" ? "Élèves de toutes les promotions" : `Élèves de ${promoLabel(promo)}`} href="/equipe/etudiants" />
+        <Indicateur label="Conventions et contrats signés" icon={FileSignature} tone="jalon" etat={stats.cles.documents && stats.cles.signes === stats.cles.documents ? "emerald" : "amber"}
           value={pct(stats.cles.signes, stats.cles.documents)} hint={`${stats.cles.signes} sur ${stats.cles.documents} stage(s) ou contrat(s)`} href="/equipe/conventions" />
-        <Indicateur label="Rapports définitifs déposés" icon={FileCheck2} tone="indigo"
+        <Indicateur label="Rapports définitifs déposés" icon={FileCheck2} tone="orange"
           value={pct(stats.cles.definitifs, stats.cles.dcg3)} hint={stats.cles.dcg3 ? `${stats.cles.definitifs} sur ${stats.cles.dcg3} élève(s) de DCG 3` : "Aucun élève de DCG 3 dans la sélection"} href="/equipe/rapport" />
-        <Indicateur label="Moyenne des soutenances blanches" icon={Mic} tone="indigo"
+        <Indicateur label="Moyenne des soutenances blanches" icon={Mic} tone="prune"
           value={stats.cles.moyenne === null ? "—" : stats.cles.moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
           hint={stats.cles.notees ? `Sur ${NOTE_MAX_SOUTENANCE}, ${stats.cles.notees} soutenance(s) notée(s)` : "Aucune grille saisie"} href="/equipe/evaluations" />
       </div>

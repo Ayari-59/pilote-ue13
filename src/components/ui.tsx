@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { X, Search, CheckCircle2, AlertTriangle, Info, FlaskConical, type LucideIcon } from "lucide-react";
+import { TEINTES, teinteIcone, useTeintePage, type Teinte } from "@/lib/couleurs";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -76,13 +77,15 @@ export function Button({ variant = "primary", size = "md", icon: Icon, children,
 }
 
 // ---------------------------------------------------------------- Layout blocks
-export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { title: string; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; eyebrow?: string }) {
+export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow, teinte }: { title: string; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; eyebrow?: string; teinte?: Teinte }) {
+  const page = useTeintePage().module;
+  const t = TEINTES[teinte ?? page];
   return (
     <div className="mb-6 flex flex-col gap-4 border-b border-slate-200/80 pb-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
       <div className="flex min-w-0 items-start gap-4">
-        {Icon && <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-nuit-900 text-jalon-300 shadow-carte sm:flex"><Icon className="h-5 w-5" strokeWidth={1.9} /></div>}
+        {Icon && <div className={cx("hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-carte sm:flex", t.plein)}><Icon className="h-5 w-5" strokeWidth={1.9} /></div>}
         <div className="min-w-0">
-          {eyebrow && <p className="mb-1 text-surtitre font-semibold uppercase text-jalon-700">{eyebrow}</p>}
+          {eyebrow && <p className={cx("mb-1 text-surtitre font-semibold uppercase", t.texte)}>{eyebrow}</p>}
           <h1 className="text-titre-page-mobile font-bold text-slate-900 sm:text-titre-page">{title}</h1>
           {subtitle && <p className="mt-1.5 line-clamp-3 max-w-3xl text-sm leading-relaxed text-slate-500 sm:line-clamp-none">{subtitle}</p>}
         </div>
@@ -92,13 +95,16 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, eyebrow }: { 
   );
 }
 
-export function Card({ title, icon: Icon, actions, children, className, padded = true, subtitle, id }: { title?: ReactNode; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean; id?: string }) {
+export function Card({ title, icon: Icon, actions, children, className, padded = true, subtitle, id, teinte }: { title?: ReactNode; subtitle?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean; id?: string; teinte?: Teinte }) {
+  // Pastille de l'icône : teinte imposée, sinon celle de l'objet (icône), sinon celle du module de la page
+  const page = useTeintePage().module;
+  const t = TEINTES[teinte ?? teinteIcone(Icon) ?? page];
   return (
     <section id={id} className={cx("rounded-2xl border border-slate-200/70 bg-white shadow-carte print:shadow-none", className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-100 px-4 py-3.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
-            {Icon && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100"><Icon className="h-[15px] w-[15px]" strokeWidth={2} /></span>}
+            {Icon && <span className={cx("flex h-7 w-7 shrink-0 items-center justify-center rounded-md", t.plein)}><Icon className="h-[15px] w-[15px]" strokeWidth={2.1} /></span>}
             <div className="min-w-0">
               <h2 className="text-[0.95rem] font-bold tracking-[-0.005em] text-slate-900">{title}</h2>
               {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
@@ -112,17 +118,22 @@ export function Card({ title, icon: Icon, actions, children, className, padded =
   );
 }
 
-export function StatCard({ label, value, hint, icon: Icon, tone = "indigo" }: { label: string; value: ReactNode; hint?: ReactNode; icon: LucideIcon; tone?: "indigo" | "emerald" | "amber" | "rose" | "slate" | "sky" | "violet" }) {
-  const c = { indigo: "bg-indigo-100 text-indigo-700 ring-indigo-200/60", emerald: "bg-emerald-100 text-emerald-700 ring-emerald-200/60", amber: "bg-amber-100 text-amber-700 ring-amber-200/60", rose: "bg-rose-100 text-rose-700 ring-rose-200/60", slate: "bg-slate-100 text-slate-600 ring-slate-200", sky: "bg-sky-100 text-sky-700 ring-sky-200/60", violet: "bg-violet-100 text-violet-700 ring-violet-200/60" }[tone];
-  const point = { indigo: "bg-indigo-500", emerald: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500", slate: "bg-slate-400", sky: "bg-sky-500", violet: "bg-violet-500" }[tone];
+/** Indicateur chiffré. `tone` colore la carte (teinte du module ou de l'état) ; `etat` colore le point
+ *  devant l'explication quand il diffère (ex. carte « Conventions » vert d'eau, point ambre « en attente »). */
+type TonStat = "indigo" | "emerald" | "amber" | "rose" | "slate" | "sky" | "violet" | "jalon" | "orange" | "prune";
+const TEINTE_STAT: Record<TonStat, Teinte> = { indigo: "bleu", emerald: "emeraude", amber: "ambre", rose: "rose", slate: "ardoise", sky: "ciel", violet: "violet", jalon: "jalon", orange: "orange", prune: "prune" };
+export function StatCard({ label, value, hint, icon: Icon, tone, etat }: { label: string; value: ReactNode; hint?: ReactNode; icon: LucideIcon; tone?: TonStat; etat?: TonStat }) {
+  const page = useTeintePage().module;
+  const t = TEINTES[tone ? TEINTE_STAT[tone] : teinteIcone(Icon) ?? page];
+  const point = TEINTES[etat ? TEINTE_STAT[etat] : tone ? TEINTE_STAT[tone] : teinteIcone(Icon) ?? page].point;
   return (
-    <div className="flex flex-col rounded-2xl border border-slate-200/70 bg-white p-4 shadow-carte sm:p-5">
+    <div className={cx("flex flex-col rounded-2xl border p-4 shadow-carte sm:p-5", t.carte)}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium leading-snug text-slate-600 sm:text-[13px]">{label}</p>
-        <span className={cx("hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset sm:flex", c)}><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
+        <p className="text-xs font-medium leading-snug text-slate-700 sm:text-[13px]">{label}</p>
+        <span className={cx("hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-bouton sm:flex", t.plein)}><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
       </div>
       <p className="font-display mt-2 text-[1.75rem] font-bold leading-none tracking-[-0.02em] text-slate-900 sm:mt-3 sm:text-[2rem]">{value}</p>
-      {hint && <div className="mt-auto flex items-start gap-1.5 pt-3 text-xs leading-snug text-slate-500"><span className={cx("mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full", point)} /><div className="min-w-0">{hint}</div></div>}
+      {hint && <div className="mt-auto flex items-start gap-1.5 pt-3 text-xs leading-snug text-slate-600"><span className={cx("mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full", point)} /><div className="min-w-0">{hint}</div></div>}
     </div>
   );
 }

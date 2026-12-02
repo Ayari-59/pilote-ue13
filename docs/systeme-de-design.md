@@ -17,7 +17,26 @@ Référence pour toute nouvelle page. Objectif : une interface sobre, lisible et
 | Vigilance | `amber-*` | — | À surveiller, à revoir, en attente |
 | Bloquant / erreur | `rose-*` | — | Alerte bloquante, refus, suppression |
 
-Règles : pas de dégradés décoratifs, pas de pastel dominant ; la couleur porte un **sens** (état), jamais la décoration seule.
+Règles : la couleur porte toujours un **sens** : un **état** (badges, points) ou un **repère** (module, espace), jamais la décoration seule.
+
+### 1 bis. Couleurs de repère (02/12/2026, `src/lib/couleurs.ts`)
+
+| Module (groupe du menu) | Teinte | Exemples |
+|---|---|---|
+| Pilotage | bleu `indigo` | Tableau de bord, Statistiques |
+| Étudiants | `violet` | Étudiants, parcours, alternants |
+| Entreprises | ambre `amber` | Entreprises, tuteurs |
+| Conventions | vert d'eau `jalon` | Conventions, signatures |
+| Suivi des stages | ciel `sky` | Visites, tutorats, échéances |
+| Rapports & soutenances | `orange` | Rapport, soutenances, évaluations |
+| Ressources | prune `pink-700` | Cours, guides |
+
+- **Menu** : chaque icône prend la teinte de son module (version claire `-300` sur marine).
+- **En-tête de page** : pastille pleine et surtitre à la teinte du module de la page.
+- **Cartes** : pastille pleine selon l'objet de l'icône (`teinteIcone` : une convention est toujours vert d'eau), sinon le module de la page ; prop `teinte` pour forcer.
+- **Indicateurs** (`StatCard`) : carte teintée + pastille pleine. `tone` = teinte de la carte, `etat` = couleur du point d'état quand elle diffère (ex. carte Conventions vert d'eau, point ambre « en attente »).
+- **Bandeau d'accueil** : couleur de l'espace (équipe bleu, étudiant vert d'eau, tuteur violet `iris`), dégradé vers le marine.
+- Les couleurs d'état (vert, ambre, rose) restent réservées aux badges, points d'état et alertes. Contrôle `tests/e2e/accessibilite.js` obligatoire après tout changement de teinte.
 Chaque badge d'état associe couleur **et** libellé (accessibilité).
 
 ## 2. Typographie et espacements

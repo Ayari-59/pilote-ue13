@@ -101,9 +101,9 @@ export default function VueEnsemble() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicateur label="Étudiants suivis" icon={GraduationCap} value={s.etudiants.length} href="/equipe/etudiants"
           hint={<span className="flex flex-wrap gap-x-2">{(["DCG1", "DCG2", "DCG3"] as Promo[]).map((p) => <span key={p} className="whitespace-nowrap">{promoLabel(p)} : <b className="text-slate-700">{s.etudiants.filter((e) => e.promo === p).length}</b></span>)}</span>} />
-        <Indicateur label="Conventions en attente" icon={Clock} tone={conventionsAttente ? "amber" : "emerald"} value={conventionsAttente} hint={aSigner ? `dont ${aSigner} à signer par l'établissement` : "Rien à signer de votre côté"} href="/equipe/conventions" />
-        <Indicateur label="Rapports à corriger" icon={FileText} tone={rapportsACorriger ? "amber" : "emerald"} value={rapportsACorriger} hint="Partie déposée, à relire" href="/equipe/dcg23" />
-        <Indicateur label="Soutenances à organiser" icon={Mic} tone={soutenancesAOrganiser ? "amber" : "emerald"} value={soutenancesAOrganiser} hint="Étudiants de DCG 3 sans créneau" href="/equipe/soutenances" />
+        <Indicateur label="Conventions en attente" icon={FileSignature} tone="jalon" etat={conventionsAttente ? "amber" : "emerald"} value={conventionsAttente} hint={aSigner ? `dont ${aSigner} à signer par l'établissement` : "Rien à signer de votre côté"} href="/equipe/conventions" />
+        <Indicateur label="Rapports à corriger" icon={FileText} tone="orange" etat={rapportsACorriger ? "amber" : "emerald"} value={rapportsACorriger} hint="Partie déposée, à relire" href="/equipe/dcg23" />
+        <Indicateur label="Soutenances à organiser" icon={Mic} tone="prune" etat={soutenancesAOrganiser ? "amber" : "emerald"} value={soutenancesAOrganiser} hint="Étudiants de DCG 3 sans créneau" href="/equipe/soutenances" />
       </div>
 
       {/* 2. Une seule liste « À traiter », trois façons de la lire */}
