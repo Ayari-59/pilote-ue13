@@ -301,8 +301,10 @@ export type TypeSupport = "Diaporama" | "Document" | "Vidéo" | "Exercice" | "Li
 export type LivrableLie = "cv-lm" | "candidatures" | "observation" | "problematiques" | "rapport" | "charte-ia" | "soutenance";
 export interface SupportCours { id: string; titre: string; url: string; type: TypeSupport }
 export interface QuestionQcm { id: string; enonce: string; choix: string[]; bonne: number; explication?: string; notion?: string }
-export interface DevoirSeance { consigne: string; dateLimite?: string; format: "lien" | "texte" | "lien-ou-texte" }
-export interface RenduDevoir { lien?: string; texte?: string; date: string; statut: "Rendu" | "Validé" | "À revoir"; commentaire?: string; corrigeLe?: string }
+/** Dossier créé pour le devoir dans le Google Drive ou le OneDrive d'un enseignant (dépôt direct des élèves) */
+export interface DossierDevoir { service: "google_drive" | "onedrive"; url?: string; proprietaire?: string; creeLe?: string }
+export interface DevoirSeance { consigne: string; dateLimite?: string; format: "lien" | "texte" | "lien-ou-texte"; dossier?: DossierDevoir }
+export interface RenduDevoir { lien?: string; texte?: string; fichier?: string; date: string; statut: "Rendu" | "Validé" | "À revoir"; commentaire?: string; corrigeLe?: string }
 export interface Seance {
   id: string;
   titre: string;
@@ -518,5 +520,5 @@ export interface AppState {
   candidatures: Candidature[];
   soutenances: Soutenance[];
   guides: Guide[];
-  cours?: SequenceCours[]; // module « Cours UE 13 » (maquette : données de démonstration)
+  cours?: SequenceCours[]; // module « Cours UE 13 » (une fiche par séquence, collection « cours » en ligne)
 }

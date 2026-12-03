@@ -246,7 +246,7 @@ async function charger(email: string, silencieux = false, etabForce?: string) {
   }
 }
 
-const COLLECTIONS = ["enseignants", "tuteurs", "etudiants", "stages", "candidatures", "soutenances", "guides"] as const;
+const COLLECTIONS = ["enseignants", "tuteurs", "etudiants", "stages", "candidatures", "soutenances", "guides", "cours"] as const;
 type Collection = (typeof COLLECTIONS)[number];
 type Element = { id: string } & Record<string, unknown>;
 
@@ -304,8 +304,8 @@ function calculerLot(avant: AppState, apres: AppState, equipe: boolean): Lot {
   if (JSON.stringify([avant.parametres?.derogations ?? {}, avant.parametres?.listes ?? {}]) !== JSON.stringify([apres.parametres?.derogations ?? {}, apres.parametres?.listes ?? {}])) lot.derogations = resumeDerogations(apres);
   const comptesTouches = new Set<string>();
   for (const col of COLLECTIONS) {
-    const a = new Map((avant[col] as unknown as Element[]).map((x) => [x.id, x]));
-    const b = new Map((apres[col] as unknown as Element[]).map((x) => [x.id, x]));
+    const a = new Map(((avant[col] ?? []) as unknown as Element[]).map((x) => [x.id, x]));
+    const b = new Map(((apres[col] ?? []) as unknown as Element[]).map((x) => [x.id, x]));
     for (const [id, el] of b) {
       const ancien = a.get(id);
       if (ancien && JSON.stringify(ancien) === JSON.stringify(el)) continue;

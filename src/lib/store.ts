@@ -11,7 +11,7 @@ import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
 import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
-import type { ListesEtablissement, NomListe, TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, SuiviPartie, TrameRapport } from "./types";
+import type { ListesEtablissement, NomListe, TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, DossierDevoir, SuiviPartie, TrameRapport } from "./types";
 
 const STORAGE_KEY = "ue13-suivi-dcg-v5";
 const ANCIENNE_CLE = "ue13-suivi-dcg-v4";
@@ -365,6 +365,11 @@ export const actions = {
     q.seances.sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
   }),
   supprimerSeance: (seqId: string, seanceId: string) => update((d) => { const q = trouverSeq(d, seqId); q.seances = q.seances.filter((x) => x.id !== seanceId); }),
+  /** Dossier Drive / OneDrive créé pour le devoir d'une séance */
+  lierDossierDevoir: (seqId: string, seanceId: string, dossier: DossierDevoir) => update((d) => {
+    const x = trouverSeq(d, seqId).seances.find((y) => y.id === seanceId);
+    if (x?.devoir) x.devoir.dossier = dossier;
+  }),
   enregistrerQcm: (seqId: string, qcm: QuestionQcm[]) => update((d) => { trouverSeq(d, seqId).qcm = qcm; }),
   marquerSeanceVue: (etudiantId: string, seanceId: string, vue: boolean) => update((d) => {
     const e = findEtu(d, etudiantId);
@@ -375,7 +380,7 @@ export const actions = {
     const e = findEtu(d, etudiantId);
     (e.suiviCours ??= { vues: [], qcm: {} }).qcm[seqId] = { score, total, date: today(), ratees };
   }),
-  rendreDevoir: (etudiantId: string, seanceId: string, r: { lien?: string; texte?: string }) => update((d) => {
+  rendreDevoir: (etudiantId: string, seanceId: string, r: { lien?: string; texte?: string; fichier?: string }) => update((d) => {
     const sc = (findEtu(d, etudiantId).suiviCours ??= { vues: [], qcm: {} });
     (sc.rendus ??= {})[seanceId] = { ...r, date: now(), statut: "Rendu" };
   }),

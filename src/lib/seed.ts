@@ -365,6 +365,6 @@ export function creerEtatVide(): AppState {
     anneeUniversitaire: "2026-2027",
     dateClotureInscriptionsDCG3: "2026-12-18",
     enseignants: [], tuteurs: [], etudiants: [], stages: [], candidatures: [], soutenances: [],
-    guides: [],
+    guides: [], cours: [],
   };
 }
