@@ -65,8 +65,8 @@ export async function PUT(req: Request) {
     const morceau = await req.arrayBuffer();
     const total = Number(r.taille);
     if (!morceau.byteLength || morceau.byteLength > MORCEAU || debut + morceau.byteLength > total) throw new ErreurCloud("Morceau invalide.");
-    const { l } = await dossier(p.etab, seance);
-    const id = await envoyerMorceau(l.service, r.session_url, morceau, debut, total);
+    const { l, dossierId } = await dossier(p.etab, seance);
+    const id = await envoyerMorceau(l, r.session_url, morceau, debut, total, `${dossierId}/${r.nom}`);
     if (debut + morceau.byteLength < total) return Response.json({ fini: false });
     if (!id) throw new ErreurCloud("Envoi incomplet : recommencez le dépôt.", 502);
     await requeteServeur("update ue13_rendus_cloud set fichier_id = $4, session_url = null, depose_le = now() where etablissement_id = $1 and seance_id = $2 and eleve_ref = $3", [p.etab, seance, p.eleve, id]);

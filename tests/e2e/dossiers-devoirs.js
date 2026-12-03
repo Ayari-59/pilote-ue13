@@ -1,4 +1,5 @@
-// Dossier Google Drive / OneDrive par devoir : liaison du compte de l'enseignant, création
+// Dossier Google Drive / OneDrive / Nuage par devoir : choix du service par l'enseignant parmi
+// ceux autorisés par l'établissement, liaison du compte, création
 // automatique du dossier, dépôt direct de l'élève (en plusieurs morceaux), consultation, droits.
 // Pile réelle (Next.js + PostgreSQL) avec un faux Google / Microsoft chargé dans le serveur :
 //   NODE_OPTIONS="--require tests/e2e/faux-cloud.js" GOOGLE_CLIENT_SECRET=gs ONEDRIVE_CLIENT_SECRET=ms next start -p 3013
@@ -57,9 +58,12 @@ async function nouvelleSeance(p, titre, consigne) {
   await p.locator('input[type=file]').setInputFiles(IMP + '/eleves.csv'); await p.waitForTimeout(600);
   await p.getByRole('button', { name: /^Importer \d/ }).click(); await settle(p);
   await pool.query("update ue13_etablissements set stockage = 'google_drive' where id = 'principal'");
-  await p.goto(B + 'equipe/cours'); await p.waitForSelector('text=Reliez votre Google Drive', { timeout: 10000 });
+  await p.goto(B + 'equipe/cours'); await p.waitForSelector('text=Où voulez-vous recevoir les devoirs', { timeout: 10000 });
   ok('cours en ligne : plus de bandeau « Maquette »', !(await p.locator('main').innerText()).includes('Contenu d\'exemple'));
-  await p.screenshot({ path: C + '1-relier-drive.png' });
+  const choixTxt = await p.locator('main').innerText();
+  ok('choix proposé : Google Drive, OneDrive et Nuage (tous autorisés par défaut)', ['Relier mon Google Drive', 'Relier mon OneDrive', 'Relier mon Nuage'].every((x) => choixTxt.includes(x)));
+  ok('Google Drive conseillé (stockage de l\'établissement)', (await p.locator('li', { hasText: 'Google Drive' }).first().innerText()).includes('Conseillé'));
+  await p.screenshot({ path: C + '1-choisir-service.png' });
   await p.getByRole('button', { name: 'Relier mon Google Drive' }).click();
   await p.waitForSelector('text=Dépôt des devoirs dans votre Google Drive', { timeout: 10000 });
   ok('compte Google relié et affiché', (await p.locator('main').innerText()).includes('prof.drive@gmail.com'));
@@ -136,9 +140,9 @@ async function nouvelleSeance(p, titre, consigne) {
   ok('équipe : fichier servi par SupStage', lp.ok() && (await lp.text()) === 'docx v2');
   await m.getByRole('button', { name: 'Fermer' }).last().click();
 
-  // 6. OneDrive : l'établissement change de service, nouveau devoir
-  await pool.query("update ue13_etablissements set stockage = 'onedrive' where id = 'principal'");
-  await p.reload(); await p.waitForSelector('text=Reliez votre OneDrive', { timeout: 10000 });
+  // 6. L'enseignant change de service : OneDrive pour ses nouveaux devoirs
+  await p.getByRole('button', { name: 'Changer de service' }).click();
+  await p.waitForSelector('text=Changer de service pour les nouveaux devoirs');
   await p.getByRole('button', { name: 'Relier mon OneDrive' }).click();
   await p.waitForSelector('text=Dépôt des devoirs dans votre OneDrive', { timeout: 10000 });
   d = await nouvelleSeance(p, 'Préparer un entretien', 'Listez trois questions à poser au tuteur.');
@@ -154,6 +158,73 @@ async function nouvelleSeance(p, titre, consigne) {
   const r3 = (await q('select * from ue13_rendus_cloud where seance_id = $1', [dos2.seance_id]))[0];
   els = cloud().elements;
   ok('OneDrive : « MARTIN Léa.pdf » complet dans le dossier', els[r3?.fichier_id]?.nom === 'MARTIN Léa.pdf' && els[r3.fichier_id].parent === dos2.dossier_id && els[r3.fichier_id].octets === pdf.length);
+  ok('liaison Google gardée (inactive) : le rendu du 1er devoir s\'ouvre toujours', (await prof.ctx.request.get(B + rendu.lien.replace(/^\//, ''))).ok()
+    && (await q("select service, actif from ue13_liaisons_cloud order by service")).map((x) => `${x.service}:${x.actif}`).join(',') === 'google_drive:false,onedrive:true');
+
+  // 7. Nuage apps.education.fr : mot de passe d'application, WebDAV
+  await p.getByRole('button', { name: 'Changer de service' }).click();
+  await p.getByRole('button', { name: 'Relier mon Nuage' }).click();
+  const f = p.getByRole('form', { name: 'Relier mon Nuage' });
+  await f.getByLabel('Adresse de votre Nuage').fill('https://evil.exemple.com');
+  await f.getByLabel('Nom d\'utilisateur').fill('prof.nuage');
+  await f.getByLabel('Mot de passe d\'application').fill('mauvais');
+  await f.getByRole('button', { name: 'Relier mon Nuage' }).click();
+  await p.waitForSelector('text=seul le Nuage apps.education.fr est accepté');
+  ok('Nuage : adresse hors apps.education.fr refusée', true);
+  ok('Nuage (serveur) : adresse hors apps.education.fr refusée', (await prof.ctx.request.post(B + 'api/cloud/nuage', { data: { etab: 'principal', serveur: 'http://169.254.169.254', identifiant: 'a', motDePasse: 'b' } })).status() === 400);
+  await f.getByLabel('Adresse de votre Nuage').fill('https://nuage03.apps.education.fr/apps/files/?dir=/');
+  await f.getByRole('button', { name: 'Relier mon Nuage' }).click();
+  await p.waitForSelector('text=mot de passe d\'application refusé');
+  ok('Nuage : mauvais mot de passe d\'application refusé', true);
+  await f.getByLabel('Mot de passe d\'application').fill('app-pass-123');
+  await p.screenshot({ path: C + '8-relier-nuage.png' });
+  await f.getByRole('button', { name: 'Relier mon Nuage' }).click();
+  await p.waitForSelector('text=Dépôt des devoirs dans votre Nuage', { timeout: 10000 });
+  const ln = (await q("select compte, jeton, serveur, utilisateur, actif from ue13_liaisons_cloud where service = 'nuage'"))[0];
+  ok('Nuage relié : serveur normalisé, mot de passe chiffré', ln?.serveur === 'https://nuage03.apps.education.fr' && ln.utilisateur === 'uid-prof' && ln.actif && !ln.jeton.includes('app-pass'));
+  d = await nouvelleSeance(p, 'Synthèse de documents', 'Rédigez une note de synthèse.');
+  await d.getByRole('button', { name: 'Enregistrer' }).click();
+  await p.waitForSelector('a:has-text("Dossier Nuage")', { timeout: 10000 }); await settle(p);
+  await p.screenshot({ path: C + '9-nuage-actif.png' });
+  const dos3 = (await q("select * from ue13_dossiers_devoirs where service = 'nuage'"))[0];
+  ok('Nuage : dossier /SupStage/DCG 1 — 2026-2027/Synthèse de documents', dos3?.dossier_id === '/SupStage/DCG 1 — 2026-2027/Synthèse de documents' && cloud().nuage.dossiers.includes(dos3.dossier_id));
+  ok('Nuage : lien vers le dossier dans le Nuage', dos3?.dossier_url.startsWith('https://nuage03.apps.education.fr/apps/files/?dir='));
+  await pe.reload(); await pe.waitForSelector('text=Synthèse de documents', { timeout: 10000 });
+  const bloc3 = pe.locator('div.rounded-xl', { hasText: 'Synthèse de documents' }).last();
+  await bloc3.locator('input[aria-label="Fichier du devoir"]').setInputFiles({ name: 'synthese.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await pe.waitForSelector('text=Devoir déposé dans le dossier de votre enseignant', { timeout: 20000 }); await settle(pe);
+  const cible = dos3.dossier_id + '/MARTIN Léa.pdf';
+  ok('Nuage : « MARTIN Léa.pdf » complet (deux morceaux assemblés)', cloud().nuage.fichiers[cible] === pdf.length && cloud().appels.some((x) => x.startsWith('MOVE nuage03.apps.education.fr/remote.php/dav/uploads/uid-prof/')));
+  const r4 = (await q('select * from ue13_rendus_cloud where seance_id = $1', [dos3.seance_id]))[0];
+  const lien4 = `api/devoirs/fichier?etab=principal&seance=${dos3.seance_id}&eleve=${r4.eleve_ref}`;
+  const l4 = await prof.ctx.request.get(B + lien4);
+  ok('Nuage : équipe ouvre le fichier via SupStage', l4.ok() && (await l4.body()).length === pdf.length);
+  ok('Nuage : camarade refusé', (await (await session(browser, 'hugo.petit@etu.exemple.fr')).ctx.request.get(B + lien4)).status() === 403);
+
+  // 8. Revenir à un service déjà relié (sans nouvelle autorisation)
+  await p.getByRole('button', { name: 'Changer de service' }).click();
+  await p.getByRole('button', { name: 'Utiliser Google Drive' }).click();
+  await p.waitForSelector('text=Dépôt des devoirs dans votre Google Drive', { timeout: 10000 });
+  ok('retour à Google Drive sans nouvelle autorisation', (await q("select service from ue13_liaisons_cloud where actif"))[0]?.service === 'google_drive');
+
+  // 9. Administrateur : services autorisés
+  await p.goto(B + 'admin/reglages'); await p.waitForSelector('text=Dossiers des devoirs', { timeout: 10000 });
+  await p.getByRole('checkbox', { name: 'Google Drive' }).scrollIntoViewIfNeeded();
+  await p.getByRole('checkbox', { name: 'Google Drive' }).uncheck(); await settle(p);
+  await p.getByRole('checkbox', { name: 'OneDrive' }).uncheck(); await settle(p);
+  ok('réglage : dernier service non décochable', await p.getByRole('checkbox', { name: 'Nuage apps.education.fr' }).isDisabled());
+  await p.screenshot({ path: C + '10-admin-services.png' });
+  const cfg = (await q("select data->'parametres'->'devoirs' d from ue13_objets where collection = 'config'"))[0]?.d;
+  ok('réglage enregistré en base : Nuage seul, conseillé', cfg?.services?.join() === 'nuage' && cfg?.defaut === 'nuage');
+  ok('connexion Google refusée (service non autorisé)', (await prof.ctx.request.get(B + 'api/cloud/connexion?etab=principal&service=google_drive', { maxRedirects: 0 })).headers().location.includes('cloud=erreur'));
+  await p.goto(B + 'equipe/cours'); await p.waitForSelector('text=Où voulez-vous recevoir les devoirs', { timeout: 10000 });
+  const t9 = await p.locator('main').innerText();
+  ok('enseignant : seul le Nuage proposé, Google Drive (non autorisé) n\'est plus actif', t9.includes('Utiliser Nuage') && (await p.getByRole('list', { name: 'Services de dépôt' }).locator('li').count()) === 1);
+  await p.getByRole('button', { name: 'Utiliser Nuage' }).click();
+  await p.waitForSelector('text=Dépôt des devoirs dans votre Nuage', { timeout: 10000 });
+  await p.goto(B + 'admin/reglages'); await p.waitForSelector('text=Dossiers des devoirs');
+  await p.getByRole('checkbox', { name: 'Google Drive' }).check(); await p.getByRole('checkbox', { name: 'OneDrive' }).check(); await settle(p);
+  await p.goto(B + 'equipe/cours'); await p.waitForSelector('text=Dépôt des devoirs dans votre Nuage', { timeout: 10000 });
   // Téléphone (élève)
   const mob = await session(browser, 'lea.martin@etu.exemple.fr', true);
   await mob.p.goto(B + 'etudiant/cours'); await mob.p.waitForSelector('text=Rédiger un mail professionnel', { timeout: 15000 });
@@ -161,10 +232,10 @@ async function nouvelleSeance(p, titre, consigne) {
   await mob.p.screenshot({ path: C + '7-eleve-mobile.png' });
   await mob.ctx.close();
 
-  // 7. Délier
+  // 10. Délier le Nuage
   await p.getByRole('button', { name: 'Délier' }).click();
-  await p.waitForSelector('text=Reliez votre OneDrive', { timeout: 10000 });
-  ok('compte délié : liaison supprimée', (await q("select count(*)::int n from ue13_liaisons_cloud where service = 'onedrive'"))[0].n === 0);
+  await p.waitForSelector('text=Où voulez-vous recevoir les devoirs', { timeout: 10000 });
+  ok('Nuage délié : liaison supprimée, les autres restent', (await q("select string_agg(service, ',' order by service) s from ue13_liaisons_cloud"))[0].s === 'google_drive,onedrive');
   ok('pas d\'erreur console (équipe)', prof.errs.length === 0); if (prof.errs.length) console.log(prof.errs);
 
   await browser.close(); await pool.end();

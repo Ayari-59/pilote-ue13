@@ -1,12 +1,12 @@
 "use client";
-// Interface des dossiers de devoirs Google Drive / OneDrive : liaison du compte de l'enseignant,
+// Interface des dossiers de devoirs Google Drive / OneDrive / Nuage : liaison du compte de l'enseignant,
 // création du dossier d'un devoir, dépôt direct du rendu par l'élève.
-import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, FolderOpen, FolderPlus, Link2, Loader2, Unlink, UploadCloud } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CheckCircle2, FolderOpen, FolderPlus, Link2, Loader2, Repeat, ShieldCheck, Unlink, UploadCloud, X } from "lucide-react";
 import { actions, getState } from "@/lib/store";
 import type { Seance, SequenceCours } from "@/lib/types";
-import { EXTENSIONS_RENDU, LIBELLE_SERVICE, cheminDossier, creerDossier, delierCompte, deposerRendu, rafraichirLiaison, relierCompte, serviceDossiers, useLiaison } from "@/lib/devoirsCloud";
-import { Button, cx, toast } from "./ui";
+import { DETAIL_SERVICE, EXTENSIONS_RENDU, LIBELLE_SERVICE, cheminDossier, choisirService, creerDossier, delierCompte, deposerRendu, rafraichirLiaison, relierCompte, relierNuage, useLiaison, type EtatService } from "@/lib/devoirsCloud";
+import { Badge, Button, Field, Input, cx, toast } from "./ui";
 
 /** Crée le dossier du devoir d'une séance et l'enregistre ; renvoie false si impossible */
 export async function creerDossierSeance(seq: SequenceCours, seance: Seance, silencieux = false): Promise<boolean> {
@@ -20,9 +20,11 @@ export async function creerDossierSeance(seq: SequenceCours, seance: Seance, sil
   return true;
 }
 
-/** Bandeau de la page Cours (équipe) : état de la liaison Drive / OneDrive de l'enseignant */
+/** Bandeau de la page Cours (équipe) : service où l'enseignant reçoit les devoirs */
 export function BandeauStockageDevoirs() {
   const l = useLiaison();
+  const [choix, setChoix] = useState(false);
+  const [nuage, setNuage] = useState(false);
   const [occupe, setOccupe] = useState(false);
   // Retour de Google / Microsoft : …?cloud=ok&compte=… ou ?cloud=erreur&message=…
   useEffect(() => {
@@ -34,39 +36,121 @@ export function BandeauStockageDevoirs() {
     window.history.replaceState(null, "", window.location.pathname);
     void rafraichirLiaison();
   }, []);
-  const service = l.service ?? serviceDossiers();
-  if (!service) return null;
-  const nom = LIBELLE_SERVICE[service];
-  return (
-    <div className={cx("mt-5 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 ring-1", l.relie ? "bg-emerald-50/70 ring-emerald-200" : "bg-sky-50/70 ring-sky-200")}>
-      <FolderOpen className={cx("h-5 w-5 shrink-0", l.relie ? "text-emerald-700" : "text-sky-700")} />
-      <div className="min-w-0 flex-1 text-sm">
-        {!l.charge ? <p className="text-slate-600">Vérification de votre {nom}…</p>
-          : l.relie ? <><p className="font-semibold text-emerald-900">Dépôt des devoirs dans votre {nom}{l.compte && <span className="font-normal"> · {l.compte}</span>}</p>
-            <p className="text-emerald-900/80">Chaque devoir a son dossier « SupStage › promo › devoir ». Les élèves y déposent leur fichier depuis SupStage, sans compte {service === "google_drive" ? "Google" : "Microsoft"} ni partage à régler.</p></>
-          : !l.configure ? <p className="text-slate-700"><b>{nom}</b> n&apos;est pas encore activé sur le serveur pour le dépôt des devoirs. Les élèves rendent un lien ou un texte en attendant.</p>
-          : <><p className="font-semibold text-sky-900">Reliez votre {nom} pour recevoir les devoirs dans un dossier</p>
-            <p className="text-sky-900/80">Une seule fois : SupStage ne voit que les dossiers et fichiers qu&apos;il crée lui-même dans votre {nom}.</p></>}
+  if (!l.services.length) return null;
+  const actif = l.services.find((x) => x.actif);
+  if (!l.charge) return <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">Vérification de votre espace de dépôt des devoirs…</div>;
+
+  if (actif && !choix) {
+    const nom = LIBELLE_SERVICE[actif.service];
+    return (
+      <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-50/70 px-4 py-3 ring-1 ring-emerald-200">
+        <FolderOpen className="h-5 w-5 shrink-0 text-emerald-700" />
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="font-semibold text-emerald-900">Dépôt des devoirs dans votre {nom}{actif.compte && <span className="font-normal"> · {actif.compte}</span>}</p>
+          <p className="text-emerald-900/80">Chaque devoir a son dossier « SupStage › promo › devoir ». Les élèves y déposent leur fichier depuis SupStage, sans compte ni partage à régler.</p>
+        </div>
+        {l.services.length > 1 && <Button size="sm" variant="secondary" icon={Repeat} onClick={() => setChoix(true)}>Changer de service</Button>}
+        <Button size="sm" variant="ghost" icon={Unlink} disabled={occupe} onClick={async () => { setOccupe(true); await delierCompte(actif.service); setOccupe(false); toast(`${nom} délié`, "info"); }}>Délier</Button>
       </div>
-      {l.charge && l.configure && (l.relie
-        ? <Button size="sm" variant="ghost" icon={Unlink} disabled={occupe} onClick={async () => { setOccupe(true); await delierCompte(); setOccupe(false); toast(`${nom} délié`, "info"); }}>Délier</Button>
-        : <Button size="sm" icon={Link2} onClick={relierCompte}>Relier mon {nom}</Button>)}
+    );
+  }
+
+  const utiliser = async (x: EtatService) => {
+    if (x.relie) { setOccupe(true); await choisirService(x.service); setOccupe(false); setChoix(false); toast(`Nouveaux devoirs : dossiers créés dans votre ${LIBELLE_SERVICE[x.service]}`); return; }
+    if (x.service === "nuage") { setNuage(true); return; }
+    relierCompte(x.service);
+  };
+  return (
+    <div className="mt-5 rounded-xl bg-sky-50/70 px-4 py-4 ring-1 ring-sky-200">
+      <div className="flex items-start gap-3">
+        <FolderOpen className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="font-semibold text-sky-900">{actif ? "Changer de service pour les nouveaux devoirs" : "Où voulez-vous recevoir les devoirs de vos élèves ?"}</p>
+          <p className="text-sky-900/80">{actif
+            ? "Les devoirs déjà créés gardent leur dossier ; les nouveaux iront dans le service choisi."
+            : "Reliez une seule fois l'espace de votre choix : SupStage y crée un dossier par devoir et y dépose les fichiers des élèves."}</p>
+        </div>
+        {actif && <Button size="sm" variant="ghost" icon={X} onClick={() => { setChoix(false); setNuage(false); }}>Annuler</Button>}
+      </div>
+      <ul aria-label="Services de dépôt" className="mt-3 grid gap-2 sm:grid-cols-3">
+        {l.services.map((x) => (
+          <li key={x.service} className={cx("flex flex-col rounded-lg bg-white p-3 ring-1", x.actif ? "ring-emerald-300" : "ring-slate-200")}>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-sm font-semibold text-slate-900">{LIBELLE_SERVICE[x.service]}</span>
+              {l.defaut === x.service && l.services.length > 1 && <Badge tone="sky">Conseillé</Badge>}
+            </div>
+            <p className="mt-0.5 flex-1 text-xs text-slate-500">{DETAIL_SERVICE[x.service]}{x.relie && x.compte ? ` · relié : ${x.compte}` : ""}</p>
+            <div className="mt-2">
+              {x.actif ? <Badge tone="emerald" icon={CheckCircle2}>Utilisé actuellement</Badge>
+                : !x.configure ? <p className="text-xs text-slate-500">Pas encore activé sur le serveur.</p>
+                : <Button size="sm" variant={x.relie || l.defaut === x.service ? "primary" : "secondary"} icon={Link2} disabled={occupe}
+                    onClick={() => void utiliser(x)}>{x.relie ? `Utiliser ${LIBELLE_SERVICE[x.service]}` : `Relier mon ${LIBELLE_SERVICE[x.service]}`}</Button>}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {nuage && <FormulaireNuage onFin={(ok) => { setNuage(false); if (ok) setChoix(false); }} />}
     </div>
+  );
+}
+
+/** Liaison du Nuage apps.education.fr : adresse, nom d'utilisateur et mot de passe d'application */
+function FormulaireNuage({ onFin }: { onFin: (ok: boolean) => void }) {
+  const [serveur, setServeur] = useState("");
+  const [identifiant, setIdentifiant] = useState("");
+  const [mdp, setMdp] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const envoyer = async (e: FormEvent) => {
+    e.preventDefault();
+    setOccupe(true); setErreur(null);
+    const r = await relierNuage(serveur, identifiant, mdp);
+    setOccupe(false);
+    if (!r.ok) { setErreur(r.message); return; }
+    setMdp("");
+    toast(`Nuage relié : ${r.compte}. Les dossiers des devoirs seront créés automatiquement.`);
+    onFin(true);
+  };
+  return (
+    <form onSubmit={envoyer} className="mt-3 rounded-lg bg-white p-4 ring-1 ring-slate-200" aria-label="Relier mon Nuage">
+      <p className="text-sm font-semibold text-slate-900">Relier votre Nuage apps.education.fr</p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-slate-600">
+        <li>Ouvrez votre Nuage, cliquez sur votre avatar (en haut à droite) puis <b>Paramètres personnels › Sécurité</b>.</li>
+        <li>En bas de la page, saisissez <b>SupStage</b> comme nom d&apos;application puis cliquez sur <b>Créer un nouveau mot de passe d&apos;application</b>.</li>
+        <li>Copiez ici le <b>nom d&apos;utilisateur</b> et le <b>mot de passe</b> affichés, ainsi que l&apos;adresse de votre Nuage (barre d&apos;adresse du navigateur).</li>
+      </ol>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <Field label="Adresse de votre Nuage" hint="Par exemple https://nuage03.apps.education.fr">
+          <Input value={serveur} onChange={(e) => setServeur(e.target.value)} placeholder="https://nuage…apps.education.fr" autoComplete="url" required />
+        </Field>
+        <Field label="Nom d'utilisateur">
+          <Input value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} autoComplete="off" spellCheck={false} required />
+        </Field>
+        <Field label="Mot de passe d'application">
+          <Input type="password" value={mdp} onChange={(e) => setMdp(e.target.value)} autoComplete="new-password" required />
+        </Field>
+      </div>
+      {erreur && <p role="alert" className="mt-2 text-xs text-rose-700">{erreur}</p>}
+      <p className="mt-2 flex items-start gap-1.5 text-xs text-slate-500"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />Ce n&apos;est pas votre mot de passe académique : il ne sert qu&apos;à SupStage, il est chiffré et vous pouvez le révoquer à tout moment dans votre Nuage.</p>
+      <div className="mt-3 flex gap-2">
+        <Button type="submit" size="sm" icon={occupe ? Loader2 : Link2} disabled={occupe}>{occupe ? "Vérification…" : "Relier mon Nuage"}</Button>
+        <Button size="sm" variant="ghost" onClick={() => onFin(false)}>Annuler</Button>
+      </div>
+    </form>
   );
 }
 
 /** Rappel dans l'éditeur de séance : où le dossier du devoir sera créé */
 export function InfoDossierEditeur({ seq, seance }: { seq: SequenceCours; seance: Seance }) {
   const l = useLiaison();
-  const service = l.service ?? serviceDossiers();
-  if (!service) return null;
+  if (!l.services.length) return null;
   const d = seance.devoir?.dossier;
   return (
     <p className="mt-3 flex items-start gap-2 rounded-lg bg-white px-3 py-2 text-xs text-slate-600 ring-1 ring-slate-200">
       <FolderOpen className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
       {d ? <span>Les élèves déposent leur fichier dans le dossier du devoir ({LIBELLE_SERVICE[d.service]}{d.proprietaire ? ` de ${d.proprietaire}` : ""}).</span>
-        : l.relie ? <span>À l&apos;enregistrement, un dossier <b>SupStage › {cheminDossier(seq.promo, getState().anneeUniversitaire, seance.titre || "titre de la séance").join(" › ")}</b> sera créé dans votre {LIBELLE_SERVICE[service]}. Chaque élève y déposera son fichier, nommé « NOM Prénom ».</span>
-        : <span>Reliez votre {LIBELLE_SERVICE[service]} (bandeau en haut de la page) pour qu&apos;un dossier de dépôt soit créé pour ce devoir. Sans cela, les élèves rendent un lien ou un texte.</span>}
+        : l.actif ? <span>À l&apos;enregistrement, un dossier <b>SupStage › {cheminDossier(seq.promo, getState().anneeUniversitaire, seance.titre || "titre de la séance").join(" › ")}</b> sera créé dans votre {LIBELLE_SERVICE[l.actif]}. Chaque élève y déposera son fichier, nommé « NOM Prénom ».</span>
+        : <span>Reliez votre Google Drive, OneDrive ou Nuage (bandeau en haut de la page) pour qu&apos;un dossier de dépôt soit créé pour ce devoir. Sans cela, les élèves rendent un lien ou un texte.</span>}
     </p>
   );
 }
@@ -83,7 +167,7 @@ export function DossierSeance({ seq, seance }: { seq: SequenceCours; seance: Sea
       <FolderOpen className="h-3.5 w-3.5" />Dossier {LIBELLE_SERVICE[d.service]}
     </a>
   );
-  if (!l.relie || !serviceDossiers()) return null;
+  if (!l.actif) return null;
   return (
     <button type="button" disabled={enCours} onClick={async () => { setEnCours(true); await creerDossierSeance(seq, seance); setEnCours(false); }}
       className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-300 hover:bg-sky-50 disabled:opacity-60">
