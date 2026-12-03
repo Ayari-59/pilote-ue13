@@ -9,6 +9,7 @@ import { Badge, Button, Card, EmptyState, Input, Modal, PageHeader, ProgressBar,
 import { SelecteursCloud } from "@/components/Depot";
 import { lienValide } from "@/lib/documents";
 import { useRouter } from "next/navigation";
+import { DepotRenduDossier } from "@/components/DossiersDevoirs";
 
 function Devoir({ e, seance }: { e: Etudiant; seance: Seance }) {
   const d = seance.devoir!;
@@ -19,6 +20,7 @@ function Devoir({ e, seance }: { e: Etudiant; seance: Seance }) {
   const enRetard = !r && !!d.dateLimite && d.dateLimite < today();
   const okLien = lienValide(lien), okTexte = texte.trim().length >= 10;
   const valide = d.format === "lien" ? okLien : d.format === "texte" ? okTexte : okLien || okTexte;
+  const dossier = !!d.dossier && d.format !== "texte"; // dépôt direct dans le dossier du devoir
   return (
     <div className="mt-3 rounded-lg bg-sky-50/70 p-3 ring-1 ring-sky-200/70">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -29,19 +31,23 @@ function Devoir({ e, seance }: { e: Etudiant; seance: Seance }) {
       {r?.commentaire && <p className="mt-2 rounded-md bg-white px-2.5 py-1.5 text-sm text-slate-700 ring-1 ring-slate-200"><b>Retour de l&apos;équipe :</b> {r.commentaire}</p>}
       {r && !edition && (
         <div className="mt-2 text-sm text-slate-600">
-          {r.lien && <a href={r.lien} target="_blank" rel="noopener noreferrer" className="mr-3 inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline"><ExternalLink className="h-3.5 w-3.5" />Mon document</a>}
+          {r.lien && <a href={r.lien} target="_blank" rel="noopener noreferrer" className="mr-3 inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline"><ExternalLink className="h-3.5 w-3.5" />{r.fichier ?? "Mon document"}</a>}
+          {!r.lien && r.fichier && <span className="mr-3 inline-flex items-center gap-1 font-medium text-slate-800"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />{r.fichier}</span>}
           {r.texte && <span className="italic">« {r.texte.slice(0, 120)}{r.texte.length > 120 ? "…" : ""} »</span>}
           {r.statut === "Rendu" && <button type="button" className="ml-3 text-xs text-sky-800 hover:underline" onClick={() => setEdition(true)}>Modifier mon rendu</button>}
         </div>
       )}
       {edition && (
         <div className="mt-2 space-y-2">
-          {d.format !== "texte" && (<>
+          {dossier && <DepotRenduDossier etudiantId={e.id} seance={seance} onDepose={(x) => {
+            actions.rendreDevoir(e.id, seance.id, { lien: x.lien, fichier: x.fichier, texte: okTexte ? texte.trim() : undefined }); setEdition(false); toast("Devoir déposé dans le dossier de votre enseignant");
+          }} />}
+          {!dossier && d.format !== "texte" && (<>
             <Input aria-label="Lien de mon devoir" placeholder="Lien de partage https://…" value={lien} onChange={(ev) => setLien(ev.target.value)} />
             <SelecteursCloud onChoisi={(f) => setLien(f.url)} />
           </>)}
           {d.format !== "lien" && <Textarea aria-label="Texte de mon devoir" rows={3} placeholder="Votre réponse" value={texte} onChange={(ev) => setTexte(ev.target.value)} />}
-          <Button size="sm" icon={Send} disabled={!valide} onClick={() => { actions.rendreDevoir(e.id, seance.id, { lien: okLien ? lien.trim() : undefined, texte: okTexte ? texte.trim() : undefined }); setEdition(false); toast("Devoir rendu"); }}>Rendre le devoir</Button>
+          {!(dossier && d.format === "lien") && <Button size="sm" icon={Send} disabled={dossier ? !okTexte : !valide} onClick={() => { actions.rendreDevoir(e.id, seance.id, dossier ? { lien: r?.lien, fichier: r?.fichier, texte: texte.trim() } : { lien: okLien ? lien.trim() : undefined, texte: okTexte ? texte.trim() : undefined }); setEdition(false); toast("Devoir rendu"); }}>{dossier ? "Rendre ma réponse écrite" : "Rendre le devoir"}</Button>}
         </div>
       )}
     </div>

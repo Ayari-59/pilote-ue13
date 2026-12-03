@@ -8,6 +8,9 @@ import type { DevoirSeance, LivrableLie, Promo, QuestionQcm, Seance, SequenceCou
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, Modal, PageHeader, ProgressBar, Select, StatCard, Tabs, Textarea, toast } from "@/components/ui";
 import { SelecteursCloud } from "@/components/Depot";
 import { lienValide } from "@/lib/documents";
+import { useStatutCloud } from "@/lib/cloud";
+import { serviceDossiers } from "@/lib/devoirsCloud";
+import { BandeauStockageDevoirs, DossierSeance, InfoDossierEditeur, creerDossierSeance } from "@/components/DossiersDevoirs";
 
 const TYPES: TypeSupport[] = ["Diaporama", "Document", "Vidéo", "Exercice", "Lien"];
 const lignes = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -24,7 +27,12 @@ function EditeurSeance({ seq, seance, onClose }: { seq: SequenceCours; seance: S
       footer={<>
         {seance.titre && <Button variant="ghost" icon={Trash2} onClick={() => { actions.supprimerSeance(seq.id, seance.id); toast("Séance supprimée", "info"); onClose(); }}>Supprimer</Button>}
         <Button variant="secondary" onClick={onClose}>Annuler</Button>
-        <Button disabled={!ok} onClick={() => { actions.enregistrerSeance(seq.id, { ...f, titre: f.titre.trim(), objectifs: lignes(obj), notions: lignes(not) }); toast("Séance enregistrée"); onClose(); }}>Enregistrer</Button>
+        <Button disabled={!ok} onClick={() => {
+          const x = { ...f, titre: f.titre.trim(), objectifs: lignes(obj), notions: lignes(not) };
+          actions.enregistrerSeance(seq.id, x); toast("Séance enregistrée"); onClose();
+          // Nouveau devoir : son dossier de dépôt est créé dans le Drive / OneDrive de l'enseignant
+          if (x.devoir && !x.devoir.dossier && serviceDossiers()) void creerDossierSeance(seq, x, true);
+        }}>Enregistrer</Button>
       </>}>
       <div className="grid gap-4 sm:grid-cols-[1fr_160px_120px]">
         <Field label="Titre de la séance"><Input value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} placeholder="ex. Le schéma de la communication" /></Field>
@@ -84,11 +92,12 @@ function EditeurSeance({ seq, seance, onClose }: { seq: SequenceCours; seance: S
             <Field label="Date limite"><Input type="date" value={f.devoir.dateLimite ?? ""} onChange={(e) => setF({ ...f, devoir: { ...f.devoir!, dateLimite: e.target.value || undefined } })} /></Field>
             <Field label="Forme du rendu">
               <Select value={f.devoir.format} onChange={(e) => setF({ ...f, devoir: { ...f.devoir!, format: e.target.value as DevoirSeance["format"] } })}>
-                <option value="lien-ou-texte">Lien ou texte</option><option value="lien">Lien (document en ligne)</option><option value="texte">Texte court</option>
+                <option value="lien-ou-texte">Document ou texte</option><option value="lien">Document (fichier ou lien)</option><option value="texte">Texte court</option>
               </Select>
             </Field>
           </div>
         )}
+        {f.devoir && f.devoir.format !== "texte" && <InfoDossierEditeur seq={seq} seance={f} />}
       </div>
       <label className="mt-5 flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" className="h-5 w-5 rounded border-slate-300 text-indigo-600" checked={f.publiee} onChange={(e) => setF({ ...f, publiee: e.target.checked })} />
@@ -144,6 +153,7 @@ function RendusDevoir({ promo, seance, onClose }: { promo: Promo; seance: Seance
   return (
     <Modal open onClose={onClose} size="lg" title={`Devoir — ${seance.titre}`} footer={<Button onClick={onClose}>Fermer</Button>}>
       <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200/70"><b>Consigne :</b> {seance.devoir?.consigne}{seance.devoir?.dateLimite && <> · à rendre le {formatDate(seance.devoir.dateLimite)}</>}</p>
+      {seance.devoir?.dossier?.url && <a href={seance.devoir.dossier.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-sky-800 hover:underline"><ExternalLink className="h-3.5 w-3.5" />Ouvrir le dossier du devoir</a>}
       <ul className="mt-4 divide-y divide-slate-100">
         {eleves.map((e) => {
           const r = e.suiviCours?.rendus?.[seance.id];
@@ -156,7 +166,8 @@ function RendusDevoir({ promo, seance, onClose }: { promo: Promo; seance: Seance
               </div>
               {r && (
                 <div className="mt-2 space-y-2">
-                  {r.lien && <a href={r.lien} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"><ExternalLink className="h-3.5 w-3.5" />Ouvrir le document rendu</a>}
+                  {r.lien && <a href={r.lien} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"><ExternalLink className="h-3.5 w-3.5" />{r.fichier ? `Ouvrir ${r.fichier}` : "Ouvrir le document rendu"}</a>}
+                  {!r.lien && r.fichier && <p className="text-sm text-slate-700">Fichier déposé : <b>{r.fichier}</b></p>}
                   {r.texte && <p className="whitespace-pre-line rounded-lg bg-white px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200">{r.texte}</p>}
                   {r.commentaire && <p className="text-xs text-slate-500">Votre retour : {r.commentaire}</p>}
                   <div className="flex flex-wrap items-center gap-2">
@@ -176,6 +187,7 @@ function RendusDevoir({ promo, seance, onClose }: { promo: Promo; seance: Seance
 
 export default function CoursEquipe() {
   const s = useAppState();
+  const enLigne = useStatutCloud().etat === "pret";
   const [promo, setPromo] = useState<Promo>("DCG1");
   const [edit, setEdit] = useState<{ seq: SequenceCours; seance: Seance } | null>(null);
   const [qcm, setQcm] = useState<SequenceCours | null>(null);
@@ -194,7 +206,8 @@ export default function CoursEquipe() {
       <PageHeader eyebrow="Ressources" icon={Library} title="Cours UE 13"
         subtitle="Progression par promotion : séquences, séances datées, supports en lien, livrable préparé et auto-évaluation."
         actions={<Button icon={Plus} onClick={() => setNouvelle("")}>Nouvelle séquence</Button>} />
-      <Callout tone="amber" title="Maquette">Contenu d&apos;exemple pour valider le principe. Les séquences et séances sont à remplacer par la progression de votre équipe.</Callout>
+      {!enLigne && <Callout tone="amber" title="Maquette">Contenu d&apos;exemple pour valider le principe. Les séquences et séances sont à remplacer par la progression de votre équipe.</Callout>}
+      <BandeauStockageDevoirs />
       <div className="mt-5"><Tabs active={promo} onChange={setPromo} tabs={[{ id: "DCG1", label: "DCG 1" }, { id: "DCG2", label: "DCG 2" }, { id: "DCG3", label: "DCG 3" }]} /></div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -256,6 +269,7 @@ export default function CoursEquipe() {
                         <button type="button" onClick={() => setRendus(x)} className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
                           <Badge tone={d.aCorriger ? "amber" : "sky"} icon={PenSquare}>Devoir : {d.rendus}/{d.eleves} rendu(s){d.aCorriger ? ` · ${d.aCorriger} à corriger` : ""}</Badge>
                         </button>); })()}
+                      <DossierSeance seq={seq} seance={x} />
                       {x.publiee ? <Badge tone="emerald" icon={Eye}>Publiée</Badge> : <Badge icon={EyeOff}>Brouillon</Badge>}
                     </div>
                     <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEdit({ seq, seance: x })}>Modifier</Button>
