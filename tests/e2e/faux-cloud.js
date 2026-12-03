@@ -1,4 +1,4 @@
-// Faux Google Drive / OneDrive pour les tests : chargé dans le serveur Next.js avec
+// Faux Google Drive / OneDrive / Nuage (Nextcloud) pour les tests : chargé dans le serveur Next.js avec
 //   NODE_OPTIONS="--require ./tests/e2e/faux-cloud.js" next start -p 3013
 // Il remplace fetch() pour les adresses de Google et Microsoft (jetons, dossiers, envoi en
 // plusieurs morceaux, lecture, corbeille) et écrit son contenu dans FAUX_CLOUD_ETAT (JSON)
@@ -6,9 +6,9 @@
 const { writeFileSync } = require('node:fs');
 const FICHIER = process.env.FAUX_CLOUD_ETAT || '/var/tmp/e2e/faux-cloud.json';
 const vrai = globalThis.fetch;
-const etat = { elements: {}, appels: [], jetons: 0 }; // id → { nom, parent, dossier, octets[], corbeille, service }
+const etat = { elements: {}, appels: [], jetons: 0, nuage: { dossiers: ['/'], fichiers: {}, corbeille: [] } }; // id → { nom, parent, dossier, octets[], corbeille, service }
 let n = 0, sessions = {};
-const sauver = () => { try { writeFileSync(FICHIER, JSON.stringify({ ...etat, elements: Object.fromEntries(Object.entries(etat.elements).map(([k, v]) => [k, { ...v, octets: v.octets ? v.octets.length : undefined }])) })); } catch { /* ignore */ } };
+const sauver = () => { try { writeFileSync(FICHIER, JSON.stringify({ ...etat, nuage: { ...etat.nuage, fichiers: Object.fromEntries(Object.entries(etat.nuage.fichiers).map(([k, v]) => [k, v.length])) }, elements: Object.fromEntries(Object.entries(etat.elements).map(([k, v]) => [k, { ...v, octets: v.octets ? v.octets.length : undefined }])) })); } catch { /* ignore */ } };
 const rep = (corps, status = 200, entetes = {}) => new Response(corps === null ? null : typeof corps === 'string' ? corps : JSON.stringify(corps), { status, headers: { 'content-type': 'application/json', ...entetes } });
 const idJeton = (email) => `e30.${Buffer.from(JSON.stringify({ email, preferred_username: email })).toString('base64url')}.sig`;
 const autorise = (init) => /^Bearer at-/.test((init.headers || {}).authorization || '');
@@ -37,6 +37,7 @@ globalThis.fetch = async (entree, init = {}) => {
   const url = typeof entree === 'string' ? entree : entree.url;
   const u = new URL(url); const meth = (init.method || 'GET').toUpperCase();
   const h = u.hostname;
+  if (h.endsWith('.apps.education.fr')) { etat.appels.push(`${meth} ${h}${decodeURIComponent(u.pathname)}`); return nuage(u, meth, init); }
   if (!['oauth2.googleapis.com', 'www.googleapis.com', 'login.microsoftonline.com', 'graph.microsoft.com', 'envoi.faux'].includes(h)) return vrai(entree, init);
   etat.appels.push(`${meth} ${h}${u.pathname}`); sauver();
   // Jetons
@@ -82,6 +83,37 @@ globalThis.fetch = async (entree, init = {}) => {
   }
   return rep({ error: { message: `faux-cloud : ${meth} ${url} non prévu` } }, 500);
 };
+// Faux Nuage apps.education.fr (Nextcloud) : identifiant « prof.nuage », mot de passe d'application
+// « app-pass-123 », utilisateur WebDAV « uid-prof ». Chemins stockés en clair dans etat.nuage.
+const BASIC = 'Basic ' + Buffer.from('prof.nuage:app-pass-123').toString('base64');
+const envois = {};
+function nuage(u, meth, init) {
+  const hd = Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+  if (hd.authorization !== BASIC) return rep('<d:error><s:message>Unauthorized</s:message></d:error>', 401);
+  const p = decodeURIComponent(u.pathname); const n = etat.nuage;
+  if (p === '/ocs/v2.php/cloud/user' && hd['ocs-apirequest'] === 'true') return rep({ ocs: { data: { id: 'uid-prof', email: 'prof@ac-lille.fr', 'display-name': 'Prof Nuage' } } });
+  let m = /^\/remote\.php\/dav\/files\/uid-prof(\/.*)$/.exec(p);
+  if (m) {
+    const c = m[1]; const parent = c.replace(/\/[^/]+$/, '') || '/';
+    if (meth === 'MKCOL') { if (n.dossiers.includes(c) || n.fichiers[c]) return rep('', 405); if (!n.dossiers.includes(parent)) return rep('', 409); n.dossiers.push(c); sauver(); return rep('', 201); }
+    if (meth === 'GET') { const f = n.fichiers[c]; return f ? new Response(Buffer.from(f), { headers: { 'content-type': 'application/octet-stream' } }) : rep('', 404); }
+    if (meth === 'DELETE') { if (!n.fichiers[c]) return rep('', 404); n.corbeille.push(c); delete n.fichiers[c]; sauver(); return rep(null, 204); }
+  }
+  m = /^\/remote\.php\/dav\/uploads\/uid-prof\/([^/]+)(?:\/(.+))?$/.exec(p);
+  if (m) {
+    if (meth === 'MKCOL' && !m[2]) { envois[m[1]] = {}; return rep('', 201); }
+    const e = envois[m[1]]; if (!e) return rep('', 404);
+    if (meth === 'PUT') { e[m[2]] = Buffer.from(init.body); return rep('', 201); }
+    if (meth === 'MOVE' && m[2] === '.file') {
+      const dest = /\/remote\.php\/dav\/files\/uid-prof(\/.*)$/.exec(decodeURIComponent(new URL(hd.destination).pathname))?.[1];
+      if (!dest || !n.dossiers.includes(dest.replace(/\/[^/]+$/, ''))) return rep('', 409);
+      const existe = !!n.fichiers[dest];
+      n.fichiers[dest] = [...Buffer.concat(Object.keys(e).sort().map((k) => e[k]))]; delete envois[m[1]]; sauver();
+      return rep('', existe ? 204 : 201);
+    }
+  }
+  return rep(`faux nuage : ${meth} ${p} non prévu`, 500);
+}
 // Morceau OneDrive : la taille totale est lue dans l'en-tête Content-Range du premier morceau
 const origine = morceau;
 morceau = async (url, init) => { const s = sessions[url]; const m = /\/(\d+)$/.exec((init.headers || {})['content-range'] || ''); if (s && s.total === Infinity && m) s.total = Number(m[1]); return origine(url, init); };

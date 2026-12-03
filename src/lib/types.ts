@@ -302,7 +302,9 @@ export type LivrableLie = "cv-lm" | "candidatures" | "observation" | "problemati
 export interface SupportCours { id: string; titre: string; url: string; type: TypeSupport }
 export interface QuestionQcm { id: string; enonce: string; choix: string[]; bonne: number; explication?: string; notion?: string }
 /** Dossier créé pour le devoir dans le Google Drive ou le OneDrive d'un enseignant (dépôt direct des élèves) */
-export interface DossierDevoir { service: "google_drive" | "onedrive"; url?: string; proprietaire?: string; creeLe?: string }
+/** Service où sont créés les dossiers des devoirs (choisi par chaque enseignant parmi ceux autorisés) */
+export type ServiceDevoirs = "google_drive" | "onedrive" | "nuage";
+export interface DossierDevoir { service: ServiceDevoirs; url?: string; proprietaire?: string; creeLe?: string }
 export interface DevoirSeance { consigne: string; dateLimite?: string; format: "lien" | "texte" | "lien-ou-texte"; dossier?: DossierDevoir }
 export interface RenduDevoir { lien?: string; texte?: string; fichier?: string; date: string; statut: "Rendu" | "Validé" | "À revoir"; commentaire?: string; corrigeLe?: string }
 export interface Seance {
@@ -473,6 +475,8 @@ export interface Parametres {
   etablissement?: IdentiteEtablissement;
   /** textes propres à l'établissement (absent : texte par défaut) */
   textes?: TextesEtablissement;
+  /** dossiers des devoirs : services que les enseignants peuvent relier, et celui conseillé (absent : tous) */
+  devoirs?: { services: ServiceDevoirs[]; defaut?: ServiceDevoirs };
 }
 
 export interface TextesEtablissement {

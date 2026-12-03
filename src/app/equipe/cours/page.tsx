@@ -9,7 +9,7 @@ import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, Modal
 import { SelecteursCloud } from "@/components/Depot";
 import { lienValide } from "@/lib/documents";
 import { useStatutCloud } from "@/lib/cloud";
-import { serviceDossiers } from "@/lib/devoirsCloud";
+import { dossiersPossibles } from "@/lib/devoirsCloud";
 import { BandeauStockageDevoirs, DossierSeance, InfoDossierEditeur, creerDossierSeance } from "@/components/DossiersDevoirs";
 
 const TYPES: TypeSupport[] = ["Diaporama", "Document", "Vidéo", "Exercice", "Lien"];
@@ -31,7 +31,7 @@ function EditeurSeance({ seq, seance, onClose }: { seq: SequenceCours; seance: S
           const x = { ...f, titre: f.titre.trim(), objectifs: lignes(obj), notions: lignes(not) };
           actions.enregistrerSeance(seq.id, x); toast("Séance enregistrée"); onClose();
           // Nouveau devoir : son dossier de dépôt est créé dans le Drive / OneDrive de l'enseignant
-          if (x.devoir && !x.devoir.dossier && serviceDossiers()) void creerDossierSeance(seq, x, true);
+          if (x.devoir && !x.devoir.dossier && dossiersPossibles()) void creerDossierSeance(seq, x, true);
         }}>Enregistrer</Button>
       </>}>
       <div className="grid gap-4 sm:grid-cols-[1fr_160px_120px]">

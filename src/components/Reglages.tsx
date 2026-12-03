@@ -3,7 +3,7 @@
 // et repris dans les pages métier (Calendrier & échéances…). Chaque bloc écrit dans parametres.
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen } from "lucide-react";
+import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, echeances, formatDate, formatDateHeure, incoherencesRegles,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/rules";
 import { clientBase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
 import { Badge, Button, Callout, Card, Checkbox, Field, Input, Select, Textarea, toast, cx } from "@/components/ui";
-import type { IdentiteEtablissement, NomListe, TextesEtablissement } from "@/lib/types";
+import type { IdentiteEtablissement, NomListe, ServiceDevoirs, TextesEtablissement } from "@/lib/types";
 
 /** Champ texte ou nombre enregistré à la sortie du champ (évite une écriture par frappe) */
 export function ChampDiffere({ value, onCommit, type = "text", className, min, max, step, label, disabled, placeholder }: {
@@ -474,6 +474,48 @@ export function CarteModules() {
           );
         })}
       </ul>
+    </Card>
+  );
+}
+
+// --------------------------------------------------------------------------------------
+// Dossiers des devoirs : services que les enseignants peuvent relier
+// --------------------------------------------------------------------------------------
+const SERVICES_DEVOIRS: { id: ServiceDevoirs; libelle: string; detail: string }[] = [
+  { id: "google_drive", libelle: "Google Drive", detail: "Comptes Google personnels ou Google Workspace de l'établissement." },
+  { id: "onedrive", libelle: "OneDrive", detail: "Comptes Microsoft (OneDrive, Microsoft 365 / Teams)." },
+  { id: "nuage", libelle: "Nuage apps.education.fr", detail: "Espace de l'Éducation nationale ; l'enseignant colle un mot de passe d'application." },
+];
+export function CarteDevoirsServices() {
+  const s = useAppState();
+  const r = parametresDe(s).devoirs;
+  const services = r?.services ?? SERVICES_DEVOIRS.map((x) => x.id);
+  const defaut = r?.defaut && services.includes(r.defaut) ? r.defaut : services[0];
+  const ecrire = (liste: ServiceDevoirs[], d?: ServiceDevoirs) => actions.majParametres((x) => {
+    const ordre = SERVICES_DEVOIRS.map((y) => y.id).filter((y) => liste.includes(y));
+    x.devoirs = { services: ordre, defaut: d && ordre.includes(d) ? d : ordre[0] };
+  });
+  return (
+    <Card title="Dossiers des devoirs" icon={FolderOpen} subtitle="Chaque enseignant relie l'espace de son choix parmi ceux autorisés ici ; SupStage y crée un dossier par devoir et y dépose les fichiers des élèves.">
+      <ul className="divide-y divide-slate-100">
+        {SERVICES_DEVOIRS.map((x) => {
+          const on = services.includes(x.id);
+          return (
+            <li key={x.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <Checkbox checked={on} label={<span className="font-medium text-slate-900">{x.libelle}</span>}
+                  disabled={on && services.length === 1}
+                  onChange={(v) => { ecrire(v ? [...services, x.id] : services.filter((y) => y !== x.id), defaut); toast(`${x.libelle} ${v ? "autorisé" : "retiré"} pour les devoirs`, "info"); }} />
+                <p className="ml-7 text-xs text-slate-500">{x.detail}</p>
+              </div>
+              {on && (defaut === x.id
+                ? <Badge tone="sky" icon={CheckCircle2}>Conseillé</Badge>
+                : <Button size="sm" variant="ghost" onClick={() => { ecrire(services, x.id); toast(`${x.libelle} conseillé aux enseignants`, "info"); }}>Conseiller</Button>)}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-slate-500">Le service conseillé est mis en avant dans la page Cours. Retirer un service n&apos;efface rien : les dossiers déjà créés restent accessibles, mais les enseignants concernés devront choisir un autre service pour leurs nouveaux devoirs.</p>
     </Card>
   );
 }
