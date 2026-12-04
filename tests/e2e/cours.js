@@ -31,7 +31,7 @@ let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' :
   const te = await p.locator('main').innerText();
   ok('élève : prochaine séance + avancement', te.includes('Prochaine séance') && /séances revues/.test(te));
   ok('élève : la séance publiée par l\'équipe apparaît', te.includes('Négocier un premier contrat de stage'));
-  ok("élève : les brouillons n'apparaissent pas", !te.includes('La fiche d\'observation : méthode QQOQCCP'));
+  ok("élève : les brouillons n'apparaissent pas", !te.includes('La fiche d\'observation : décrire, analyser, préconiser'));
   await p.screenshot({ path: C + 'eleve-cours.png' });
   await p.getByRole('button', { name: /Faire le QCM|Refaire le QCM/ }).first().click();
   const q = p.getByRole('dialog');

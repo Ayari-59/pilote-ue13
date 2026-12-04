@@ -122,7 +122,7 @@ export function listesValides(l?: ListesEtablissement) {
   const mentions = (l?.mentions?.valeurs ?? []).map((x) => ({ id: texte(x?.id, 40), libelle: texte(x?.libelle) })).filter((x) => x.id && x.libelle);
   const rubriques = RUBRIQUES_FICHE_DEFAUT.map((d) => {
     const x = l?.rubriques?.valeurs.find((r) => r?.key === d.key);
-    return { key: d.key as RubriqueKey, bloc: d.bloc, lettre: d.lettre, titre: texte(x?.titre, 120) || d.titre, aide: texte(x?.aide) || d.aide };
+    return { key: d.key as RubriqueKey, bloc: d.bloc as BlocFicheKey, lettre: d.lettre, min: d.min, titre: texte(x?.titre, 120) || d.titre, aide: texte(x?.aide) || d.aide };
   });
   const criteres = (l?.criteres?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 160), bloc: texte(x?.bloc, 60) || "Entretien", max: Math.round(Number(x?.max)) }))
     .filter((x) => x.key && x.libelle && x.max >= 1 && x.max <= 100);
@@ -310,54 +310,76 @@ export const UES: { code: UE; libelle: string; technique: boolean }[] = [
 
 export const libelleUE = (ue: UE) => UES.find((u) => u.code === ue)?.libelle ?? ue;
 
-/** Fiche d'observation DCG 1 : bloc A « Décrire » selon la méthode QQOQCCP, bloc B « Analyser » (prépare la Partie 2) */
+/** Fiche d'observation DCG 1 en 3 temps, calqués sur la Partie 2 du rapport (2.1 présentation, 2.2 analyse, 2.3 préconisations) :
+ *  A « Décrire » (intitulé + QQOQCCP, réponses courtes), B « Analyser » (schéma de la communication), C « Préconiser ». */
 export const RUBRIQUES_FICHE_DEFAUT = [
-  { key: "qui", bloc: "decrire", lettre: "Q", titre: "Qui ?", aide: "Émetteur(s) et récepteur(s), désignés par leur fonction (anonymisés) ; statuts, rôles, liens hiérarchiques ou fonctionnels." },
-  { key: "quoi", bloc: "decrire", lettre: "Q", titre: "Quoi ?", aide: "Objet de l'échange et message transmis ; nature de la situation : informer, convaincre, négocier, gérer un conflit, animer, rendre compte…" },
-  { key: "ou", bloc: "decrire", lettre: "O", titre: "Où ?", aide: "Organisation, service ; lieu physique ou virtuel (bureau, salle de réunion, open space, visioconférence, messagerie)." },
-  { key: "quand", bloc: "decrire", lettre: "Q", titre: "Quand ?", aide: "Date, moment et durée ; contexte de l'échange (clôture, réorganisation, urgence, réunion habituelle…)." },
-  { key: "comment", bloc: "decrire", lettre: "C", titre: "Comment ?", aide: "Canal et support (oral, écrit, numérique : réunion, mail, téléphone, note, outil collaboratif…) ; déroulé ; verbal et non-verbal." },
-  { key: "combien", bloc: "decrire", lettre: "C", titre: "Combien ?", aide: "Nombre de participants, durée, fréquence, volume d'échanges ; enjeu chiffré s'il y en a un (délai, montant, nombre de dossiers)." },
-  { key: "pourquoi", bloc: "decrire", lettre: "P", titre: "Pourquoi ?", aide: "Objectifs et enjeux de chaque acteur ; pourquoi ce canal plutôt qu'un autre." },
-  { key: "leviersFreins", bloc: "analyser", lettre: "1", titre: "Leviers & freins / bruits communicationnels", aide: "Ce qui a facilité ou perturbé l'échange : bruits techniques, sémantiques, psychologiques, culturels ; écoute, reformulation, non-verbal." },
-  { key: "bilanReflexif", bloc: "analyser", lettre: "2", titre: "Bilan réflexif", aide: "Ce que vous en retenez ; ce que vous auriez fait autrement ; notions du cours mobilisables dans la Partie 2 du rapport." },
+  { key: "qui", bloc: "decrire", lettre: "Q", min: 5, titre: "Qui ?", aide: "Qui communique avec qui ? Fonctions des personnes (anonymisées)." },
+  { key: "quoi", bloc: "decrire", lettre: "Q", min: 5, titre: "Quoi ?", aide: "De quoi s'agit-il ? Objet de l'échange (informer, convaincre, négocier, gérer un conflit…)." },
+  { key: "ou", bloc: "decrire", lettre: "O", min: 5, titre: "Où ?", aide: "Organisation, service, lieu physique ou virtuel." },
+  { key: "quand", bloc: "decrire", lettre: "Q", min: 5, titre: "Quand ?", aide: "Date, moment, contexte (clôture, urgence, réunion habituelle…)." },
+  { key: "comment", bloc: "decrire", lettre: "C", min: 5, titre: "Comment ?", aide: "Par quel canal et quel support (réunion, mail, téléphone, visio…) ; déroulé en bref." },
+  { key: "combien", bloc: "decrire", lettre: "C", min: 5, titre: "Combien ?", aide: "Nombre de participants, durée, fréquence, enjeu chiffré éventuel." },
+  { key: "pourquoi", bloc: "decrire", lettre: "P", min: 5, titre: "Pourquoi ?", aide: "Pourquoi cet échange a-t-il lieu ? Objectif de l'émetteur." },
+  { key: "acteurs", bloc: "analyser", lettre: "1", min: 20, titre: "Les acteurs", aide: "Rôles, statuts et postures ; relations (hiérarchie, coopération, rapport de force) ; intérêts et cadre de référence de chacun." },
+  { key: "message", bloc: "analyser", lettre: "2", min: 20, titre: "Le message", aide: "Contenu, objectif et forme (registre, ton, clarté, argumentation) ; a-t-il été compris comme prévu ?" },
+  { key: "canal", bloc: "analyser", lettre: "3", min: 20, titre: "Le canal", aide: "Canal et support étaient-ils adaptés (urgence, confidentialité, nombre de destinataires, trace écrite) ? Verbal, non-verbal, para-verbal." },
+  { key: "freinsBruits", bloc: "analyser", lettre: "4", min: 20, titre: "Freins & bruits", aide: "Bruits techniques, sémantiques, psychologiques, culturels ; ce qui a au contraire facilité l'échange (écoute, reformulation, feed-back)." },
+  { key: "resultats", bloc: "analyser", lettre: "5", min: 20, titre: "Les résultats", aide: "À l'issue de l'échange : objectif atteint ou non, décisions prises, effets sur la relation, rétroaction observée." },
+  { key: "preconisations", bloc: "preconiser", lettre: "✓", min: 20, titre: "Mes préconisations", aide: "Ce qu'il faudrait améliorer et comment (canal, support, préparation, reformulation, gestion du conflit…). Reliez chaque préconisation à un frein identifié et à une notion du cours." },
 ] as const;
 export type RubriqueKey = (typeof RUBRIQUES_FICHE_DEFAUT)[number]["key"];
+export type BlocFicheKey = "decrire" | "analyser" | "preconiser";
 /** Rubriques de la fiche d'observation : clés fixes, titres et aides propres à l'établissement (mutable) */
-export type RubriqueFiche = { key: RubriqueKey; bloc: "decrire" | "analyser"; lettre: string; titre: string; aide: string };
+export type RubriqueFiche = { key: RubriqueKey; bloc: BlocFicheKey; lettre: string; min: number; titre: string; aide: string };
 export const RUBRIQUES_FICHE: RubriqueFiche[] = RUBRIQUES_FICHE_DEFAUT.map((x) => ({ ...x }));
 export const NB_RUBRIQUES_FICHE = RUBRIQUES_FICHE_DEFAUT.length;
+export const BLOCS_FICHE: { key: BlocFicheKey; lettre: string; titre: string }[] = [
+  { key: "decrire", lettre: "A", titre: "Décrire la situation : QQOQCCP" },
+  { key: "analyser", lettre: "B", titre: "Analyser la situation" },
+  { key: "preconiser", lettre: "C", titre: "Préconiser" },
+];
+export const MIN_INTITULE_FICHE = 5;
 
-/** Rubriques de l'ancienne fiche (5 rubriques, avant le 04/12/2026) : conservées en lecture seule */
+/** Rubriques des versions précédentes de la fiche (5 rubriques jusqu'au 04/12/2026, puis « Leviers & freins » et « Bilan réflexif ») : lecture seule */
 export const RUBRIQUES_FICHE_ANCIENNES = [
   { key: "cadreActeurs", titre: "Cadre & acteurs" },
   { key: "canalSupport", titre: "Canal & support" },
   { key: "natureSituation", titre: "Nature de la situation" },
+  { key: "leviersFreins", titre: "Leviers & freins / bruits communicationnels" },
+  { key: "bilanReflexif", titre: "Bilan réflexif" },
 ] as const;
 
-/** Contenu de la fiche dans le format actuel (champ absent = vide) */
 const champsFiche = (f: object) => f as Record<string, unknown>;
+/** Contenu de la fiche dans le format actuel (champ absent = vide) */
 export const contenuFiche = (fiche: object): Record<RubriqueKey, string> => {
   const f = champsFiche(fiche);
   return Object.fromEntries(RUBRIQUES_FICHE_DEFAUT.map((r) => [r.key, typeof f[r.key] === "string" ? (f[r.key] as string) : ""])) as Record<RubriqueKey, string>;
 };
 
-/** Rubriques de l'ancien format encore renseignées (fiches rédigées avant le passage au QQOQCCP) */
+/** Rubriques des anciennes versions encore renseignées */
 export const anciennesRubriques = (fiche: object) => {
   const f = champsFiche(fiche);
   return RUBRIQUES_FICHE_ANCIENNES.map((r) => ({ ...r, texte: typeof f[r.key] === "string" ? (f[r.key] as string).trim() : "" })).filter((r) => r.texte);
 };
 
-/** Avancement de la fiche : rubriques remplies sur le total (ancien format compté sur 5 tant qu'aucune question QQOQCCP n'est remplie) */
-export function avancementFiche(f: object, min = 1) {
+/** Fiche rédigée dans une ancienne version : rubriques anciennes renseignées et rien dans « Analyser » / « Préconiser » */
+export function ficheAncienFormat(fiche: object) {
+  const c = contenuFiche(fiche);
+  return anciennesRubriques(fiche).length > 0 && !RUBRIQUES_FICHE_DEFAUT.some((r) => r.bloc !== "decrire" && c[r.key].trim());
+}
+
+/** Avancement de la fiche. strict = longueurs minimales de dépôt (5 car. pour le QQOQCCP, 20 pour l'analyse et les préconisations).
+ *  Ancienne fiche : comptée dans son format d'origine (5 rubriques, ou QQOQCCP + 2 rubriques = 9). */
+export function avancementFiche(f: object, strict = false) {
   const c = contenuFiche(f);
-  const remplies = Object.values(c).filter((v) => v.trim().length >= min).length;
-  const anc = anciennesRubriques(f);
-  const qqoqccpEntame = RUBRIQUES_FICHE_DEFAUT.filter((r) => r.bloc === "decrire").some((r) => c[r.key].trim());
-  if (!qqoqccpEntame && anc.length) {
-    const n = anc.filter((r) => r.texte.length >= min).length + (["leviersFreins", "bilanReflexif"] as const).filter((k) => c[k].trim().length >= min).length;
-    return { remplies: n, total: 5, ancienFormat: true };
+  const ok = (texte: string, min: number) => texte.trim().length >= (strict ? min : 1);
+  if (ficheAncienFormat(f)) {
+    const anc = anciennesRubriques(f);
+    const v1 = anc.some((r) => r.key === "cadreActeurs" || r.key === "canalSupport" || r.key === "natureSituation");
+    const n = anc.filter((r) => ok(r.texte, 20)).length + (v1 ? 0 : RUBRIQUES_FICHE_DEFAUT.filter((r) => r.bloc === "decrire" && ok(c[r.key], r.min)).length);
+    return { remplies: n, total: v1 ? 5 : 9, ancienFormat: true };
   }
+  const remplies = RUBRIQUES_FICHE_DEFAUT.filter((r) => ok(c[r.key], r.min)).length;
   return { remplies, total: NB_RUBRIQUES_FICHE, ancienFormat: false };
 }
 

@@ -228,7 +228,7 @@ export interface FicheObservation {
   commentaire?: string;
   valideLe?: string;
   intitule?: string; // intitulé de la situation observée
-  // Bloc A « Décrire » (QQOQCCP)
+  // A « Décrire » (QQOQCCP, réponses courtes)
   qui?: string;
   quoi?: string;
   ou?: string;
@@ -236,13 +236,20 @@ export interface FicheObservation {
   comment?: string;
   combien?: string;
   pourquoi?: string;
-  // Bloc B « Analyser »
-  leviersFreins: string;
-  bilanReflexif: string;
-  // Ancien format (5 rubriques, avant le 04/12/2026) : conservé en lecture seule
+  // B « Analyser »
+  acteurs?: string;
+  message?: string;
+  canal?: string;
+  freinsBruits?: string;
+  resultats?: string;
+  // C « Préconiser »
+  preconisations?: string;
+  // Versions précédentes (lecture seule)
   cadreActeurs?: string;
   canalSupport?: string;
   natureSituation?: string;
+  leviersFreins?: string;
+  bilanReflexif?: string;
 }
 
 export interface Problematique {
