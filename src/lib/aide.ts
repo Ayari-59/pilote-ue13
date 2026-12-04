@@ -163,17 +163,28 @@ export const AIDES: Record<string, Aide> = {
       { q: "Le tuteur ne peut pas signer.", r: "L'élève doit signer d'abord. Vérifiez aussi que le tuteur a bien reçu son invitation (Utilisateurs & accès > Tuteurs entreprise)." },
     ],
   },
-  "/equipe/dcg23": {
-    titre: "Parcours DCG 2 & 3",
+  "/equipe/dcg2": {
+    titre: "Parcours DCG 2",
     pour: "Équipe pédagogique",
-    objectif: "Suivre le rapport de stage : pistes de problématique, versions déposées des trois parties, conformité (charte IA, anonymisation) et statuts d'inscription des entrants directs en DCG 3.",
+    objectif: "Suivre la deuxième année du rapport de stage : rédaction des Parties 1 et 2 et choix de la problématique de la Partie 3.",
     etapes: [
-      "Choisissez la promotion, puis repérez l'état de chaque élève.",
-      "Sur les pistes de problématique : « Retenir » celle qui sera travaillée, ou « À revoir » avec un commentaire.",
-      "Ouvrez une partie du rapport pour lire la version déposée, puis « Valider » ou « À revoir ».",
-      "Pour les entrants directs en DCG 3, renseignez leur statut d'inscription (équivalences de stage).",
+      "« Suivi Parties 1 et 2 » : repérez l'état de chaque élève et le nombre de pages déclaré (en rouge hors limites).",
+      "Ouvrez une partie pour lire la version déposée, puis « Valider » ou « À revoir » avec un commentaire.",
+      "« Pistes de problématiques » : « Retenir » celle qui sera travaillée en DCG 3, ou « À revoir » avec un commentaire.",
     ],
-    astuces: ["« Hypothèses de paramétrage » rappelle les choix réglementaires retenus par l'établissement."],
+    astuces: ["Les versions déposées (fichiers) se retrouvent aussi dans « Rapports & plan › Rapports reçus »."],
+  },
+  "/equipe/dcg3": {
+    titre: "Parcours DCG 3",
+    pour: "Équipe pédagogique",
+    objectif: "Suivre la troisième année : Partie 3, rapport complet, conformité avant l'inscription SIEC / Cyclades (charte IA, anonymisation, attestations) et statuts des entrants directs.",
+    etapes: [
+      "« Suivi Parties 1 / 2 / 3 » : ouvrez une partie pour lire la version déposée, puis « Valider » ou « À revoir ».",
+      "« Problématiques » : vérifiez la problématique retenue de chaque élève.",
+      "« Contrôle pré-SIEC / Cyclades » : repérez les dossiers incomplets avant l'inscription à l'examen.",
+      "« Statuts d'inscription » : pour les entrants directs, renseignez le statut (équivalences de stage).",
+    ],
+    astuces: ["« Hypothèses de paramétrage » rappelle les choix réglementaires retenus par l'établissement.", "Les soutenances blanches se planifient dans « Soutenances blanches »."],
   },
   "/equipe/soutenances": {
     titre: "Soutenances blanches",
