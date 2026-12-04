@@ -8,16 +8,18 @@ import { Repeat,
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
-  pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique } from "@/lib/rules";
-import type { Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
+  pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
+  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente } from "@/lib/rules";
+import type { AppState, Stage, Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { BoutonDepot, LienDocument } from "@/components/Depot";
 import { supprimerFichier } from "@/lib/documents";
-import { FicheObservationView, JaugeSemaines, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
+import { FicheObservationView, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
 import { Bandeau } from "@/components/donnees";
+import { AnneauProgression, FriseParcours, type EtapeParcours } from "@/components/Vivant";
 
 export default function PortailEtudiant() {
   const s = useAppState();
@@ -26,6 +28,7 @@ export default function PortailEtudiant() {
   const stages = stagesDe(s, e.id);
   const nbCand = s.candidatures.filter((c) => c.etudiantId === e.id).length;
   const pag = pagination(e);
+  const etapes = etapesParcours(s, e, stages, nbCand);
 
   const livrables = e.promo === "DCG1"
     ? [
@@ -45,7 +48,6 @@ export default function PortailEtudiant() {
       <Bandeau surtitre={`Portail étudiant · ${promoLabel(e.promo)}`} titre={`Bonjour ${e.prenom}`}
         actions={<Link href="/etudiant/guides"><Button variant="secondary" icon={BookOpen}>Guides de ma promotion</Button></Link>}
         chiffres={[
-          { libelle: "Semaines de stage validées", valeur: `${semainesValidees(s, e)} / ${REGLES.semainesMinimum}` },
           { libelle: "Stages et contrats", valeur: stages.length },
           ...(e.promo === "DCG1"
             ? [{ libelle: nbCand >= REGLES.candidaturesMinDCG1 ? `Candidatures · objectif de ${REGLES.candidaturesMinDCG1} atteint` : `Candidatures · objectif ${REGLES.candidaturesMinDCG1}`, valeur: nbCand }]
@@ -59,9 +61,19 @@ export default function PortailEtudiant() {
       <ProchainesEcheances s={s} guides={[e.promo]} />
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2" title="Progression réglementaire" icon={GraduationCap}>
-          <JaugeSemaines s={s} e={e} />
-          <p className="mt-2 text-xs text-slate-500">{REGLES.semainesMinimum} semaines de stage minimum cumulées sur le cursus, à justifier par attestation employeur avant la clôture des inscriptions en DCG 3 ({formatDate(s.dateClotureInscriptionsDCG3)}).</p>
+        <Card className="lg:col-span-2" title="Mon parcours" icon={GraduationCap} subtitle={`${etapes.filter((x) => x.fait).length} étape${etapes.filter((x) => x.fait).length > 1 ? "s" : ""} sur ${etapes.length} franchie${etapes.filter((x) => x.fait).length > 1 ? "s" : ""} en ${promoLabel(e.promo)}`}>
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+            <AnneauProgression valeur={semainesValidees(s, e)} base={REGLES.semainesMinimum} libelle="semaines justifiées" />
+            <div className="min-w-0 flex-1 space-y-2 text-sm text-slate-600">
+              <p>{semainesValidees(s, e) >= REGLES.semainesMinimum
+                ? <b className="text-jalon-700">Quota de {REGLES.semainesMinimum} semaines atteint.</b>
+                : <><b className="text-nuit-900">Encore {REGLES.semainesMinimum - semainesValidees(s, e)} semaine{REGLES.semainesMinimum - semainesValidees(s, e) > 1 ? "s" : ""} à justifier</b> avant la clôture des inscriptions en DCG 3 ({formatDate(s.dateClotureInscriptionsDCG3)}).</>}</p>
+              {semainesEnAttente(s, e) > 0 && <p className="text-xs text-amber-800">+ {semainesEnAttente(s, e)} sem. effectuées, en attente de l&apos;attestation vérifiée par l&apos;équipe.</p>}
+              {e.statutInscription === "Dispensé BTS CG" && <p className="text-xs text-violet-700">Dont {REGLES.equivalenceBTSCG} semaines par équivalence BTS CG.</p>}
+              <p className="text-xs text-slate-500">{REGLES.semainesMinimum} semaines minimum cumulées sur le cursus, justifiées par attestation employeur.</p>
+            </div>
+          </div>
+          <div className="mt-6 border-t border-slate-100 pt-5"><FriseParcours etapes={etapes} /></div>
         </Card>
         <Card title="Mes livrables" icon={FileStack}>
           <ul className="-mx-2 space-y-0.5">{livrables.map((l) => <li key={l.l}>{"a" in l && l.a
@@ -129,6 +141,35 @@ export default function PortailEtudiant() {
       )}
     </div>
   );
+}
+
+// ------------------------------------------------------------------------------- Frise du parcours
+/** Étapes de l'année selon la promotion, calculées sur les données saisies */
+function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: number): EtapeParcours[] {
+  const conv = stages.some((st) => etatConvention(st) === "Signée");
+  const fini = stages.some((st) => st.niveau === e.promo && stageTermine(st));
+  const pbOk = e.rapport.problematiques.some((x) => x.statut === "Validée" || x.statut === "Retenue");
+  if (e.promo === "DCG1") return [
+    { libelle: "CV et lettre", detail: "validés par l'équipe", fait: e.cv.statut === "Validé" && e.lm.statut === "Validé" },
+    { libelle: "Candidatures", detail: `${nbCand} sur ${REGLES.candidaturesMinDCG1} minimum`, fait: nbCand >= REGLES.candidaturesMinDCG1 },
+    { libelle: "Convention", detail: "signée par tous", fait: conv },
+    { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG1} semaines en juin`, fait: fini },
+    { libelle: "Fiche Com. Pro", detail: "à déposer après le stage", fait: e.ficheObservation.statut === "Validé" || e.ficheObservation.statut === "Déposé" },
+  ];
+  if (e.promo === "DCG2") return [
+    { libelle: "Convention", detail: "signée par tous", fait: conv },
+    { libelle: "Partie 1", detail: "du rapport validée", fait: e.rapport.partie1.statut === "Validé" },
+    { libelle: "Problématique", detail: "validée par l'équipe", fait: pbOk },
+    { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG2} semaines`, fait: fini },
+    { libelle: "Partie 2", detail: "du rapport validée", fait: e.rapport.partie2.statut === "Validé" },
+  ];
+  return [
+    { libelle: `${REGLES.semainesMinimum} semaines`, detail: "justifiées par attestation", fait: semainesValidees(s, e) >= REGLES.semainesMinimum },
+    { libelle: "Version déposée", detail: "V1 ou suivante", fait: e.rapport.versions.length > 0 },
+    { libelle: "Version définitive", detail: "déposée", fait: e.rapport.versions.some((v) => v.label === "Définitive") },
+    { libelle: "Soutenance", detail: "créneau planifié", fait: s.soutenances.some((x) => x.etudiantId === e.id) },
+    { libelle: "Dossier prêt", detail: "pour l'inscription à l'examen", fait: conformiteSIEC(s, e).pret },
+  ];
 }
 
 // ------------------------------------------------------------------------------- DCG 1
