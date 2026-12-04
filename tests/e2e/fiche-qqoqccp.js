@@ -41,12 +41,15 @@ const CLES = ['qui', 'quoi', 'ou', 'quand', 'comment', 'combien', 'pourquoi', 'l
   for (let i = 0; i < 8; i++) await fiche.locator('textarea').nth(i).fill(TEXTE);
   ok('dépôt bloqué à 8 / 9', await deposer.isDisabled() && (await fiche.innerText()).includes('8 / 9'));
   await fiche.locator('textarea').nth(8).fill(TEXTE);
+  ok('champ « Intitulé de la situation observée » présent', (await fiche.getByLabel('Intitulé de la situation observée').count()) === 1);
+  ok('dépôt bloqué sans intitulé', await deposer.isDisabled());
+  await fiche.getByLabel('Intitulé de la situation observée').fill('Réclamation d\'un client au téléphone');
   await fiche.getByRole('button', { name: 'Enregistrer le brouillon' }).click(); await p.waitForTimeout(200);
   await fiche.screenshot({ path: SORTIE + '/2-etudiant-fiche-remplie.png' });
   await deposer.click(); await p.waitForTimeout(400);
   let s = await etat();
   const lea = s.etudiants.find((e) => e.ficheObservation.statut === 'Déposé' && e.ficheObservation.qui === TEXTE);
-  ok('fiche déposée avec les 9 champs', !!lea && CLES.every((k) => lea.ficheObservation[k] === TEXTE));
+  ok('fiche déposée avec les 9 champs et l\'intitulé', !!lea && CLES.every((k) => lea.ficheObservation[k] === TEXTE) && lea.ficheObservation.intitule === 'Réclamation d\'un client au téléphone');
 
   // 3. Ancienne fiche (5 rubriques) renvoyée « À revoir » : textes rappelés pour la reprise
   s.etudiants.find((e) => e.id === lea.id).ficheObservation = { ...ancienne, statut: 'À revoir', commentaire: 'Précisez le contexte.' };
@@ -69,6 +72,7 @@ const CLES = ['qui', 'quoi', 'ou', 'quand', 'comment', 'combien', 'pourquoi', 'l
   const ligne = p.locator('main tbody tr').filter({ hasText: '9 / 9' }).first();
   await ligne.getByRole('button', { name: 'Consulter' }).click(); await p.waitForTimeout(400);
   const modal = await p.getByRole('dialog').innerText();
+  ok('équipe : intitulé affiché en tête', /Intitulé de la situation/i.test(modal) && modal.includes('Répartition des dossiers de clôture'));
   ok('équipe : la fiche s\'affiche en QQOQCCP', /Décrire la situation : QQOQCCP/i.test(modal) && modal.includes('Combien ?') && modal.includes('Bilan réflexif'));
   await p.getByRole('dialog').screenshot({ path: SORTIE + '/5-equipe-consultation.png' });
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);

@@ -44,6 +44,7 @@ export const GUIDES_INITIAUX: Guide[] = [
         "La convention tripartite (étudiant, organisme d'accueil, établissement) doit être signée avant le premier jour du stage.",
       ] },
       { id: "g1-d", titre: "Fiche d'observation Com. Pro DCG 1 — méthode QQOQCCP", contenu: [
+        "Commencez par un intitulé : une phrase courte qui résume la situation observée, sans nom de personne.",
         "A. Décrire la situation avec les 7 questions QQOQCCP :",
         "Qui ? Émetteur(s) et récepteur(s), désignés par leur fonction ; statuts et relations (hiérarchiques, fonctionnelles).",
         "Quoi ? Objet de l'échange et nature de la situation : informer, convaincre, négocier, gérer un conflit, animer, rendre compte.",

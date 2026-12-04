@@ -227,6 +227,7 @@ export interface FicheObservation {
   dateDepot?: string;
   commentaire?: string;
   valideLe?: string;
+  intitule?: string; // intitulé de la situation observée
   // Bloc A « Décrire » (QQOQCCP)
   qui?: string;
   quoi?: string;

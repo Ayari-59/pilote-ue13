@@ -13,7 +13,7 @@ const doc = (statut: DocumentDepose["statut"], fichier?: string, commentaire?: s
   statut === "Non déposé" ? { statut } : { statut, fichier, commentaire, dateDepot, valideLe: statut === "Validé" ? "2026-10-12" : undefined };
 
 const ficheVide = (): FicheObservation => ({
-  statut: "Non déposé", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "", leviersFreins: "", bilanReflexif: "",
+  statut: "Non déposé", intitule: "", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "", leviersFreins: "", bilanReflexif: "",
 });
 
 const ficheRemplie = (statut: FicheObservation["statut"], contexte: string, commentaire?: string): FicheObservation => ({
@@ -21,6 +21,7 @@ const ficheRemplie = (statut: FicheObservation["statut"], contexte: string, comm
   dateDepot: "2026-06-20",
   valideLe: statut === "Validé" ? "2026-07-01" : undefined,
   commentaire,
+  intitule: "Répartition des dossiers de clôture lors de la réunion hebdomadaire du service",
   qui: "Le chef de mission (animateur), deux collaborateurs comptables et moi-même (stagiaire, observateur). Relation hiérarchique descendante, mais échanges fonctionnels entre collaborateurs.",
   quoi: "Réunion d'information et de coordination : répartition des dossiers de clôture mensuelle et arbitrage sur les priorités. Une tension apparaît lorsqu'un collaborateur conteste la charge qui lui est attribuée.",
   ou: `${contexte} ; salle de réunion du service, en présentiel.`,

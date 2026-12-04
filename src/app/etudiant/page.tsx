@@ -246,6 +246,8 @@ function MesCandidatures({ e }: { e: Etudiant }) {
 function FicheForm({ e }: { e: Etudiant }) {
   const fo = e.ficheObservation;
   const [f, setF] = useState<Record<RubriqueKey, string>>(() => contenuFiche(fo));
+  const [intitule, setIntitule] = useState(fo.intitule ?? "");
+  const intituleOk = intitule.trim().length >= 5;
   const verrou = fo.statut === "Validé" || fo.statut === "Déposé";
   const total = RUBRIQUES_FICHE.length;
   const remplies = Object.values(f).filter((v) => v.trim().length >= 20).length;
@@ -281,16 +283,21 @@ function FicheForm({ e }: { e: Etudiant }) {
           </Callout></div>
         )}
         <div className="space-y-3">
+          <label className="block rounded-lg border border-indigo-100 bg-indigo-50/40 p-3">
+            <span className="text-sm font-semibold text-slate-800">Intitulé de la situation observée</span>
+            <span className="mb-2 mt-1 block text-xs text-slate-500">Une phrase courte qui résume la situation, sans nom de personne. Exemple : « Répartition des dossiers de clôture lors de la réunion hebdomadaire du service ».</span>
+            <Input value={intitule} maxLength={160} onChange={(ev) => setIntitule(ev.target.value)} placeholder="Ex. : Réclamation d'un client au téléphone sur une facture" />
+          </label>
           <BlocFiche lettre="A" titre="Décrire la situation : QQOQCCP" />
           <div className="grid gap-3 sm:grid-cols-2">{RUBRIQUES_FICHE.filter((r) => r.bloc === "decrire").map(champ)}</div>
           <BlocFiche lettre="B" titre="Analyser" />
           <div className="grid gap-3 sm:grid-cols-2">{RUBRIQUES_FICHE.filter((r) => r.bloc === "analyser").map(champ)}</div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-          <span className="text-xs text-slate-500">{remplies} / {total} rubriques complétées (20 caractères minimum chacune)</span>
+          <span className="text-xs text-slate-500">{intituleOk ? "Intitulé renseigné · " : "Intitulé à renseigner · "}{remplies} / {total} rubriques complétées (20 caractères minimum chacune)</span>
           <div className="flex gap-2">
-            <Button variant="secondary" icon={Save} onClick={() => { actions.enregistrerFiche(e.id, f, false); toast("Brouillon enregistré"); }}>Enregistrer le brouillon</Button>
-            <Button icon={Send} disabled={remplies < total} onClick={() => { actions.enregistrerFiche(e.id, f, true); toast("Fiche déposée pour validation"); }}>Déposer la fiche</Button>
+            <Button variant="secondary" icon={Save} onClick={() => { actions.enregistrerFiche(e.id, { ...f, intitule: intitule.trim() }, false); toast("Brouillon enregistré"); }}>Enregistrer le brouillon</Button>
+            <Button icon={Send} disabled={remplies < total || !intituleOk} onClick={() => { actions.enregistrerFiche(e.id, { ...f, intitule: intitule.trim() }, true); toast("Fiche déposée pour validation"); }}>Déposer la fiche</Button>
           </div>
         </div>
       </>}

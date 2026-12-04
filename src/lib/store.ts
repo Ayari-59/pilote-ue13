@@ -211,7 +211,7 @@ export const actions = {
   ajouterEtudiant: (e: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription" | "alternance">): string => { const id = uid("e"); update((d) => {
     d.etudiants.push({
       id, ...e, cv: { statut: "Non déposé" }, lm: { statut: "Non déposé" },
-      ficheObservation: { statut: "Non déposé", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "", leviersFreins: "", bilanReflexif: "" },
+      ficheObservation: { statut: "Non déposé", intitule: "", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "", leviersFreins: "", bilanReflexif: "" },
       rapport: { partie1: { statut: "Non déposé", pages: 0 }, partie2: { statut: "Non déposé", pages: 0 }, partie3: { statut: "Non déposé", pages: 0 }, problematiques: [], versions: [], annexeCharteIA: false, anonymisation: false },
       journal: [], checklistGuide: {},
     });
@@ -490,7 +490,7 @@ export const actions = {
   importerEtudiants: (rows: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription" | "alternance">[], journal: Omit<ImportJournal, "date">) => update((d) => {
     rows.forEach((e) => d.etudiants.push({
       id: uid("e"), ...e, cv: { statut: "Non déposé" }, lm: { statut: "Non déposé" },
-      ficheObservation: { statut: "Non déposé", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "", leviersFreins: "", bilanReflexif: "" },
+      ficheObservation: { statut: "Non déposé", intitule: "", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "", leviersFreins: "", bilanReflexif: "" },
       rapport: { partie1: { statut: "Non déposé", pages: 0 }, partie2: { statut: "Non déposé", pages: 0 }, partie3: { statut: "Non déposé", pages: 0 }, problematiques: [], versions: [], annexeCharteIA: false, anonymisation: false },
       journal: [], checklistGuide: {},
     }));

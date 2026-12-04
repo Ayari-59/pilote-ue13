@@ -170,7 +170,7 @@ export default function ParcoursDCG1() {
                 const st = stagesDe(s, e.id).find((x) => x.niveau === "DCG1");
                 return (
                   <tr key={e.id} className="hover:bg-slate-50">
-                    <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></td>
+                    <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} />{f.intitule?.trim() && <span className="mt-0.5 block max-w-xs truncate text-xs font-normal text-slate-500" title={f.intitule}>« {f.intitule} »</span>}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-500">{st ? st.entreprise : "—"}</td>
                     <td className="px-3 py-2.5"><Badge tone={n === total ? "emerald" : n ? "amber" : "slate"}>{n} / {total}</Badge></td>
                     <td className="px-3 py-2.5 text-xs text-slate-500">{formatDate(f.dateDepot)}</td>

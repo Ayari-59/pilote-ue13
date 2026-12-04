@@ -109,6 +109,12 @@ export function FicheObservationView({ fiche }: { fiche: FicheObservation }) {
   ));
   return (
     <div className="space-y-3">
+      {fiche.intitule?.trim() && (
+        <div className="rounded-lg border border-indigo-100 bg-indigo-50/50 px-3 py-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Intitulé de la situation</p>
+          <p className="mt-0.5 text-base font-semibold text-slate-900">{fiche.intitule}</p>
+        </div>
+      )}
       <BlocFiche lettre="A" titre={ancienFormat ? "Décrire la situation (fiche rédigée avant le passage au QQOQCCP)" : "Décrire la situation : QQOQCCP"} />
       {ancienFormat ? (
         <div className="space-y-2">
