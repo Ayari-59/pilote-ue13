@@ -1,5 +1,5 @@
 // Documents déposés (CV, rapports, attestations…) dans un espace Vercel Blob PRIVÉ.
-//   POST   : jeton de dépôt direct navigateur → Blob (5 Mo max., PDF/JPEG/PNG), après
+//   POST   : jeton de dépôt direct navigateur → Blob (5 Mo max., PDF/JPEG/PNG ; Word ou ODT aussi pour le rapport), après
 //            vérification des droits et du quota par la base (ue13_peut_deposer_doc).
 //   GET    : ?chemin=… ouvre un fichier si la base autorise sa lecture (règles RLS).
 //   DELETE : ?chemin=… supprime un fichier si la base l'autorise.
@@ -8,7 +8,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { get, del } from "@vercel/blob";
 import { emailSession, ipDe } from "@/server/auth";
 import { sousIdentite } from "@/server/db";
-import { TAILLE_MAX_FICHIER, TYPES_FICHIERS, decouperChemin } from "@/server/fichiers";
+import { TAILLE_MAX_FICHIER, typesPour, decouperChemin } from "@/server/fichiers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
           (await c.query("select ue13_peut_deposer_doc($1, $2, $3) as ok", [p.etab, p.eleve, taille])).rows[0]?.ok === true);
         if (!ok) throw new Error("Dépôt refusé : quota de stockage atteint, dépôt de fichiers désactivé ou droits insuffisants.");
         return {
-          allowedContentTypes: TYPES_FICHIERS, maximumSizeInBytes: TAILLE_MAX_FICHIER,
+          allowedContentTypes: typesPour(p.categorie), maximumSizeInBytes: TAILLE_MAX_FICHIER,
           addRandomSuffix: false, allowOverwrite: false, tokenPayload: email,
         };
       },

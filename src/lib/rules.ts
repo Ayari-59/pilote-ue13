@@ -782,9 +782,45 @@ export const promoLabel = (p: Promo) => p.replace("DCG", "DCG ");
 
 export const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
 
-/** Comptage des pages d'un PDF (lecture des objets /Type /Page). */
+/** Lit un fichier d'une archive ZIP (.docx, .odt) par son répertoire central ; undefined si absent. */
+async function lireDansZip(buf: ArrayBuffer, nom: string): Promise<string | undefined> {
+  const v = new DataView(buf); const u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) return undefined;
+  const nb = v.getUint16(eocd + 10, true); let pos = v.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  for (let k = 0; k < nb && pos + 46 <= buf.byteLength; k++) {
+    if (v.getUint32(pos, true) !== 0x02014b50) return undefined;
+    const methode = v.getUint16(pos + 10, true), taille = v.getUint32(pos + 20, true);
+    const ln = v.getUint16(pos + 28, true), lx = v.getUint16(pos + 30, true), lc = v.getUint16(pos + 32, true);
+    const local = v.getUint32(pos + 42, true);
+    if (dec.decode(u8.subarray(pos + 46, pos + 46 + ln)) === nom) {
+      const debut = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      const brut = u8.slice(debut, debut + taille);
+      if (methode === 0) return dec.decode(brut);
+      if (methode !== 8 || typeof DecompressionStream === "undefined") return undefined;
+      const flux = new Blob([brut]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(flux).text();
+    }
+    pos += 46 + ln + lx + lc;
+  }
+  return undefined;
+}
+
+/** Comptage des pages d'un rapport : PDF (objets /Type /Page), Word .docx (docProps/app.xml)
+ *  ou OpenDocument .odt (meta.xml). Pour Word et ODT, c'est le nombre de pages enregistré par
+ *  le traitement de texte au dernier enregistrement. */
 export async function compterPagesPdf(file: File): Promise<number | undefined> {
-  if (!file.name.toLowerCase().endsWith(".pdf")) return undefined;
+  const n = file.name.toLowerCase();
+  if (n.endsWith(".docx") || n.endsWith(".odt")) {
+    try {
+      const xml = await lireDansZip(await file.arrayBuffer(), n.endsWith(".docx") ? "docProps/app.xml" : "meta.xml");
+      const m = xml && (n.endsWith(".docx") ? /<Pages>(\d+)<\/Pages>/.exec(xml) : /meta:page-count="(\d+)"/.exec(xml));
+      return m ? Number(m[1]) || undefined : undefined;
+    } catch { return undefined; }
+  }
+  if (!n.endsWith(".pdf")) return undefined;
   const buf = await file.arrayBuffer();
   const txt = new TextDecoder("latin1").decode(new Uint8Array(buf));
   const m = txt.match(/\/Type\s*\/Page(?!s)/g);
