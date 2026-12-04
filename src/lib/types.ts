@@ -222,6 +222,37 @@ export interface Candidature {
   notes?: string;
 }
 
+/** Fiche « Mon organisation et mes missions » : préparation de la Partie 1 du rapport (sections 1.1 à 1.4) */
+export interface MissionFiche {
+  id: string;
+  niveau: Promo; // stage pendant lequel la mission a été réalisée
+  mission: string;
+  periode: string;
+  ue?: UE;
+  competence: string;
+  difficulte: string;
+}
+export interface FicheOrganisation {
+  // 1.1 Identité et activité
+  formeJuridique?: string;
+  secteur?: string;
+  effectif?: string;
+  chiffreAffaires?: string;
+  clientele?: string;
+  sources?: string;
+  // 1.2 Structure et environnement
+  organigramme?: string;
+  environnement?: string;
+  // 1.3 Service d'accueil et ma place
+  service?: string;
+  interlocuteurs?: string;
+  outils?: string;
+  autonomie?: string;
+  // 1.4 Missions
+  missions: MissionFiche[];
+  majLe?: string;
+}
+
 export interface FicheObservation {
   statut: StatutValidation;
   dateDepot?: string;
@@ -323,6 +354,7 @@ export interface Etudiant {
     qcm: Record<string, { score: number; total: number; date: string; ratees?: string[] }>; // ratees : id des questions manquées
     rendus?: Record<string, RenduDevoir>; // clé : id de la séance
   };
+  ficheOrganisation?: FicheOrganisation; // préparation de la Partie 1, remplie pendant les stages
   suiviRapport?: Record<string, SuiviPartie>; // clé : id de la partie du plan balisé
 }
 

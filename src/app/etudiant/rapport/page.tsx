@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
-import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb } from "lucide-react";
+import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb, Building2 } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
 import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche } from "@/lib/rules";
+import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
+import { FicheOrganisationView } from "@/components/FicheOrganisation";
 import { telechargerDoc } from "@/lib/trames";
 import { Button, Callout, Card, PageHeader, ProgressBar, toast } from "@/components/ui";
 import { FicheObservationView } from "@/components/shared";
@@ -67,6 +69,14 @@ export default function RapportEtudiant() {
         </Card>
         <div className="min-w-0 space-y-4">
           {partie ? <PartieDetail key={`${e.id}-${partie.id}`} partie={partie} etudiant={e} alternant={!!profil} /> : <Callout icon={Info}>Aucun plan n&apos;est défini pour le moment.</Callout>}
+          {partie?.id === "partie1" && e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (
+            <Card id="rappel-organisation" title="Rappel : mon organisation et mes missions" icon={Building2} subtitle="Notes prises pendant vos stages">
+              <FicheOrganisationView fiche={e.ficheOrganisation} />
+            </Card>
+          )}
+          {partie?.id === "partie1" && (!e.ficheOrganisation || avancementFicheOrganisation(e.ficheOrganisation).vide) && (
+            <Callout icon={Info} title="Préparez cette partie pendant le stage">Remplissez la fiche « Mon organisation et mes missions » dans votre espace (Mon parcours) : chiffres, organigramme et missions notés sur place.</Callout>
+          )}
           {partie?.id === "partie2" && ficheRemplie && (
             <Card title="Rappel : ma fiche d'observation (DCG 1)" icon={MessagesSquare} subtitle="Point de départ de la Partie 2">
               <FicheObservationView fiche={e.ficheObservation} />

@@ -15,6 +15,7 @@ import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { BoutonDepot, LienDocument } from "@/components/Depot";
 import { supprimerFichier } from "@/lib/documents";
+import { FicheOrganisationForm } from "@/components/FicheOrganisation";
 import { FicheObservationView, LettreRubrique, BlocFiche, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
@@ -120,6 +121,7 @@ export default function PortailEtudiant() {
           <DocumentsCandidature key={`doc-${e.id}`} e={e} />
           <MesCandidatures key={`cand-${e.id}`} e={e} />
           <FicheForm key={`fiche-${e.id}-${e.ficheObservation.statut}`} e={e} />
+          <FicheOrganisationForm key={`orga-${e.id}`} e={e} />
         </div>
       ) : (
         <div className="mt-5 space-y-5">
@@ -129,6 +131,7 @@ export default function PortailEtudiant() {
             </Card>
           )}
           {!ficheRequise(e) && <Callout tone="amber" title={e.statutInscription}>{e.statutInscription === "Dispensé BTS CG" ? "Vous êtes dispensé(e) de la fiche d'observation DCG 1. Votre Partie 2 s'appuie sur une situation observée lors de vos stages." : "Rattrapage P1/P2 : la Partie 2 s'appuie sur une situation observée pendant votre stage de mise à niveau."}</Callout>}
+          <FicheOrganisationForm key={`orga-${e.id}`} e={e} />
           <div className="grid gap-5 lg:grid-cols-2">
             <Journal key={`j-${e.id}`} e={e} />
             <Problematiques key={`pb-${e.id}`} e={e} />
