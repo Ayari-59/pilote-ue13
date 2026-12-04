@@ -135,3 +135,10 @@ Palette `COULEURS` : bleu #1D4F91, vert d'eau #13A38F, ciel #5B9BD5, ambre #F2A9
 - Page de connexion : plein écran marine animé, accroche à gauche, carte de connexion blanche à droite, notifications décoratives qui flottent (`aria-hidden`, masquées sous 1280 px).
 - `Bandeau` : fond Aurore dans les 3 espaces ; prop `frise` (jalons de la promotion, jauges qui se remplissent), utilisée par le tableau de bord équipe, masquée sur téléphone pour garder l'accueil court.
 - Classes `aurore-*` dans `globals.css`. Règle : toute animation est coupée par `prefers-reduced-motion`, et rien de décoratif ne porte d'information.
+
+## Direction « Tableau vivant » (04/12/2026)
+
+- `src/lib/activite.ts` : dates réellement saisies (candidatures, conventions signées, versions de rapport, visites effectuées) → comptes par semaine et cumul depuis la rentrée. Rien n'est estimé ni projeté.
+- `src/components/Vivant.tsx` : `CarteTendance` (total, « +N en 7 jours », mini-courbe sur 10 semaines), `CourbeCumul`, `Entonnoir` (barres qui se remplissent), `AnneauProgression`, `FriseParcours` (fait / en cours / à venir).
+- Tableau de bord équipe : section « Activité de la promotion » après « À traiter » (règle 7 bis), masquée sur téléphone (lien vers Statistiques). Espace étudiant : carte « Mon parcours » (anneau des semaines + frise des 5 étapes de la promotion) à la place de « Progression réglementaire ».
+- Classes `vivant-*` dans `globals.css` (tracés avec `pathLength = 1`), coupées par `prefers-reduced-motion` ; chaque graphique a un texte équivalent.

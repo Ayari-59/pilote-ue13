@@ -54,7 +54,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .aurore-reflet { position: relative; overflow: hidden; }
 .aurore-reflet::after { content: ""; position: absolute; inset: 0; width: 40%; pointer-events: none;
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.3), transparent); animation: aurore-reflet 3.2s ease-in-out 1.5s infinite; }
+/* Direction « Tableau vivant » (04/12/2026) : tracés qui se dessinent (pathLength = 1), aires qui apparaissent */
+@keyframes vivant-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes vivant-fondu { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vivant-anneau { from { stroke-dasharray: 0 1; } }
+@keyframes vivant-pulse { 0% { box-shadow: 0 0 0 0 rgba(29, 79, 145, 0.45); } 100% { box-shadow: 0 0 0 12px rgba(29, 79, 145, 0); } }
+.vivant-trace { stroke-dasharray: 1; animation: vivant-trace 1.6s cubic-bezier(.6, 0, .2, 1) .15s both; }
+.vivant-fondu { animation: vivant-fondu 1.1s ease .5s both; }
+.vivant-anneau { animation: vivant-anneau 1.5s cubic-bezier(.2, .7, .2, 1) .2s both; }
+.vivant-pulse { animation: vivant-pulse 2s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) {
+  .vivant-trace, .vivant-fondu, .vivant-anneau, .vivant-pulse { animation: none !important; }
+  .vivant-trace { stroke-dasharray: none; }
   .aurore-1, .aurore-2, .aurore-3, .aurore-trace, .aurore-pulse, .aurore-flotte, .aurore-entree, .aurore-jauge, .aurore-reflet::after { animation: none !important; }
   .aurore-reflet::after { display: none; }
 }

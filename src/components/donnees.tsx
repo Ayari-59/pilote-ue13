@@ -347,7 +347,7 @@ export function Bandeau({ surtitre, titre, children, actions, chiffres, frise }:
         {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
       </div>
       {chiffres && chiffres.length > 0 && (
-        <dl className="relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-4">
+        <dl className={cx("relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10 ring-1 ring-white/10", chiffres.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
           {chiffres.map((c) => (
             <div key={c.libelle} className="bg-black/20 px-4 py-3 backdrop-blur">
               <dt className="text-xs text-slate-300">{c.libelle}</dt>

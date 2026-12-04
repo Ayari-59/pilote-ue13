@@ -3,17 +3,19 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Users, FileSignature, AlertTriangle, AlertCircle, ArrowRight,
-  GraduationCap, CheckCircle2, Clock, FileText, Mic, ChevronRight, BarChart3,
+  GraduationCap, CheckCircle2, Clock, FileText, Mic, ChevronRight, BarChart3, Send, FileStack, MapPin, TrendingUp,
 } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import {
   calculerAlertes, semainesValidees, REGLES, stagesDe, stageTermine, conformiteSIEC, promoLabel, formatDate, etatConvention, today,
   type Alerte,
 } from "@/lib/rules";
-import { Badge, Button, Card, FilterChips, ProgressBar, SearchInput, EmptyState, Tabs, cx } from "@/components/ui";
+import { Badge, Button, Card, FilterChips, SearchInput, EmptyState, Tabs, cx } from "@/components/ui";
 import { DossierEtudiantModal, ProchainesEcheances } from "@/components/shared";
 import { Bandeau, Indicateur } from "@/components/donnees";
 import { Anneau, COULEURS } from "@/components/graphiques";
+import { CarteTendance, CourbeCumul, Entonnoir } from "@/components/Vivant";
+import { activitePromotion, cumulDepuis, parSemaine, rentree } from "@/lib/activite";
 import type { Promo } from "@/lib/types";
 
 const TYPES: { value: Alerte["type"] | "tous"; label: string }[] = [
@@ -77,6 +79,8 @@ export default function VueEnsemble() {
   const avecRapport = s.etudiants.filter((e) => e.promo !== "DCG1");
   const rapportsDeposes = avecRapport.filter((e) => e.rapport.partie1.statut !== "Non déposé").length;
   const part = (n: number, d: number) => (d ? n / d : 0);
+  const act = activitePromotion(s);
+  const debut = rentree(s.anneeUniversitaire);
   const frise = [
     { libelle: "Candidatures DCG 1", valeur: `${candOk}/${dcg1.length}`, detail: `objectif de ${REGLES.candidaturesMinDCG1} atteint`, part: part(candOk, dcg1.length), href: "/equipe/dcg1" },
     { libelle: "Conventions signées", valeur: `${conventionsSignees}/${s.stages.length}`, detail: conventionsAttente ? `${conventionsAttente} en attente` : "toutes signées", part: part(conventionsSignees, s.stages.length), href: "/equipe/conventions" },
@@ -203,12 +207,25 @@ export default function VueEnsemble() {
       {/* 3. Calendrier */}
       <div className="mt-6"><ProchainesEcheances s={s} /></div>
 
-      {/* 4. Vue d'ensemble : l'analyse vient après l'action (détail dans Statistiques) */}
+      {/* 4. Activité de la promotion (direction « Tableau vivant ») : l'analyse vient après l'action */}
       <div className="mb-3 mt-2 flex items-end justify-between gap-3">
-        <h2 className="text-base font-bold text-slate-900">Vue d&apos;ensemble</h2>
+        <h2 className="text-base font-bold text-slate-900">Activité de la promotion</h2>
         <Link href="/equipe/statistiques" className="-my-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50">Toutes les statistiques <ArrowRight className="h-3 w-3" /></Link>
       </div>
-      <div className="hidden grid-cols-1 gap-6 md:grid lg:grid-cols-3">
+      <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
+        <CarteTendance id="cand" titre="Candidatures envoyées" icone={Send} couleur={COULEURS.bleu} total={act.candidatures.length} semaine={parSemaine(act.candidatures, 1)[0]} valeurs={parSemaine(act.candidatures)} href="/equipe/dcg1" />
+        <CarteTendance id="conv" titre="Conventions signées" icone={FileSignature} couleur={COULEURS.jalon} total={act.conventions.length} semaine={parSemaine(act.conventions, 1)[0]} valeurs={parSemaine(act.conventions)} href="/equipe/conventions" delai={0.08} />
+        <CarteTendance id="vers" titre="Versions de rapport déposées" icone={FileStack} couleur={COULEURS.violet} total={act.depots.length} semaine={parSemaine(act.depots, 1)[0]} valeurs={parSemaine(act.depots)} href="/equipe/rapport" delai={0.16} />
+        <CarteTendance id="vis" titre="Visites effectuées" icone={MapPin} couleur={COULEURS.ciel} total={act.visites.length} semaine={parSemaine(act.visites, 1)[0]} valeurs={parSemaine(act.visites)} href="/equipe/visites" delai={0.24} />
+      </div>
+      <div className="mt-4 hidden gap-4 md:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+        <Card icon={TrendingUp} title="Avancement depuis la rentrée" subtitle="Cumul semaine par semaine, à partir des dates saisies">
+          <CourbeCumul series={[
+            { libelle: "Candidatures envoyées", couleur: COULEURS.bleu, points: cumulDepuis(act.candidatures, debut) },
+            { libelle: "Conventions signées", couleur: COULEURS.jalon, points: cumulDepuis(act.conventions, debut) },
+            { libelle: "Versions de rapport", couleur: COULEURS.violet, points: cumulDepuis(act.depots, debut) },
+          ]} />
+        </Card>
         <Card icon={FileSignature} title="Conventions de l'année" subtitle={`${s.stages.length} stages et contrats`}>
           <Anneau taille={132} epaisseur={16} centre={`${s.stages.length ? Math.round((conventionsSignees / s.stages.length) * 100) : 0} %`} sousCentre="signées"
             segments={[
@@ -217,40 +234,40 @@ export default function VueEnsemble() {
               { libelle: "Non créées", valeur: nonCreees, couleur: COULEURS.corail },
             ]} />
         </Card>
-        <Card className="lg:col-span-2" icon={GraduationCap} title="Avancement par promotion" subtitle="Part des étudiants ayant franchi chaque étape">
-          <div className="grid gap-6 md:grid-cols-3">
-            {(["DCG1", "DCG2", "DCG3"] as const).map((p) => {
-              const list = s.etudiants.filter((e) => e.promo === p);
-              const n = list.length || 1;
-              const etapes = p === "DCG1"
-                ? [
-                    { l: "CV & LM validés", v: list.filter((e) => e.cv.statut === "Validé" && e.lm.statut === "Validé").length },
-                    { l: `≥ ${REGLES.candidaturesMinDCG1} candidatures`, v: list.filter((e) => s.candidatures.filter((c) => c.etudiantId === e.id).length >= REGLES.candidaturesMinDCG1).length },
-                    { l: "Stage trouvé", v: list.filter((e) => stagesDe(s, e.id).length > 0).length },
-                  ]
-                : p === "DCG2"
-                ? [
-                    { l: `≥ ${REGLES.semainesParStage.DCG1} sem. validées`, v: list.filter((e) => semainesValidees(s, e) >= REGLES.semainesParStage.DCG1).length },
-                    { l: "Partie 1 validée", v: list.filter((e) => e.rapport.partie1.statut === "Validé").length },
-                    { l: "Problématique validée", v: list.filter((e) => e.rapport.problematiques.some((x) => x.statut === "Validée" || x.statut === "Retenue")).length },
-                  ]
-                : [
-                    { l: `${REGLES.semainesMinimum} semaines validées`, v: conformes8 },
-                    { l: "Version déposée", v: list.filter((e) => e.rapport.versions.length > 0).length },
-                    { l: "Prêts SIEC / Cyclades", v: prets },
-                  ];
-              return (
-                <div key={p}>
-                  <p className="mb-3 text-sm font-semibold text-slate-800">{promoLabel(p)} <span className="font-normal text-slate-500">· {list.length} étudiants</span></p>
-                  <div className="space-y-3">{etapes.map((x) => <ProgressBar key={x.l} label={`${x.l} (${x.v}/${list.length})`} value={x.v} max={n} />)}</div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
       </div>
-      <Link href="/equipe/statistiques" className="flex items-center justify-between rounded-2xl border border-slate-200/70 bg-white px-4 py-3.5 text-sm font-medium text-slate-800 shadow-carte md:hidden">
-        <span className="flex items-center gap-2.5"><BarChart3 className="h-4 w-4 text-indigo-600" />Conventions, avancement, secteurs</span><ChevronRight className="h-4 w-4 text-slate-400" />
+      <Card className="mt-4 hidden md:block" icon={GraduationCap} title="Avancement par promotion" subtitle="Part des étudiants ayant franchi chaque étape">
+        <div className="grid gap-6 md:grid-cols-3">
+          {(["DCG1", "DCG2", "DCG3"] as const).map((p) => {
+            const list = s.etudiants.filter((e) => e.promo === p);
+            const etapes = p === "DCG1"
+              ? [
+                  { libelle: "CV & LM validés", valeur: list.filter((e) => e.cv.statut === "Validé" && e.lm.statut === "Validé").length },
+                  { libelle: `≥ ${REGLES.candidaturesMinDCG1} candidatures`, valeur: list.filter((e) => s.candidatures.filter((c) => c.etudiantId === e.id).length >= REGLES.candidaturesMinDCG1).length },
+                  { libelle: "Stage trouvé", valeur: list.filter((e) => stagesDe(s, e.id).length > 0).length },
+                ]
+              : p === "DCG2"
+              ? [
+                  { libelle: `≥ ${REGLES.semainesParStage.DCG1} sem. validées`, valeur: list.filter((e) => semainesValidees(s, e) >= REGLES.semainesParStage.DCG1).length },
+                  { libelle: "Partie 1 validée", valeur: list.filter((e) => e.rapport.partie1.statut === "Validé").length },
+                  { libelle: "Problématique validée", valeur: list.filter((e) => e.rapport.problematiques.some((x) => x.statut === "Validée" || x.statut === "Retenue")).length },
+                ]
+              : [
+                  { libelle: `${REGLES.semainesMinimum} semaines validées`, valeur: conformes8 },
+                  { libelle: "Version déposée", valeur: list.filter((e) => e.rapport.versions.length > 0).length },
+                  { libelle: "Prêts SIEC / Cyclades", valeur: prets },
+                ];
+            const teinte = p === "DCG1" ? COULEURS.bleu : p === "DCG2" ? COULEURS.jalon : COULEURS.violet;
+            return (
+              <div key={p}>
+                <p className="mb-3 text-sm font-semibold text-slate-800">{promoLabel(p)} <span className="font-normal text-slate-500">· {list.length} étudiants</span></p>
+                <Entonnoir base={list.length} etapes={etapes.map((x) => ({ ...x, couleur: teinte }))} />
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+      <Link href="/equipe/statistiques" className="mt-3 flex items-center justify-between rounded-2xl border border-slate-200/70 bg-white px-4 py-3.5 text-sm font-medium text-slate-800 shadow-carte md:hidden">
+        <span className="flex items-center gap-2.5"><BarChart3 className="h-4 w-4 text-indigo-600" />Courbes, conventions, avancement</span><ChevronRight className="h-4 w-4 text-slate-400" />
       </Link>
 
       <DossierEtudiantModal s={s} etudiantId={dossier} onClose={() => setDossier(null)} />
