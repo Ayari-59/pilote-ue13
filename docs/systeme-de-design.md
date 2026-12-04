@@ -128,3 +128,10 @@ Palette `COULEURS` : bleu #1D4F91, vert d'eau #13A38F, ciel #5B9BD5, ambre #F2A9
 - **Formulaires** : chaque champ a un libellé (`Field`) ou un `aria-label` explicite ; une colonne d'actions a un en-tête masqué « Actions ».
 - **Navigation** : lien « Aller au contenu » au premier Tab ; titre d'onglet « Page · SupStage » ; aide ouverte depuis le bouton « Aide » de la barre du haut (ou touche ?), jamais un bouton flottant au-dessus du contenu.
 - **Zones défilantes** : `tabIndex={0}` et un `aria-label` pour qu'elles soient lisibles au clavier.
+
+## Direction « Aurore » (04/12/2026)
+
+- `src/components/Aurore.tsx` : `FondAurore` (trois halos flous qui dérivent lentement, teintes par espace ; `interne` garde les halos dans le cadre) et `TraceParcours` (le parcours en 3 jalons, tracé qui se dessine).
+- Page de connexion : plein écran marine animé, accroche à gauche, carte de connexion blanche à droite, notifications décoratives qui flottent (`aria-hidden`, masquées sous 1280 px).
+- `Bandeau` : fond Aurore dans les 3 espaces ; prop `frise` (jalons de la promotion, jauges qui se remplissent), utilisée par le tableau de bord équipe, masquée sur téléphone pour garder l'accueil court.
+- Classes `aurore-*` dans `globals.css`. Règle : toute animation est coupée par `prefers-reduced-motion`, et rien de décoratif ne porte d'information.

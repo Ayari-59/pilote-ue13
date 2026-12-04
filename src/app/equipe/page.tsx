@@ -71,6 +71,19 @@ export default function VueEnsemble() {
   const prets = dcg3.filter((e) => conformiteSIEC(s, e).pret).length;
   const enSignature = s.stages.filter((st) => ["Attente étudiant", "Attente tuteur", "Attente établissement"].includes(etatConvention(st))).length;
   const nonCreees = s.stages.filter((st) => etatConvention(st) === "Non créée").length;
+  // Frise du bandeau : les jalons de la promotion, du premier envoi au dossier prêt
+  const dcg1 = s.etudiants.filter((e) => e.promo === "DCG1");
+  const candOk = dcg1.filter((e) => s.candidatures.filter((c) => c.etudiantId === e.id).length >= REGLES.candidaturesMinDCG1).length;
+  const avecRapport = s.etudiants.filter((e) => e.promo !== "DCG1");
+  const rapportsDeposes = avecRapport.filter((e) => e.rapport.partie1.statut !== "Non déposé").length;
+  const part = (n: number, d: number) => (d ? n / d : 0);
+  const frise = [
+    { libelle: "Candidatures DCG 1", valeur: `${candOk}/${dcg1.length}`, detail: `objectif de ${REGLES.candidaturesMinDCG1} atteint`, part: part(candOk, dcg1.length), href: "/equipe/dcg1" },
+    { libelle: "Conventions signées", valeur: `${conventionsSignees}/${s.stages.length}`, detail: conventionsAttente ? `${conventionsAttente} en attente` : "toutes signées", part: part(conventionsSignees, s.stages.length), href: "/equipe/conventions" },
+    { libelle: `${REGLES.semainesMinimum} semaines justifiées`, valeur: `${conformes8}/${dcg3.length}`, detail: "étudiants de DCG 3", part: part(conformes8, dcg3.length), href: "/equipe/dcg3" },
+    { libelle: "Rapports déposés", valeur: `${rapportsDeposes}/${avecRapport.length}`, detail: "partie 1, DCG 2 et 3", part: part(rapportsDeposes, avecRapport.length), href: "/equipe/dcg2" },
+    { libelle: "Soutenances planifiées", valeur: `${dcg3.length - soutenancesAOrganiser}/${dcg3.length}`, detail: soutenancesAOrganiser ? `${soutenancesAOrganiser} sans créneau` : "toutes planifiées", part: part(dcg3.length - soutenancesAOrganiser, dcg3.length), href: "/equipe/soutenances" },
+  ];
 
   // Actions prioritaires : alertes regroupées par nature, les bloquantes d'abord
   // Rapports : page DCG 2 si tous les élèves concernés sont en DCG 2, sinon page DCG 3
@@ -92,7 +105,7 @@ export default function VueEnsemble() {
 
   return (
     <div>
-      <Bandeau surtitre={`Année ${s.anneeUniversitaire}`} titre="Tableau de bord"
+      <Bandeau surtitre={`Année ${s.anneeUniversitaire}`} titre="Tableau de bord" frise={frise}
         actions={<>
           <Link href="/equipe/etudiants"><Button variant="secondary" icon={Users}>Étudiants</Button></Link>
           <Link href="/equipe/conventions"><Button icon={FileSignature} className="bg-jalon-500 hover:bg-jalon-600">Conventions{aSigner ? ` (${aSigner} à signer)` : ""}</Button></Link>
