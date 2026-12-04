@@ -40,10 +40,10 @@ const ACTION_ALERTE: Record<Alerte["type"], { titre: string; href: string; bouto
   entretien: { titre: "Entretiens d'alternants à planifier", href: "/equipe/alternance", bouton: "Alternants" },
   candidatures: { get titre() { return `Étudiants sous les ${REGLES.candidaturesMinDCG1} candidatures`; }, href: "/equipe/dcg1", bouton: "Candidatures" },
   fiche: { titre: "Fiches Com. Pro à obtenir", href: "/equipe/dcg1", bouton: "Fiches" },
-  pagination: { titre: "Rapports hors des limites de pages", href: "/equipe/dcg23", bouton: "Rapports" },
-  charteIA: { titre: "Annexes n° 1 « Usage de l'IA » manquantes", href: "/equipe/dcg23", bouton: "Rapports" },
+  pagination: { titre: "Rapports hors des limites de pages", href: "/equipe/dcg3", bouton: "Rapports" },
+  charteIA: { titre: "Annexes n° 1 « Usage de l'IA » manquantes", href: "/equipe/dcg3", bouton: "Rapports" },
   semaines: { get titre() { return `Quota de ${REGLES.semainesMinimum} semaines non atteint`; }, href: "/equipe/etudiants", bouton: "Étudiants" },
-  anonymisation: { titre: "Rapports à anonymiser", href: "/equipe/dcg23", bouton: "Rapports" },
+  anonymisation: { titre: "Rapports à anonymiser", href: "/equipe/dcg3", bouton: "Rapports" },
 };
 
 
@@ -62,7 +62,9 @@ export default function VueEnsemble() {
   const conventionsSignees = s.stages.filter((st) => etatConvention(st) === "Signée").length;
   const conventionsAttente = s.stages.filter((st) => etatConvention(st) !== "Signée" && !stageTermine(st)).length;
   const aSigner = s.stages.filter((st) => etatConvention(st) === "Attente établissement").length;
-  const rapportsACorriger = s.etudiants.filter((e) => [e.rapport.partie1, e.rapport.partie2, e.rapport.partie3].some((p) => p.statut === "Déposé")).length;
+  const aCorriger = s.etudiants.filter((e) => [e.rapport.partie1, e.rapport.partie2, e.rapport.partie3].some((p) => p.statut === "Déposé"));
+  const rapportsACorriger = aCorriger.length;
+  const pageACorriger = aCorriger.length > 0 && aCorriger.every((e) => e.promo === "DCG2") ? "/equipe/dcg2" : "/equipe/dcg3";
   const dcg3 = s.etudiants.filter((e) => e.promo === "DCG3");
   const soutenancesAOrganiser = dcg3.filter((e) => !s.soutenances.some((x) => x.etudiantId === e.id)).length;
   const conformes8 = dcg3.filter((e) => semainesValidees(s, e) >= REGLES.semainesMinimum).length;
@@ -71,8 +73,12 @@ export default function VueEnsemble() {
   const nonCreees = s.stages.filter((st) => etatConvention(st) === "Non créée").length;
 
   // Actions prioritaires : alertes regroupées par nature, les bloquantes d'abord
+  // Rapports : page DCG 2 si tous les élèves concernés sont en DCG 2, sinon page DCG 3
+  const promoDe = (id: string) => s.etudiants.find((e) => e.id === id)?.promo;
+  const hrefAlerte = (type: Alerte["type"], l: Alerte[]) =>
+    ACTION_ALERTE[type].href === "/equipe/dcg3" && l.length > 0 && l.every((a) => promoDe(a.etudiantId) === "DCG2") ? "/equipe/dcg2" : ACTION_ALERTE[type].href;
   const groupes = (Object.keys(ACTION_ALERTE) as Alerte["type"][])
-    .map((type) => { const l = alertes.filter((a) => a.type === type); return { type, n: l.length, bloquant: l.some((a) => a.gravite === "bloquant") }; })
+    .map((type) => { const l = alertes.filter((a) => a.type === type); return { type, n: l.length, bloquant: l.some((a) => a.gravite === "bloquant"), href: hrefAlerte(type, l) }; })
     .filter((g) => g.n > 0)
     .sort((a, b) => Number(b.bloquant) - Number(a.bloquant) || b.n - a.n);
 
@@ -102,7 +108,7 @@ export default function VueEnsemble() {
         <Indicateur label="Étudiants suivis" icon={GraduationCap} value={s.etudiants.length} href="/equipe/etudiants"
           hint={<span className="flex flex-wrap gap-x-2">{(["DCG1", "DCG2", "DCG3"] as Promo[]).map((p) => <span key={p} className="whitespace-nowrap">{promoLabel(p)} : <b className="text-slate-700">{s.etudiants.filter((e) => e.promo === p).length}</b></span>)}</span>} />
         <Indicateur label="Conventions en attente" icon={FileSignature} tone="jalon" etat={conventionsAttente ? "amber" : "emerald"} value={conventionsAttente} hint={aSigner ? `dont ${aSigner} à signer par l'établissement` : "Rien à signer de votre côté"} href="/equipe/conventions" />
-        <Indicateur label="Rapports à corriger" icon={FileText} tone="orange" etat={rapportsACorriger ? "amber" : "emerald"} value={rapportsACorriger} hint="Partie déposée, à relire" href="/equipe/dcg23" />
+        <Indicateur label="Rapports à corriger" icon={FileText} tone="orange" etat={rapportsACorriger ? "amber" : "emerald"} value={rapportsACorriger} hint="Partie déposée, à relire" href={pageACorriger} />
         <Indicateur label="Soutenances à organiser" icon={Mic} tone="prune" etat={soutenancesAOrganiser ? "amber" : "emerald"} value={soutenancesAOrganiser} hint="Étudiants de DCG 3 sans créneau" href="/equipe/soutenances" />
       </div>
 
@@ -120,7 +126,7 @@ export default function VueEnsemble() {
               <ul className="-mx-4 -mt-5 divide-y divide-slate-100 sm:-mx-5">
                 {groupes.map((g) => (
                   <li key={g.type}>
-                    <Link href={ACTION_ALERTE[g.type].href} className="group flex items-center gap-3 px-4 py-3 hover:bg-slate-50/80 sm:px-5">
+                    <Link href={g.href} className="group flex items-center gap-3 px-4 py-3 hover:bg-slate-50/80 sm:px-5">
                       <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset", g.bloquant ? "bg-rose-50 text-rose-600 ring-rose-100" : "bg-amber-50 text-amber-700 ring-amber-100")}>
                         {g.bloquant ? <AlertCircle className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
                       </span>

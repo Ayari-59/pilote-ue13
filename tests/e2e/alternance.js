@@ -101,7 +101,7 @@ const URL = 'http://localhost:3013';
   // --- Vue d'ensemble : alerte entretien de démarrage pour un contrat commencé sans entretien ---
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ue13-suivi-dcg-v5')); const c = s.stages.find((x) => x.etudiantId === 'e6' && x.contrat); c.dateDebut = '2026-01-05'; localStorage.setItem('ue13-suivi-dcg-v5', JSON.stringify(s)); });
   await p.goto(URL + '/equipe'); await p.waitForTimeout(1200);
-  await p.getByRole('button', { name: /Liste complète/ }).click(); await p.waitForTimeout(300);
+  await p.getByRole('tab', { name: /Liste complète/ }).click(); await p.waitForTimeout(300);
   ok('alerte entretien en retard', (await p.getByText(/Adam Rousseau : entretien de suivi d'alternance en retard/).count()) > 0);
 
   // --- Conventions : contrats listés avec le bon libellé, sans « Créer la convention » ---
@@ -116,8 +116,8 @@ const URL = 'http://localhost:3013';
   ok('visites : contrat d\'apprentissage absent', (await p.locator('tr', { hasText: 'Nathan Blanc' }).count()) === 0);
 
   // --- Fiche élève : badge « Apprenti » ---
-  await p.goto(URL + '/equipe/dcg23'); await p.waitForTimeout(1200);
-  ok('badge Apprenti sur la liste DCG 2 & 3', await p.locator('tr', { hasText: 'Nathan Blanc' }).first().getByText('Apprenti').isVisible());
+  await p.goto(URL + '/equipe/dcg2'); await p.waitForTimeout(1200);
+  ok('badge Apprenti sur la liste DCG 2', await p.locator('tr', { hasText: 'Nathan Blanc' }).first().getByText('Apprenti').isVisible());
 
   // --- Élève alternant ---
   await session({ role: 'etudiant', etudiantId: 'e12' });
@@ -151,10 +151,10 @@ const URL = 'http://localhost:3013';
   // --- Équipe : éditeur du plan (consignes alternants modifiables) ---
   await session({ role: 'equipe' });
   await p.goto(URL + '/equipe/rapport'); await p.waitForTimeout(1200);
-  await p.getByText('Aperçu étudiant', { exact: true }).click(); await p.waitForTimeout(300);
+  await p.getByRole('tab', { name: 'Aperçu étudiant' }).click(); await p.waitForTimeout(300);
   await p.locator('ol button').filter({ hasText: 'Partie 1' }).first().click(); await p.waitForTimeout(300);
   ok('plan du rapport : aperçu avec consignes alternants', (await p.getByText('Si vous êtes en alternance').count()) >= 1);
-  await p.getByText('Modifier le plan', { exact: true }).click(); await p.waitForTimeout(300);
+  await p.getByRole('tab', { name: 'Modifier le plan' }).click(); await p.waitForTimeout(300);
   await p.locator('ol button, button').filter({ hasText: 'Partie 1' }).first().click(); await p.waitForTimeout(300);
   ok('plan du rapport : champ consignes alternants', (await p.getByText('Consignes pour les alternants').count()) >= 1);
 

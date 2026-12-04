@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const B = process.env.BASE_STATIQUE || 'http://localhost:8080/';
-const ECRANS = ['equipe', 'equipe-statistiques', 'equipe-calendrier', 'equipe-etudiants', 'equipe-dcg1', 'equipe-dcg23', 'equipe-entreprises',
+const ECRANS = ['equipe', 'equipe-statistiques', 'equipe-calendrier', 'equipe-etudiants', 'equipe-dcg1', 'equipe-dcg2', 'equipe-dcg3', 'equipe-entreprises',
   'equipe-tuteurs', 'equipe-conventions', 'equipe-visites', 'equipe-tutorats', 'equipe-soutenances', 'equipe-evaluations', 'equipe-cours',
   'equipe-guides', 'etudiant', 'etudiant-cours', 'etudiant-guides', 'tuteur', 'tuteur-livret', 'admin', 'admin-import', 'admin-reglages'];
 const MOBILE = ['equipe', 'equipe-etudiants', 'equipe-conventions', 'etudiant', 'tuteur', 'equipe-statistiques'];

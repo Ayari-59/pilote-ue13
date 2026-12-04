@@ -44,7 +44,7 @@ const SHOTS = process.env.SHOTS; // dossier facultatif pour les captures
   // --- Côté équipe ---
   await p.goto('http://localhost:3013/equipe/rapport'); await p.waitForTimeout(1200);
   ok('page équipe', await p.getByRole('heading', { name: /plan du rapport/i }).isVisible());
-  await p.getByRole('button', { name: 'Suivi de la rédaction' }).click(); await p.waitForTimeout(300);
+  await p.getByRole('tab', { name: 'Suivi de la rédaction' }).click(); await p.waitForTimeout(300);
   ok('suivi : 1/5 pour l\'étudiant', (await p.getByText('1/5').count()) >= 1);
   ok('bouton Notes', await p.getByRole('button', { name: 'Notes' }).first().isVisible());
   await p.getByRole('button', { name: 'Notes' }).first().click();
@@ -52,7 +52,7 @@ const SHOTS = process.env.SHOTS; // dossier facultatif pour les captures
   await p.keyboard.press('Escape');
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/equipe-suivi.png`, fullPage: true });
   // modification du plan
-  await p.getByRole('button', { name: 'Modifier le plan' }).click();
+  await p.getByRole('tab', { name: 'Modifier le plan' }).click();
   const ligneP1 = p.locator('li', { hasText: 'Partie 1' }).filter({ has: p.getByRole('button', { name: 'Modifier' }) }).first();
   await ligneP1.getByRole('button', { name: 'Modifier' }).click();
   await p.getByLabel('Titre de la partie').first().fill("L'organisation d'accueil et mes missions");
@@ -75,11 +75,11 @@ const SHOTS = process.env.SHOTS; // dossier facultatif pour les captures
 
   // rétablir le plan par défaut
   await p.goto('http://localhost:3013/equipe/rapport'); await p.waitForTimeout(1000);
-  await p.getByRole('button', { name: 'Modifier le plan' }).click();
+  await p.getByRole('tab', { name: 'Modifier le plan' }).click();
   await p.getByRole('button', { name: 'Revenir au plan par défaut' }).click();
   await p.getByRole('button', { name: 'Rétablir' }).click(); await p.waitForTimeout(300);
   ok('plan par défaut', await p.getByText('Plan par défaut SupStage').isVisible());
-  await p.getByRole('button', { name: 'Aperçu étudiant' }).click();
+  await p.getByRole('tab', { name: 'Aperçu étudiant' }).click();
   ok('aperçu : titre d\'origine', (await p.getByText("Présentation de l'organisation et des missions").count()) >= 1);
 
   // mobile
