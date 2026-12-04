@@ -979,3 +979,19 @@ update ue13_liaisons_cloud l set actif = false
  where actif and exists (select 1 from ue13_liaisons_cloud m where m.etablissement_id = l.etablissement_id and m.email = l.email
    and m.service <> l.service and m.actif and (m.lie_le > l.lie_le or (m.lie_le = l.lie_le and m.service > l.service)));
 create unique index if not exists ue13_liaisons_cloud_active on ue13_liaisons_cloud (etablissement_id, email) where actif;
+
+-- ▼▼▼ neon/42-rapport-word.sql ▼▼▼
+-- Rapport de stage : dépôt en Word ou OpenDocument en plus du PDF.
+-- À exécuter une fois après 41-services-enseignant.sql (idempotent : peut être relancé sans risque).
+--   • les formats Word (.docx, .doc) et OpenDocument (.odt) sont acceptés pour la catégorie
+--     « rapport » seulement ; CV, lettres, attestations… restent en PDF, JPEG ou PNG ;
+--   • la limite de 5 Mo par fichier ne change pas (au-delà : lien de partage).
+
+alter table ue13_fichiers drop constraint if exists ue13_fichiers_type_mime_check;
+alter table ue13_fichiers add constraint ue13_fichiers_type_mime_check check (
+  type_mime in ('application/pdf', 'image/jpeg', 'image/png')
+  or (categorie = 'rapport' and type_mime in (
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/msword',
+    'application/vnd.oasis.opendocument.text'))
+);

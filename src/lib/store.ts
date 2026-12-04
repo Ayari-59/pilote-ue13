@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from "react";
 import type {
-  AppState, Role, StatutValidation, Candidature, FicheObservation, EvaluationStage, VersionRapport,
+  AppState, Role, StatutValidation, Candidature, FicheObservation, EvaluationStage, VersionRapport, RetourVersion,
   Problematique, Soutenance, RoleSignataire, ConventionStage, ConventionManuelle, GrilleSoutenance, GuideId, StatutInscription, Etudiant, Stage, Promo,
 } from "./types";
 import { creerEtatInitial } from "./seed";
@@ -412,6 +412,11 @@ export const actions = {
   supprimerProblematique: (etudiantId: string, pbId: string) => update((d) => {
     const r = findEtu(d, etudiantId).rapport;
     r.problematiques = r.problematiques.filter((p) => p.id !== pbId);
+  }),
+  retourVersion: (etudiantId: string, versionId: string, retour: RetourVersion | null) => update((d) => {
+    const v = findEtu(d, etudiantId).rapport.versions.find((x) => x.id === versionId);
+    if (!v) return;
+    if (retour) v.retour = retour; else delete v.retour;
   }),
   deposerVersion: (etudiantId: string, v: Omit<VersionRapport, "id" | "date">) => update((d) => {
     const e = findEtu(d, etudiantId);

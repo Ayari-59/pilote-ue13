@@ -1,20 +1,19 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Repeat,
   ClipboardList, Upload, Target, MessagesSquare, NotebookPen, FileStack, Lightbulb, Briefcase, Plus, PhoneCall, Trash2,
-  Save, Send, Lock, FileSignature, AlertTriangle, CheckCircle2, BookOpen, FileUp, GraduationCap,
-  Loader2,
+  Save, Send, Lock, FileSignature, BookOpen, FileUp, GraduationCap,
 } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
-  REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, controlePagination, compterPagesPdf, libelleUE, ficheRequise,
+  REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique } from "@/lib/rules";
-import type { Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE, VersionRapport } from "@/lib/types";
+import type { Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
-import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
-import { BoutonDepot, LienDocument, SelecteursCloud } from "@/components/Depot";
-import { lienValide, modeDepot, supprimerFichier, televerser, verifierFichier, type RefDocument } from "@/lib/documents";
+import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
+import { BoutonDepot, LienDocument } from "@/components/Depot";
+import { supprimerFichier } from "@/lib/documents";
 import { FicheObservationView, JaugeSemaines, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
@@ -122,7 +121,10 @@ export default function PortailEtudiant() {
             <Journal key={`j-${e.id}`} e={e} />
             <Problematiques key={`pb-${e.id}`} e={e} />
           </div>
-          <DepotVersion key={`dv-${e.id}-${e.rapport.versions.length}`} e={e} />
+          <Card title="Dépôt du rapport" icon={FileStack} subtitle="V1, V2 et version définitive">
+            <p className="text-sm text-slate-700">{e.rapport.versions.length ? <>Dernière version déposée : <b>{e.rapport.versions[e.rapport.versions.length - 1].label}</b> le {formatDate(e.rapport.versions[e.rapport.versions.length - 1].date)}.</> : "Aucune version déposée pour l'instant."}</p>
+            <Link href="/etudiant/rapport#depot-rapport" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"><FileUp className="h-4 w-4" />Déposer mon rapport (page « Mon rapport de stage »)</Link>
+          </Card>
         </div>
       )}
     </div>
@@ -291,111 +293,3 @@ function Problematiques({ e }: { e: Etudiant }) {
   );
 }
 
-function DepotVersion({ e }: { e: Etudiant }) {
-  const s = useAppState();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const prochaine: VersionRapport["label"] = e.rapport.versions.some((v) => v.label === "V2") ? "Définitive" : e.rapport.versions.some((v) => v.label === "V1") ? "V2" : "V1";
-  const [label, setLabel] = useState<VersionRapport["label"]>(prochaine);
-  const [fichier, setFichier] = useState<string>("");
-  const [fichierObj, setFichierObj] = useState<File | null>(null);
-  const [lienRapport, setLienRapport] = useState("");
-  const [envoi, setEnvoi] = useState(false);
-  const mode = modeDepot();
-  const [pagesPdf, setPagesPdf] = useState<number | undefined>();
-  const [p, setP] = useState({ p1: e.rapport.partie1.pages, p2: e.rapport.partie2.pages, p3: e.rapport.partie3.pages, annexes: 10 });
-  const [chk, setChk] = useState({ attestations: false, anonymisation: e.rapport.anonymisation, charteIA: e.rapport.annexeCharteIA });
-
-  const erreurs = controlePagination(p.p1, p.p2, p.p3);
-  const stagesOk = stagesDe(s, e.id).every((st) => st.attestation.statut !== "Manquante" || st.dateFin > new Date().toISOString().slice(0, 10));
-  const checklistOk = chk.attestations && chk.anonymisation && chk.charteIA;
-  const ecartPdf = pagesPdf !== undefined && pagesPdf < p.p1 + p.p2 + p.p3;
-  const bloque = envoi || !(fichier || lienValide(lienRapport)) || (label === "Définitive" && (erreurs.length > 0 || !checklistOk));
-
-  const onFile = async (f?: File) => {
-    if (!f) return;
-    const err = mode === "fichier" ? verifierFichier(f) : null;
-    if (err) { toast(err, "error"); return; }
-    setFichier(f.name); setFichierObj(f); setLienRapport("");
-    const n = await compterPagesPdf(f);
-    setPagesPdf(n);
-    toast(n !== undefined ? `${f.name} : ${n} page(s) détectée(s)` : `${f.name} chargé (comptage automatique disponible pour les PDF)`, "info");
-  };
-
-  return (
-    <Card title="Dépôt versionné du rapport" icon={FileStack} subtitle={`Partie 1 ≤ ${REGLES.pagesMaxP1} p. · Partie 2 ≤ ${REGLES.pagesMaxP2} p. · Partie 3 ${REGLES.pagesMinP3}–${REGLES.pagesMaxP3} p. · Total ≤ ${REGLES.pagesMaxTotal} p. hors annexes et bibliographie`}>
-      {e.rapport.versions.length > 0 && (
-        <div className="mb-4 overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1.5">Version</th><th>Date</th><th>Fichier</th><th>P1</th><th>P2</th><th>P3</th><th>Total</th><th>Annexes</th><th>Checklist</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {e.rapport.versions.map((v) => { const err = controlePagination(v.pagesP1, v.pagesP2, v.pagesP3); return (
-                <tr key={v.id}>
-                  <td className="py-1.5"><Badge tone={v.label === "Définitive" ? "emerald" : "indigo"}>{v.label}</Badge></td>
-                  <td className="text-xs">{formatDate(v.date)}</td><td className="text-xs text-slate-500"><LienDocument doc={v} />{v.pagesPdf ? ` (${v.pagesPdf} p. PDF)` : ""}</td>
-                  <td>{v.pagesP1}</td><td>{v.pagesP2}</td><td>{v.pagesP3}</td><td className={err.length ? "font-semibold text-rose-600" : "font-semibold"}>{v.pagesP1 + v.pagesP2 + v.pagesP3}</td><td className="text-xs">{v.pagesAnnexes}</td>
-                  <td>{v.checklist.attestations && v.checklist.anonymisation && v.checklist.charteIA ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 text-amber-500" />}</td>
-                </tr>
-              ); })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Version"><Select value={label} onChange={(ev) => setLabel(ev.target.value as VersionRapport["label"])}>{(["V1", "V2", "Définitive"] as const).map((l) => <option key={l}>{l}</option>)}</Select></Field>
-            <Field label="Fichier du rapport">
-              <button type="button" onClick={() => fileRef.current?.click()} className="flex w-full items-center gap-1.5 truncate rounded-lg bg-white px-3 py-2 text-left text-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><FileUp className="h-4 w-4 shrink-0 text-indigo-600" />{fichier || "Choisir un PDF…"}</button>
-              <input ref={fileRef} type="file" accept=".pdf" className="hidden" onChange={(ev) => { void onFile(ev.target.files?.[0]); ev.target.value = ""; }} />
-            </Field>
-          </div>
-          {mode !== "demo" && (
-            <Field label={mode === "lien" ? "Lien de partage du rapport (obligatoire)" : "… ou lien de partage (fichier de plus de 5 Mo)"} hint="Google Drive, OneDrive, Dropbox… accessible à l'équipe pédagogique.">
-              <Input placeholder="https://" value={lienRapport} onChange={(ev) => { setLienRapport(ev.target.value); if (ev.target.value) { setFichier(""); setFichierObj(null); } }} />
-              <SelecteursCloud className="mt-2" onChoisi={(f) => { setLienRapport(f.url); setFichier(""); setFichierObj(null); }} />
-            </Field>
-          )}
-          {pagesPdf !== undefined && <p className="text-xs text-slate-600">Contrôle automatique : <b>{pagesPdf} pages</b> détectées dans le PDF (annexes et bibliographie incluses).</p>}
-          <div className="grid grid-cols-4 gap-2">
-            <Field label="Partie 1"><Input type="number" min={0} value={p.p1} onChange={(ev) => setP({ ...p, p1: Number(ev.target.value) })} /></Field>
-            <Field label="Partie 2"><Input type="number" min={0} value={p.p2} onChange={(ev) => setP({ ...p, p2: Number(ev.target.value) })} /></Field>
-            <Field label="Partie 3"><Input type="number" min={0} value={p.p3} onChange={(ev) => setP({ ...p, p3: Number(ev.target.value) })} /></Field>
-            <Field label="Annexes"><Input type="number" min={0} value={p.annexes} onChange={(ev) => setP({ ...p, annexes: Number(ev.target.value) })} /></Field>
-          </div>
-          <p className="text-sm">Total comptabilisé : <b className={p.p1 + p.p2 + p.p3 > REGLES.pagesMaxTotal ? "text-rose-600" : "text-slate-900"}>{p.p1 + p.p2 + p.p3} / {REGLES.pagesMaxTotal} pages</b></p>
-          {erreurs.length > 0 ? (
-            <Callout tone={label === "Définitive" ? "rose" : "amber"} icon={AlertTriangle} title={label === "Définitive" ? "Dépôt définitif bloqué" : "Points de non-conformité (dépôt intermédiaire autorisé)"}>
-              <ul className="list-disc pl-4">{erreurs.map((x) => <li key={x}>{x}</li>)}</ul>
-            </Callout>
-          ) : <Callout tone="emerald" icon={CheckCircle2}>Pagination conforme au référentiel.</Callout>}
-          {ecartPdf && <Callout tone="amber">Le PDF contient moins de pages que la pagination déclarée : vérifiez votre saisie.</Callout>}
-        </div>
-
-        <div className="space-y-3">
-          <p className="text-sm font-semibold text-slate-700">Auto-checklist pré-dépôt</p>
-          <div className="space-y-2.5 rounded-lg border border-slate-200 p-4">
-            <Checkbox checked={chk.attestations} onChange={(v) => setChk({ ...chk, attestations: v })} label={<>Mes attestations de stage sont collectées {stagesOk ? <Badge tone="emerald">vérifié au dossier</Badge> : <Badge tone="rose">attestation manquante au dossier</Badge>}</>} />
-            <Checkbox checked={chk.anonymisation} onChange={(v) => setChk({ ...chk, anonymisation: v })} label="L'établissement de formation est anonymisé (page de garde, en-têtes, remerciements)" />
-            <Checkbox checked={chk.charteIA} onChange={(v) => setChk({ ...chk, charteIA: v })} label="L'Annexe n° 1 « Usage de l'IA » (modèle du SIEC) est complétée, signée et placée au début du rapport" />
-          </div>
-          {label === "Définitive" && !checklistOk && <Callout tone="rose" icon={Lock}>La version définitive exige les trois points de la checklist.</Callout>}
-          <Button icon={envoi ? Loader2 : Send} disabled={bloque} className="w-full" onClick={async () => {
-            let ref: RefDocument;
-            if (lienValide(lienRapport)) ref = { fichier: fichier || `Rapport ${label} (lien)`, lien: lienRapport.trim() };
-            else if (fichierObj && mode === "fichier") {
-              setEnvoi(true); const r = await televerser(fichierObj, e.id, "rapport"); setEnvoi(false);
-              if (typeof r === "string") { toast(r, "error"); return; }
-              ref = r;
-            } else ref = { fichier };
-            const ancienne = e.rapport.versions.find((v) => v.label === label);
-            actions.deposerVersion(e.id, { label, fichier: ref.fichier, chemin: ref.chemin, lien: ref.lien, pagesPdf, pagesP1: p.p1, pagesP2: p.p2, pagesP3: p.p3, pagesAnnexes: p.annexes, checklist: chk });
-            if (ancienne?.chemin && ancienne.chemin !== ref.chemin) void supprimerFichier(ancienne.chemin); // seule la dernière V1 / V2 / définitive est conservée
-            toast(ancienne ? `Version ${label} remplacée` : `Version ${label} déposée`); setFichier(""); setFichierObj(null); setLienRapport(""); setPagesPdf(undefined);
-          }}>{envoi ? "Envoi du fichier…" : `Déposer la version ${label}`}</Button>
-          {e.rapport.versions.some((v) => v.label === label) && <p className="text-center text-xs text-slate-500">Une version {label} existe déjà : elle sera remplacée.</p>}
-        </div>
-      </div>
-    </Card>
-  );
-}

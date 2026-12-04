@@ -3,7 +3,7 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
+  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme, VersionRapport,
 } from "./types";
 
 // --------------------------------------------------------------------------------------
@@ -888,3 +888,26 @@ export function repartitionVisites(s: AppState): { stageId: string; enseignantId
   return res;
 }
 const normVille = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]+/g, " ").trim();
+
+// --------------------------------------------------------------------------------------
+// Dépôt du rapport : échéances des versions
+// --------------------------------------------------------------------------------------
+const MOTIF_VERSION: Record<VersionRapport["label"], RegExp> = {
+  V1: /\bV1\b|partie\s*1\b/i,
+  V2: /\bV2\b|partie\s*2\b/i,
+  "Définitive": /d[ée]finitive/i,
+};
+/** Date limite d'une version, lue dans le calendrier du guide de la promotion de l'étudiant
+ *  (libellés « Dépôt V1… », « Dépôt V2 », « Dépôt version définitive » ; en DCG 2 : « Dépôt Partie 1 / 2 »). */
+export function echeanceVersion(s: AppState, e: Etudiant, label: VersionRapport["label"]): { date: string; libelle: string } | undefined {
+  const g = s.guides.find((x) => x.id === e.promo);
+  const d = g?.dates.find((x) => x.date && /d[ée]p[ôo]t/i.test(x.libelle) && MOTIF_VERSION[label].test(x.libelle));
+  return d ? { date: d.date, libelle: d.libelle } : undefined;
+}
+/** Une version déposée après sa date limite */
+export const versionEnRetard = (v: VersionRapport) => !!v.echeance && v.date > v.echeance;
+/** Version à transmettre au jury : la dernière déposée au plus tard le jour de la soutenance */
+export function versionPourSoutenance(e: Etudiant, date: string): VersionRapport | undefined {
+  const avant = e.rapport.versions.filter((v) => v.date <= date);
+  return (avant.length ? avant : e.rapport.versions).slice(-1)[0];
+}

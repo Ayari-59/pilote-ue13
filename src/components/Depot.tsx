@@ -10,9 +10,9 @@ import { getStatutCloud } from "@/lib/cloud";
  * Bouton de dépôt : fichier (stockage intégré, PDF ≤ 5 Mo) et/ou lien de partage selon le
  * réglage de l'établissement. En démonstration, seul le nom du fichier est conservé.
  */
-export function BoutonDepot({ eleveId, categorie, libelle, onDepose, className, variante = "primaire", lienSeulPossible = true }: {
+export function BoutonDepot({ eleveId, categorie, libelle, onDepose, className, variante = "primaire", lienSeulPossible = true, accept = ACCEPT }: {
   eleveId: string; categorie: string; libelle: ReactNode; onDepose: (r: RefDocument) => void;
-  className?: string; variante?: "primaire" | "secondaire"; lienSeulPossible?: boolean;
+  className?: string; variante?: "primaire" | "secondaire"; lienSeulPossible?: boolean; accept?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [enCours, setEnCours] = useState(false);
@@ -44,7 +44,7 @@ export function BoutonDepot({ eleveId, categorie, libelle, onDepose, className, 
           <Link2 className="h-3.5 w-3.5" />{mode === "lien" ? libelle : "ou un lien"}
         </button>
       )}
-      <input ref={ref} type="file" accept={ACCEPT} className="hidden" onChange={(ev) => { void choisir(ev.target.files?.[0]); ev.target.value = ""; }} />
+      <input ref={ref} type="file" accept={accept} className="hidden" aria-label="Choisir un fichier" onChange={(ev) => { void choisir(ev.target.files?.[0]); ev.target.value = ""; }} />
       {lien && (
         <Modal open onClose={() => setLien(null)} title="Déposer par lien de partage"
           footer={<><Button variant="secondary" onClick={() => setLien(null)}>Annuler</Button>

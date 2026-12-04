@@ -270,11 +270,13 @@ export const AIDES: Record<string, Aide> = {
     ],
   },
   "/equipe/rapport": {
-    titre: "Plan du rapport",
+    titre: "Rapports & plan",
     pour: "Équipe pédagogique",
-    objectif: "Définir le plan balisé du rapport de stage que voient les étudiants (consignes, exemples, erreurs fréquentes, points d'auto-vérification) et suivre l'avancement de la rédaction de chacun.",
+    objectif: "Retrouver les rapports déposés par les étudiants et leur renvoyer un retour, définir le plan balisé du rapport de stage que voient les étudiants (consignes, exemples, erreurs fréquentes, points d'auto-vérification) et suivre l'avancement de la rédaction de chacun.",
     etapes: [
-      "« Suivi des étudiants » : choisissez la promotion. Chaque colonne montre l'état déclaré par l'étudiant, les points vérifiés et, s'il a déposé une version, le nombre de pages (en rouge hors limites).",
+      "« Rapports reçus » : choisissez DCG 2 ou DCG 3. Chaque colonne (V1, V2, définitive) rappelle la date limite ; chaque version déposée s'ouvre d'un clic et porte « À temps » ou « En retard ».",
+      "« Donner un retour » : écrivez votre commentaire et, si besoin, joignez le rapport annoté (PDF ou Word). L'étudiant le voit sous sa version dans « Mon rapport de stage ».",
+      "« Suivi de la rédaction » : choisissez la promotion. Chaque colonne montre l'état déclaré par l'étudiant, les points vérifiés et, s'il a déposé une version, le nombre de pages (en rouge hors limites).",
       "« Notes » ouvre les notes de travail que l'étudiant a écrites pour chaque partie.",
       "« Modifier le plan » : dépliez une partie, adaptez le titre, les limites de pages, les années concernées, les consignes, les exemples et les points de vérification, puis « Enregistrer ».",
       "« Aperçu étudiant » montre exactement ce que voient les élèves.",
@@ -283,6 +285,8 @@ export const AIDES: Record<string, Aide> = {
     astuces: [
       "Les éléments marqués « Recommandation » ne sont pas réglementaires (page de garde, introduction, conclusion) : gardez-les, modifiez-les ou supprimez-les selon vos consignes.",
       "Modifier le texte d'un point de vérification conserve les cases déjà cochées par les étudiants.",
+      "Les dates limites des versions viennent du calendrier du guide de chaque promotion (libellés « Dépôt V1 », « Dépôt V2 », « Dépôt version définitive » ; en DCG 2 « Dépôt Partie 1 / Partie 2 »).",
+      "Le jury des soutenances blanches ouvre le rapport depuis « Soutenances blanches » (bouton « Rapport » sur chaque créneau).",
       "« Revenir au plan par défaut » remplace votre version par celle de SupStage.",
     ],
   },
