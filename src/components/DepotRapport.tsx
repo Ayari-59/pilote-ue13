@@ -6,7 +6,8 @@
 //     un dépôt après la date est accepté mais marqué « en retard » ;
 //   • le retour de l'enseignant (commentaire + fichier annoté éventuel) s'affiche sous la version.
 import { useRef, useState } from "react";
-import { AlertTriangle, CalendarClock, CheckCircle2, FileStack, FileUp, Loader2, Lock, MessageSquareText, Send } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, FileStack, FileUp, FolderOpen, Loader2, Lock, MessageSquareText, Send } from "lucide-react";
+import { TAILLE_MAX_RAPPORT_DRIVE, deposerRapportCloud, useCibleRapport } from "@/lib/rapportsCloud";
 import { actions, useAppState } from "@/lib/store";
 import { REGLES, compterPagesPdf, controlePagination, echeanceVersion, formatDate, joursAvant, stagesDe, versionEnRetard } from "@/lib/rules";
 import { ACCEPT_RAPPORT, lienValide, modeDepot, supprimerFichier, televerser, verifierFichier, type RefDocument } from "@/lib/documents";
@@ -49,7 +50,10 @@ export function DepotRapport({ e }: { e: Etudiant }) {
   const [fichierObj, setFichierObj] = useState<File | null>(null);
   const [lienRapport, setLienRapport] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [progres, setProgres] = useState<number | null>(null);
   const mode = modeDepot();
+  // Le tuteur pédagogique a relié son Drive / OneDrive / Nuage : le rapport y est déposé à son nom
+  const { cible } = useCibleRapport(e.id);
   const [pagesPdf, setPagesPdf] = useState<number | undefined>();
   const [p, setP] = useState({ p1: e.rapport.partie1.pages, p2: e.rapport.partie2.pages, p3: e.rapport.partie3.pages, annexes: 10 });
   const [chk, setChk] = useState({ attestations: false, anonymisation: e.rapport.anonymisation, charteIA: e.rapport.annexeCharteIA });
@@ -65,8 +69,9 @@ export function DepotRapport({ e }: { e: Etudiant }) {
 
   const onFile = async (f?: File) => {
     if (!f) return;
+    if (cible && f.size > TAILLE_MAX_RAPPORT_DRIVE) { toast(`Fichier trop lourd (${(f.size / 1024 / 1024).toFixed(1)} Mo) : 20 Mo maximum.`, "error"); return; }
     const err = verifierFichier(f, "rapport");
-    if (err && mode === "fichier") { toast(err, "error"); return; }
+    if (err && mode === "fichier" && !(cible && /\.(pdf|docx?|odt)$/i.test(f.name))) { toast(err, "error"); return; }
     if (err && !/\.(pdf|docx?|odt)$/i.test(f.name)) { toast(err, "error"); return; }
     setFichier(f.name); setFichierObj(f); setLienRapport("");
     const n = await compterPagesPdf(f);
@@ -98,6 +103,13 @@ export function DepotRapport({ e }: { e: Etudiant }) {
         </div>
       )}
 
+      {cible && (
+        <div className="mb-4 flex items-start gap-3 rounded-lg bg-emerald-50/70 px-3.5 py-3 text-sm text-emerald-950 ring-1 ring-emerald-200">
+          <FolderOpen className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+          <p>Votre rapport est envoyé directement dans le <b>{cible.libelle}</b> de {cible.tuteur} (dossier « Rapports de stage »), à son nom : vous n&apos;avez aucun compte ni partage à régler. Fichier jusqu&apos;à 20 Mo.</p>
+        </div>
+      )}
+
       {echeance && (
         <div className="mb-4"><Callout tone={jours !== undefined && jours < 0 ? "amber" : "indigo"} icon={CalendarClock} title={`Version ${label} : à déposer au plus tard le ${formatDate(echeance.date)}`}>
           {jours !== undefined && jours < 0 ? "La date limite est passée : le dépôt reste possible, mais il sera marqué « en retard » pour votre enseignant." : jours === 0 ? "C'est aujourd'hui." : `Il reste ${jours} jour(s). Repère du calendrier : « ${echeance.libelle} ».`}
@@ -114,7 +126,7 @@ export function DepotRapport({ e }: { e: Etudiant }) {
             </Field>
           </div>
           {definitiveNonPdf && <Callout tone="rose" icon={Lock}>La version définitive se dépose en PDF : dans Word, « Fichier › Enregistrer sous › PDF ».</Callout>}
-          {mode !== "demo" && (
+          {mode !== "demo" && !cible && (
             <Field label={mode === "lien" ? "Lien de partage du rapport (obligatoire)" : "… ou lien de partage (fichier de plus de 5 Mo)"} hint="Google Drive, OneDrive, Dropbox… accessible à l'équipe pédagogique.">
               <Input placeholder="https://" value={lienRapport} onChange={(ev) => { setLienRapport(ev.target.value); if (ev.target.value) { setFichier(""); setFichierObj(null); } }} />
               <SelecteursCloud className="mt-2" onChoisi={(f) => { setLienRapport(f.url); setFichier(""); setFichierObj(null); }} />
@@ -147,6 +159,13 @@ export function DepotRapport({ e }: { e: Etudiant }) {
           <Button icon={envoi ? Loader2 : Send} disabled={bloque} className="w-full" onClick={async () => {
             let ref: RefDocument;
             if (lienValide(lienRapport)) ref = { fichier: fichier || `Rapport ${label} (lien)`, lien: lienRapport.trim() };
+            else if (fichierObj && cible) {
+              setEnvoi(true); setProgres(0);
+              const r = await deposerRapportCloud(fichierObj, label, e.id, setProgres);
+              setEnvoi(false); setProgres(null);
+              if (!r.ok) { toast(r.message, "error"); return; }
+              ref = { fichier: r.nom, lien: r.lien };
+            }
             else if (fichierObj && mode === "fichier") {
               setEnvoi(true); const r = await televerser(fichierObj, e.id, "rapport"); setEnvoi(false);
               if (typeof r === "string") { toast(r, "error"); return; }
@@ -155,8 +174,8 @@ export function DepotRapport({ e }: { e: Etudiant }) {
             const ancienne = e.rapport.versions.find((v) => v.label === label);
             actions.deposerVersion(e.id, { label, fichier: ref.fichier, chemin: ref.chemin, lien: ref.lien, pagesPdf, pagesP1: p.p1, pagesP2: p.p2, pagesP3: p.p3, pagesAnnexes: p.annexes, checklist: chk, echeance: echeance?.date });
             if (ancienne?.chemin && ancienne.chemin !== ref.chemin) void supprimerFichier(ancienne.chemin); // seule la dernière V1 / V2 / définitive est conservée
-            toast(ancienne ? `Version ${label} remplacée` : `Version ${label} déposée : votre enseignant la retrouve dans « Rapports reçus »`); setFichier(""); setFichierObj(null); setLienRapport(""); setPagesPdf(undefined);
-          }}>{envoi ? "Envoi du fichier…" : `Déposer la version ${label}`}</Button>
+            toast(ancienne ? `Version ${label} remplacée` : cible ? `Version ${label} déposée dans le ${cible.libelle} de ${cible.tuteur}` : `Version ${label} déposée : votre enseignant la retrouve dans « Rapports reçus »`); setFichier(""); setFichierObj(null); setLienRapport(""); setPagesPdf(undefined);
+          }}>{envoi ? `Envoi du fichier…${progres !== null ? ` ${Math.round(progres * 100)} %` : ""}` : `Déposer la version ${label}`}</Button>
           {e.rapport.versions.some((v) => v.label === label) && <p className="text-center text-xs text-slate-500">Une version {label} existe déjà : elle sera remplacée (et le retour de l&apos;enseignant sur l&apos;ancienne avec elle).</p>}
         </div>
       </div>

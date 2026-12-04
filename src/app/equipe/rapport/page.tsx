@@ -9,6 +9,7 @@ import { telechargerDoc } from "@/lib/trames";
 import type { BlocTrame, Etudiant, PartieTrame, Promo, TrameRapport, VersionRapport } from "@/lib/types";
 import { BoutonDepot, LienDocument } from "@/components/Depot";
 import { BadgeDelai, RetourEnseignant } from "@/components/DepotRapport";
+import { BandeauStockageDevoirs } from "@/components/DossiersDevoirs";
 import { ACCEPT_RAPPORT, supprimerFichier, type RefDocument } from "@/lib/documents";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, FilterChips, Input, Modal, PageHeader, ProgressBar, SearchInput, Tabs, Textarea, cx, toast } from "@/components/ui";
 import { PartieDetail, SommairePlan, etatInfo, pagesDeposees, pagesHorsLimite } from "@/components/PlanRapport";
@@ -246,6 +247,7 @@ function RapportsRecus() {
 
   return (
     <Card title="Rapports reçus" icon={Inbox} subtitle="Versions déposées par les étudiants, avec leur date limite. Ouvrez une version puis renvoyez un commentaire et, si besoin, le fichier annoté : l'étudiant le voit sous sa version.">
+      <div className="-mt-5 mb-4"><BandeauStockageDevoirs pour="rapports" /></div>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <FilterChips value={promo} onChange={setPromo} options={(["DCG2", "DCG3"] as Promo[]).map((p) => ({ value: p, label: promoLabel(p), count: s.etudiants.filter((e) => e.promo === p).length }))} />

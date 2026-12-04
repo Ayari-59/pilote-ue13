@@ -45,7 +45,7 @@ const initial = (charge: boolean): EtatLiaison => {
 };
 
 type Demo = { actif: ServiceDossier | null; comptes: Partial<Record<ServiceDossier, string>> };
-const lireDemo = (): Demo => { try { return JSON.parse(window.localStorage.getItem(CLE_DEMO) ?? "") as Demo; } catch { return { actif: null, comptes: {} }; } };
+export const lireDemo = (): Demo => { try { return JSON.parse(window.localStorage.getItem(CLE_DEMO) ?? "") as Demo; } catch { return { actif: null, comptes: {} }; } };
 const ecrireDemo = (d: Demo) => { try { window.localStorage.setItem(CLE_DEMO, JSON.stringify(d)); } catch { /* ignore */ } };
 
 export async function rafraichirLiaison(): Promise<EtatLiaison> {

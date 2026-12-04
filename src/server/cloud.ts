@@ -305,6 +305,9 @@ export async function creerDossierDevoir(l: Liaison, seanceId: string, chemin: s
   return { url: d.url, service: l.service };
 }
 
+/** Crée (ou retrouve) un dossier « SupStage › … » dans le service de la liaison (sans l'enregistrer) */
+export const creerDossier = (l: Liaison, chemin: string[]) => (l.service === "nuage" ? dossierNuage(l, chemin) : dossierOAuth(l, chemin));
+
 async function dossierOAuth(l: Liaison, chemin: string[]): Promise<{ id: string; url: string }> {
   const sous = l.service === "google_drive" ? sousDossierGoogle : sousDossierOneDrive;
   let parent = await racine(l);

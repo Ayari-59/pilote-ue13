@@ -13,6 +13,7 @@ const ORDRE = [
   "neon/40-devoirs-cloud.sql",
   "neon/41-services-enseignant.sql",
   "neon/42-rapport-word.sql",
+  "neon/43-rapports-cloud.sql",
 ];
 // Les scripts écrits pour Supabase sont adaptés à la volée : sur Neon, le rôle applicatif
 // s'appelle ue13_app (et non authenticated) et l'identité se lit avec ue13_auth.jwt(), pour ne

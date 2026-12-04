@@ -21,7 +21,8 @@ export async function creerDossierSeance(seq: SequenceCours, seance: Seance, sil
 }
 
 /** Bandeau de la page Cours (équipe) : service où l'enseignant reçoit les devoirs */
-export function BandeauStockageDevoirs() {
+export function BandeauStockageDevoirs({ pour = "devoirs" }: { pour?: "devoirs" | "rapports" } = {}) {
+  const rapports = pour === "rapports";
   const l = useLiaison();
   const [choix, setChoix] = useState(false);
   const [nuage, setNuage] = useState(false);
@@ -47,8 +48,10 @@ export function BandeauStockageDevoirs() {
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <FolderOpen className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="break-words font-semibold text-emerald-900">Dépôt des devoirs dans votre {nom}{actif.compte && <span className="font-normal"> · {actif.compte}</span>}</p>
-            <p className="text-emerald-900/80">Chaque devoir a son dossier « SupStage › promo › devoir ». Les élèves y déposent leur fichier depuis SupStage, sans compte ni partage à régler.</p>
+            <p className="break-words font-semibold text-emerald-900">{rapports ? "Rapports de vos tutorés" : "Dépôt des devoirs"} dans votre {nom}{actif.compte && <span className="font-normal"> · {actif.compte}</span>}</p>
+            <p className="text-emerald-900/80">{rapports
+              ? "Chaque version déposée par vos tutorés arrive aussi dans « SupStage › promo › Rapports de stage », nommée « NOM Prénom — V1 ». Le même service reçoit vos devoirs."
+              : "Chaque devoir a son dossier « SupStage › promo › devoir ». Les élèves y déposent leur fichier depuis SupStage, sans compte ni partage à régler."}</p>
           </div>
         </div>
         {/* Téléphone : boutons sous le texte ; écran large : à droite */}
@@ -70,10 +73,12 @@ export function BandeauStockageDevoirs() {
       <div className="flex items-start gap-3">
         <FolderOpen className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
         <div className="min-w-0 flex-1 text-sm">
-          <p className="font-semibold text-sky-900">{actif ? "Changer de service pour les nouveaux devoirs" : "Où voulez-vous recevoir les devoirs de vos élèves ?"}</p>
+          <p className="font-semibold text-sky-900">{actif ? (rapports ? "Changer de service pour les devoirs et les rapports" : "Changer de service pour les nouveaux devoirs") : rapports ? "Recevoir aussi les rapports de vos tutorés dans votre Drive ?" : "Où voulez-vous recevoir les devoirs de vos élèves ?"}</p>
           <p className="text-sky-900/80">{actif
             ? "Les devoirs déjà créés gardent leur dossier ; les nouveaux iront dans le service choisi."
-            : "Reliez une seule fois l'espace de votre choix : SupStage y crée un dossier par devoir et y dépose les fichiers des élèves."}</p>
+            : rapports
+              ? "Reliez une seule fois l'espace de votre choix : SupStage y dépose, à votre nom, chaque version du rapport de vos tutorés (et les devoirs de vos élèves). Sinon, les rapports restent consultables ici."
+              : "Reliez une seule fois l'espace de votre choix : SupStage y crée un dossier par devoir et y dépose les fichiers des élèves."}</p>
         </div>
         {actif && <Button size="sm" variant="ghost" className="shrink-0" icon={X} onClick={() => { setChoix(false); setNuage(false); }}>Annuler</Button>}
       </div>

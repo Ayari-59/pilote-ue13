@@ -65,6 +65,23 @@ const URL = 'http://localhost:3013';
   ok('retour visible par l\'étudiant', await p.locator('#depot-rapport').getByText('problématique à resserrer').isVisible());
   if (SHOTS) await p.locator('#depot-rapport').screenshot({ path: `${SHOTS}/4-etudiant-retour.png` });
 
+  // --- Envoi dans le Drive du tuteur pédagogique ---
+  await p.goto(`${URL}/equipe/rapport`); await p.waitForTimeout(1200);
+  ok('proposition de relier un Drive pour les rapports', await p.getByText('Recevoir aussi les rapports de vos tutorés dans votre Drive ?').isVisible());
+  await p.getByRole('button', { name: 'Relier mon Google Drive' }).click(); await p.waitForTimeout(500);
+  ok('Drive relié : rapports reçus dans Google Drive', await p.getByText('Rapports de vos tutorés dans votre Google Drive').isVisible());
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/7-enseignant-drive-relie.png` });
+  await p.goto(`${URL}/etudiant/rapport`); await p.waitForTimeout(1000);
+  await p.locator('aside select').first().selectOption(dcg3); await p.waitForTimeout(800);
+  const c2 = p.locator('#depot-rapport');
+  ok('étudiant : envoi annoncé dans le Google Drive du tuteur', await c2.getByText(/envoyé directement dans le/).isVisible());
+  await c2.locator('select').first().selectOption('V2');
+  await c2.locator('input[type=file]').setInputFiles(path.join(__dirname, 'fixtures/rapport-fictif.docx'));
+  await p.waitForTimeout(400);
+  await c2.getByRole('button', { name: 'Déposer la version V2' }).click(); await p.waitForTimeout(1200);
+  ok('V2 déposée dans le Drive, nommée avec la version', await c2.locator('table').getByText('rapport-fictif — V2.docx').isVisible());
+  if (SHOTS) { await p.waitForTimeout(4500); await c2.screenshot({ path: `${SHOTS}/8-etudiant-drive-tuteur.png` }); }
+
   // --- Jury : soutenances blanches ---
   await p.goto(`${URL}/equipe/soutenances`); await p.waitForTimeout(1200);
   ok('bouton Rapport sur les créneaux', (await p.getByRole('button', { name: /^Rapport/ }).count()) >= 1);
