@@ -220,15 +220,26 @@ export function FilterChips<T extends string>({ options, value, onChange }: { op
   );
 }
 
-export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { id: T; label: string; icon?: LucideIcon }[]; active: T; onChange: (t: T) => void }) {
+// Onglets : jamais de barre de défilement horizontale.
+// Téléphone : liste déroulante. Ordinateur et tablette : les onglets passent à la ligne s'ils ne tiennent pas.
+export function Tabs<T extends string>({ tabs, active, onChange, label = "Section" }: { tabs: { id: T; label: string; icon?: LucideIcon }[]; active: T; onChange: (t: T) => void; label?: string }) {
   return (
-    <div className="no-print mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
-      {tabs.map((t) => (
-        <button key={t.id} type="button" onClick={() => onChange(t.id)}
-          className={cx("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors", active === t.id ? "border-jalon-500 text-slate-900" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
-          {t.icon && <t.icon className="h-4 w-4" />}{t.label}
-        </button>
-      ))}
+    <div className="no-print mb-5">
+      <label className="block sm:hidden">
+        <span className="sr-only">{label}</span>
+        <select value={active} onChange={(e) => onChange(e.target.value as T)}
+          className="block h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 shadow-sm focus:border-jalon-500 focus:outline-none focus:ring-2 focus:ring-jalon-500/30">
+          {tabs.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
+      </label>
+      <div role="tablist" className="hidden flex-wrap gap-x-1 border-b border-slate-200 sm:flex">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => onChange(t.id)}
+            className={cx("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors", active === t.id ? "border-jalon-500 text-slate-900" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
+            {t.icon && <t.icon className="h-4 w-4" />}{t.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
