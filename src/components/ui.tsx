@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { X, Search, CheckCircle2, AlertTriangle, Info, FlaskConical, type LucideIcon } from "lucide-react";
 import { TEINTES, teinteIcone, useTeintePage, type Teinte } from "@/lib/couleurs";
 
@@ -220,15 +220,40 @@ export function FilterChips<T extends string>({ options, value, onChange }: { op
   );
 }
 
-export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { id: T; label: string; icon?: LucideIcon }[]; active: T; onChange: (t: T) => void }) {
+// Onglets : une seule rangée, jamais de barre de défilement horizontale.
+// Les intitulés longs s'écrivent sur deux lignes. Si la rangée ne tient toujours pas
+// (téléphone, fenêtre étroite), elle est remplacée par une liste déroulante.
+export function Tabs<T extends string>({ tabs, active, onChange, label = "Section" }: { tabs: { id: T; label: string; icon?: LucideIcon }[]; active: T; onChange: (t: T) => void; label?: string }) {
+  const rangee = useRef<HTMLDivElement>(null);
+  const [deborde, setDeborde] = useState(false);
+  useEffect(() => {
+    const el = rangee.current;
+    if (!el) return;
+    const mesure = () => setDeborde(el.scrollWidth > el.clientWidth + 1);
+    mesure();
+    const ro = new ResizeObserver(mesure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tabs.length]);
   return (
-    <div className="no-print mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
-      {tabs.map((t) => (
-        <button key={t.id} type="button" onClick={() => onChange(t.id)}
-          className={cx("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors", active === t.id ? "border-jalon-500 text-slate-900" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
-          {t.icon && <t.icon className="h-4 w-4" />}{t.label}
-        </button>
-      ))}
+    <div className="no-print mb-5">
+      <label className={cx("block", !deborde && "sm:hidden")}>
+        <span className="sr-only">{label}</span>
+        <select value={active} onChange={(e) => onChange(e.target.value as T)}
+          className="block h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 shadow-sm focus:border-jalon-500 focus:outline-none focus:ring-2 focus:ring-jalon-500/30">
+          {tabs.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
+      </label>
+      {/* La rangée reste mesurée même quand elle est masquée (hauteur nulle) pour revenir aux onglets si la fenêtre s'élargit. */}
+      <div ref={rangee} role="tablist" aria-hidden={deborde || undefined}
+        className={cx("hidden overflow-hidden sm:flex", deborde ? "invisible h-0" : "border-b border-slate-200")}>
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={active === t.id} tabIndex={deborde ? -1 : undefined} onClick={() => onChange(t.id)}
+            className={cx("-mb-px flex max-w-44 flex-1 flex-col items-center justify-start gap-1 border-b-2 px-1.5 pb-2 pt-1 text-center text-[13px] font-medium leading-tight transition-colors", active === t.id ? "border-jalon-500 text-slate-900" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
+            {t.icon && <t.icon className="h-4 w-4 shrink-0" />}<span>{t.label}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
