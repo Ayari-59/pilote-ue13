@@ -10,6 +10,7 @@ import type { AppState, AccesUtilisateur, TypeCompte, Role, ImportJournal } from
 import { creerEtatVide } from "./seed";
 import { definirReferentielPlateforme, ecartsAuReferentiel, listesModifiees, identiteDe, texteDe, remplirModele, TEXTES_DEFAUT } from "./rules";
 import { GUIDES_INITIAUX } from "./guides";
+import { migrerGuidesFiche, migrerCoursFiche } from "./migrations";
 import { activerModeConnecte, remplacerEtat, getState } from "./store";
 import { toast } from "@/components/ui";
 
@@ -211,6 +212,9 @@ async function charger(email: string, silencieux = false, etabForce?: string) {
     const [lignes, comptesRes] = await Promise.all([toutesLesLignes(etabId), sb.from("ue13_comptes").select("*").eq("etablissement_id", etabId)]);
     if (comptesRes.error) throw comptesRes.error;
     const st = construireEtat(lignes, comptesRes.data as Compte[], compte);
+    // Fiche d'observation en 3 temps (04/12/2026) : textes enregistrés restés identiques aux versions précédentes
+    const migG = migrerGuidesFiche(st.guides); st.guides = migG.guides;
+    const migC = migrerCoursFiche(st.cours ?? []); if (st.cours) st.cours = migC.cours;
     // Première connexion de l'équipe : on installe les guides et les paramètres par défaut
     if (compte.type === "enseignant") {
       const manquants: Ligne[] = [];
@@ -219,6 +223,8 @@ async function charger(email: string, silencieux = false, etabForce?: string) {
         st.guides.forEach((g) => manquants.push(versLigne("guides", g)));
       }
       if (!lignes.some((l) => l.collection === "config")) manquants.push(ligneConfig(st));
+      st.guides.filter((g) => migG.modifies.includes(g.id)).forEach((g) => manquants.push(versLigne("guides", g)));
+      (st.cours ?? []).filter((q) => migC.modifies.includes(q.id)).forEach((q) => manquants.push(versLigne("cours", q)));
       // Renommage « CRM » → « Mes candidatures » dans les guides déjà enregistrés
       st.guides = st.guides.map((g) => {
         const txt = JSON.stringify(g);

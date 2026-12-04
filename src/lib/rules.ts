@@ -368,6 +368,21 @@ export function ficheAncienFormat(fiche: object) {
   return anciennesRubriques(fiche).length > 0 && !RUBRIQUES_FICHE_DEFAUT.some((r) => r.bloc !== "decrire" && c[r.key].trim());
 }
 
+/** Correspondance ancienne rubrique → rubrique actuelle, pour reprendre une ancienne fiche dans la nouvelle forme */
+export const REPRISE_ANCIENNE_FICHE: Record<(typeof RUBRIQUES_FICHE_ANCIENNES)[number]["key"], RubriqueKey> = {
+  cadreActeurs: "qui", canalSupport: "comment", natureSituation: "quoi", leviersFreins: "freinsBruits", bilanReflexif: "preconisations",
+};
+
+/** Contenu pré-rempli d'une ancienne fiche : chaque ancienne rubrique est recopiée dans la rubrique actuelle correspondante si celle-ci est vide */
+export function preremplirFiche(fiche: object): { contenu: Record<RubriqueKey, string>; repris: RubriqueKey[] } {
+  const contenu = contenuFiche(fiche); const repris: RubriqueKey[] = [];
+  for (const r of anciennesRubriques(fiche)) {
+    const cible = REPRISE_ANCIENNE_FICHE[r.key];
+    if (!contenu[cible].trim()) { contenu[cible] = r.texte; repris.push(cible); }
+  }
+  return { contenu, repris };
+}
+
 /** Avancement de la fiche. strict = longueurs minimales de dépôt (5 car. pour le QQOQCCP, 20 pour l'analyse et les préconisations).
  *  Ancienne fiche : comptée dans son format d'origine (5 rubriques, ou QQOQCCP + 2 rubriques = 9). */
 export function avancementFiche(f: object, strict = false) {

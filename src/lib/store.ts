@@ -2,6 +2,7 @@
 // Couche de données — persistance localStorage (mode démo) avec API d'actions métier.
 // En production, chaque action se mappe 1:1 sur une requête Supabase (voir supabase/schema.sql).
 
+import { migrerGuidesFiche, migrerCoursFiche } from "./migrations";
 import { useSyncExternalStore } from "react";
 import type {
   AppState, Role, StatutValidation, Candidature, FicheObservation, EvaluationStage, VersionRapport, RetourVersion,
@@ -53,6 +54,15 @@ function migrerCalendrierJuin(neuf: AppState) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
+/** Fiche d'observation en 3 temps (04/12/2026) : guide DCG 1 et cours enregistrés mis à jour s'ils n'ont pas été modifiés */
+function migrerFicheObservation() {
+  const g = migrerGuidesFiche(state.guides);
+  const c = migrerCoursFiche(state.cours ?? []);
+  if (!g.modifies.length && !c.modifies.length) return;
+  state = { ...state, guides: g.guides, cours: state.cours ? c.cours : state.cours };
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
 function load() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
@@ -70,6 +80,7 @@ function load() {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
     migrerCalendrierJuin(creerEtatInitial());
+    migrerFicheObservation();
   } catch {
     /* stockage indisponible : on reste en mémoire */
   }

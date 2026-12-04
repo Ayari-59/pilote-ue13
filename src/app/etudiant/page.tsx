@@ -7,7 +7,7 @@ import { Repeat,
 } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
-  REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
+  REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, preremplirFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
   etatConvention, stageTermine, conformiteSIEC, semainesEnAttente } from "@/lib/rules";
 import type { AppState, Stage, Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
@@ -245,7 +245,10 @@ function MesCandidatures({ e }: { e: Etudiant }) {
 
 function FicheForm({ e }: { e: Etudiant }) {
   const fo = e.ficheObservation;
-  const [f, setF] = useState<Record<RubriqueKey, string>>(() => contenuFiche(fo));
+  const verrouInitial = fo.statut === "Validé" || fo.statut === "Déposé";
+  // Ancienne fiche à reprendre : son contenu est recopié dans les rubriques actuelles correspondantes
+  const [reprise] = useState(() => (verrouInitial ? { contenu: contenuFiche(fo), repris: [] as RubriqueKey[] } : preremplirFiche(fo)));
+  const [f, setF] = useState<Record<RubriqueKey, string>>(reprise.contenu);
   const [intitule, setIntitule] = useState(fo.intitule ?? "");
   const intituleOk = intitule.trim().length >= MIN_INTITULE_FICHE;
   const verrou = fo.statut === "Validé" || fo.statut === "Déposé";
@@ -259,7 +262,10 @@ function FicheForm({ e }: { e: Etudiant }) {
     <label key={r.key} className={cx("block rounded-lg border border-slate-200 p-3", r.bloc === "decrire" && r.key !== "pourquoi" ? "" : "sm:col-span-2")}>
       <span className="flex items-center gap-2 text-sm font-semibold text-slate-800"><LettreRubrique lettre={r.lettre} />{r.titre}</span>
       <span className="mb-2 mt-1 block text-xs text-slate-500">{r.aide}</span>
-      {r.bloc === "decrire"
+      {reprise.repris.includes(r.key) && <span className="mb-1.5 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Repris de votre ancienne fiche : à vérifier</span>}
+      {r.bloc === "decrire" && f[r.key].length > 90
+        ? <Textarea rows={3} value={f[r.key]} onChange={(ev) => setF({ ...f, [r.key]: ev.target.value })} />
+        : r.bloc === "decrire"
         ? <Input value={f[r.key]} maxLength={300} onChange={(ev) => setF({ ...f, [r.key]: ev.target.value })} placeholder="Réponse courte et factuelle" />
         : <Textarea rows={r.bloc === "preconiser" ? 5 : 3} value={f[r.key]} onChange={(ev) => setF({ ...f, [r.key]: ev.target.value })} />}
     </label>
@@ -280,8 +286,10 @@ function FicheForm({ e }: { e: Etudiant }) {
       </> : <>
         {anciennes.length > 0 && (
           <div className="mb-3"><Callout title="Votre fiche a changé de forme">
-            <p>La fiche se remplit désormais en 3 temps : décrire, analyser, préconiser. Reprenez ce que vous aviez écrit dans les rubriques ci-dessous :</p>
-            <ul className="mt-2 space-y-1">{anciennes.map((r) => <li key={r.key}><span className="font-semibold">{r.titre} :</span> {r.texte}</li>)}</ul>
+            <p>La fiche se remplit désormais en 3 temps : décrire, analyser, préconiser. {reprise.repris.length > 0 ? "Ce que vous aviez écrit a été recopié dans les nouvelles rubriques (repère « Repris de votre ancienne fiche ») : raccourcissez les réponses du QQOQCCP, puis complétez les rubriques encore vides." : "Reprenez ce que vous aviez écrit dans les rubriques ci-dessous."}</p>
+            <details className="mt-2"><summary className="cursor-pointer text-xs font-semibold">Voir mon ancienne fiche</summary>
+              <ul className="mt-2 space-y-1">{anciennes.map((r) => <li key={r.key}><span className="font-semibold">{r.titre} :</span> {r.texte}</li>)}</ul>
+            </details>
           </Callout></div>
         )}
         <div className="space-y-3">
