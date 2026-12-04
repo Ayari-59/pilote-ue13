@@ -3,7 +3,7 @@ import { useState } from "react";
 import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
-import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel } from "@/lib/rules";
+import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche } from "@/lib/rules";
 import { telechargerDoc } from "@/lib/trames";
 import { Button, Callout, Card, PageHeader, ProgressBar, toast } from "@/components/ui";
 import { FicheObservationView } from "@/components/shared";
@@ -31,7 +31,7 @@ export default function RapportEtudiant() {
   const retenue = e.rapport.problematiques.find((p) => p.statut === "Retenue") ?? e.rapport.problematiques.find((p) => p.statut === "Validée");
   const profil = profilAlternance(s, e.id);
   const contrat = contratDe(s, e.id);
-  const ficheRemplie = !!(e.ficheObservation.cadreActeurs || e.ficheObservation.natureSituation);
+  const ficheRemplie = avancementFiche(e.ficheObservation).remplies > 0;
 
   return (
     <div>

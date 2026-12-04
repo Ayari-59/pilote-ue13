@@ -341,7 +341,7 @@ export function ListesReference() {
         ligne={(x, maj, i) => <Input aria-label={`Mention ${i + 1}`} value={x.libelle} onChange={(e) => maj({ ...x, libelle: e.target.value })} />} />
 
       <EditeurListe nom="rubriques" titre="Rubriques de la fiche d'observation (DCG 1)" icon={ClipboardList} enVigueur={l.rubriques} reference={ref.rubriques} fixe
-        description="Les cinq rubriques restent les mêmes (les fiches déjà rédigées sont conservées) ; vous adaptez leur titre et la consigne vue par l'étudiant."
+        description="Les neuf rubriques restent les mêmes (7 questions QQOQCCP pour décrire, 2 rubriques pour analyser ; les fiches déjà rédigées sont conservées) ; vous adaptez leur titre et la consigne vue par l'étudiant."
         ligne={(x, maj, i) => (
           <div className="space-y-2">
             <Input aria-label={`Titre de la rubrique ${i + 1}`} value={x.titre} onChange={(e) => maj({ ...x, titre: e.target.value })} />

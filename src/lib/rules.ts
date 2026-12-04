@@ -122,7 +122,7 @@ export function listesValides(l?: ListesEtablissement) {
   const mentions = (l?.mentions?.valeurs ?? []).map((x) => ({ id: texte(x?.id, 40), libelle: texte(x?.libelle) })).filter((x) => x.id && x.libelle);
   const rubriques = RUBRIQUES_FICHE_DEFAUT.map((d) => {
     const x = l?.rubriques?.valeurs.find((r) => r?.key === d.key);
-    return { key: d.key as RubriqueKey, titre: texte(x?.titre, 120) || d.titre, aide: texte(x?.aide) || d.aide };
+    return { key: d.key as RubriqueKey, bloc: d.bloc, lettre: d.lettre, titre: texte(x?.titre, 120) || d.titre, aide: texte(x?.aide) || d.aide };
   });
   const criteres = (l?.criteres?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 160), bloc: texte(x?.bloc, 60) || "Entretien", max: Math.round(Number(x?.max)) }))
     .filter((x) => x.key && x.libelle && x.max >= 1 && x.max <= 100);
@@ -310,16 +310,56 @@ export const UES: { code: UE; libelle: string; technique: boolean }[] = [
 
 export const libelleUE = (ue: UE) => UES.find((u) => u.code === ue)?.libelle ?? ue;
 
+/** Fiche d'observation DCG 1 : bloc A « Décrire » selon la méthode QQOQCCP, bloc B « Analyser » (prépare la Partie 2) */
 export const RUBRIQUES_FICHE_DEFAUT = [
-  { key: "cadreActeurs", titre: "1. Cadre & acteurs", aide: "Organisation, service, date, lieu ; qui communique avec qui (statuts, rôles, relations hiérarchiques ou fonctionnelles) ?" },
-  { key: "canalSupport", titre: "2. Canal & support", aide: "Oral / écrit / numérique ; réunion, mail, téléphone, visioconférence, note, outil collaboratif… Pourquoi ce canal ?" },
-  { key: "natureSituation", titre: "3. Nature de la situation", aide: "Informer, convaincre, négocier, gérer un conflit, animer, rendre compte… Enjeux et objectifs de chaque acteur." },
-  { key: "leviersFreins", titre: "4. Leviers & freins / bruits communicationnels", aide: "Ce qui a facilité ou perturbé l'échange : bruits techniques, sémantiques, psychologiques, culturels ; écoute, reformulation, non-verbal." },
-  { key: "bilanReflexif", titre: "5. Bilan réflexif", aide: "Ce que vous en retenez ; ce que vous auriez fait autrement ; lien possible avec la Partie 2 du rapport et les notions du cours." },
+  { key: "qui", bloc: "decrire", lettre: "Q", titre: "Qui ?", aide: "Émetteur(s) et récepteur(s), désignés par leur fonction (anonymisés) ; statuts, rôles, liens hiérarchiques ou fonctionnels." },
+  { key: "quoi", bloc: "decrire", lettre: "Q", titre: "Quoi ?", aide: "Objet de l'échange et message transmis ; nature de la situation : informer, convaincre, négocier, gérer un conflit, animer, rendre compte…" },
+  { key: "ou", bloc: "decrire", lettre: "O", titre: "Où ?", aide: "Organisation, service ; lieu physique ou virtuel (bureau, salle de réunion, open space, visioconférence, messagerie)." },
+  { key: "quand", bloc: "decrire", lettre: "Q", titre: "Quand ?", aide: "Date, moment et durée ; contexte de l'échange (clôture, réorganisation, urgence, réunion habituelle…)." },
+  { key: "comment", bloc: "decrire", lettre: "C", titre: "Comment ?", aide: "Canal et support (oral, écrit, numérique : réunion, mail, téléphone, note, outil collaboratif…) ; déroulé ; verbal et non-verbal." },
+  { key: "combien", bloc: "decrire", lettre: "C", titre: "Combien ?", aide: "Nombre de participants, durée, fréquence, volume d'échanges ; enjeu chiffré s'il y en a un (délai, montant, nombre de dossiers)." },
+  { key: "pourquoi", bloc: "decrire", lettre: "P", titre: "Pourquoi ?", aide: "Objectifs et enjeux de chaque acteur ; pourquoi ce canal plutôt qu'un autre." },
+  { key: "leviersFreins", bloc: "analyser", lettre: "1", titre: "Leviers & freins / bruits communicationnels", aide: "Ce qui a facilité ou perturbé l'échange : bruits techniques, sémantiques, psychologiques, culturels ; écoute, reformulation, non-verbal." },
+  { key: "bilanReflexif", bloc: "analyser", lettre: "2", titre: "Bilan réflexif", aide: "Ce que vous en retenez ; ce que vous auriez fait autrement ; notions du cours mobilisables dans la Partie 2 du rapport." },
 ] as const;
 export type RubriqueKey = (typeof RUBRIQUES_FICHE_DEFAUT)[number]["key"];
 /** Rubriques de la fiche d'observation : clés fixes, titres et aides propres à l'établissement (mutable) */
-export const RUBRIQUES_FICHE: { key: RubriqueKey; titre: string; aide: string }[] = RUBRIQUES_FICHE_DEFAUT.map((x) => ({ ...x }));
+export type RubriqueFiche = { key: RubriqueKey; bloc: "decrire" | "analyser"; lettre: string; titre: string; aide: string };
+export const RUBRIQUES_FICHE: RubriqueFiche[] = RUBRIQUES_FICHE_DEFAUT.map((x) => ({ ...x }));
+export const NB_RUBRIQUES_FICHE = RUBRIQUES_FICHE_DEFAUT.length;
+
+/** Rubriques de l'ancienne fiche (5 rubriques, avant le 04/12/2026) : conservées en lecture seule */
+export const RUBRIQUES_FICHE_ANCIENNES = [
+  { key: "cadreActeurs", titre: "Cadre & acteurs" },
+  { key: "canalSupport", titre: "Canal & support" },
+  { key: "natureSituation", titre: "Nature de la situation" },
+] as const;
+
+/** Contenu de la fiche dans le format actuel (champ absent = vide) */
+const champsFiche = (f: object) => f as Record<string, unknown>;
+export const contenuFiche = (fiche: object): Record<RubriqueKey, string> => {
+  const f = champsFiche(fiche);
+  return Object.fromEntries(RUBRIQUES_FICHE_DEFAUT.map((r) => [r.key, typeof f[r.key] === "string" ? (f[r.key] as string) : ""])) as Record<RubriqueKey, string>;
+};
+
+/** Rubriques de l'ancien format encore renseignées (fiches rédigées avant le passage au QQOQCCP) */
+export const anciennesRubriques = (fiche: object) => {
+  const f = champsFiche(fiche);
+  return RUBRIQUES_FICHE_ANCIENNES.map((r) => ({ ...r, texte: typeof f[r.key] === "string" ? (f[r.key] as string).trim() : "" })).filter((r) => r.texte);
+};
+
+/** Avancement de la fiche : rubriques remplies sur le total (ancien format compté sur 5 tant qu'aucune question QQOQCCP n'est remplie) */
+export function avancementFiche(f: object, min = 1) {
+  const c = contenuFiche(f);
+  const remplies = Object.values(c).filter((v) => v.trim().length >= min).length;
+  const anc = anciennesRubriques(f);
+  const qqoqccpEntame = RUBRIQUES_FICHE_DEFAUT.filter((r) => r.bloc === "decrire").some((r) => c[r.key].trim());
+  if (!qqoqccpEntame && anc.length) {
+    const n = anc.filter((r) => r.texte.length >= min).length + (["leviersFreins", "bilanReflexif"] as const).filter((k) => c[k].trim().length >= min).length;
+    return { remplies: n, total: 5, ancienFormat: true };
+  }
+  return { remplies, total: NB_RUBRIQUES_FICHE, ancienFormat: false };
+}
 
 
 // Grille de l'établissement (aucune grille nationale n'est publiée) : 20 points. Le critère « programme » reflète

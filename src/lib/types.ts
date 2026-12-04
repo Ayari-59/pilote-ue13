@@ -227,11 +227,22 @@ export interface FicheObservation {
   dateDepot?: string;
   commentaire?: string;
   valideLe?: string;
-  cadreActeurs: string;
-  canalSupport: string;
-  natureSituation: string;
+  intitule?: string; // intitulé de la situation observée
+  // Bloc A « Décrire » (QQOQCCP)
+  qui?: string;
+  quoi?: string;
+  ou?: string;
+  quand?: string;
+  comment?: string;
+  combien?: string;
+  pourquoi?: string;
+  // Bloc B « Analyser »
   leviersFreins: string;
   bilanReflexif: string;
+  // Ancien format (5 rubriques, avant le 04/12/2026) : conservé en lecture seule
+  cadreActeurs?: string;
+  canalSupport?: string;
+  natureSituation?: string;
 }
 
 export interface Problematique {
