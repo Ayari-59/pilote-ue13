@@ -26,6 +26,25 @@ const CLES = ['qui', 'quoi', 'ou', 'quand', 'comment', 'combien', 'pourquoi', 'a
   R.synchroniserRegles({ listes: { rubriques: { valeurs: [{ key: 'combien', titre: 'Combien ? (chiffres)', aide: '' }, { key: 'cadreActeurs', titre: 'ancien', aide: '' }] } } });
   ok('Réglages : titre adapté, clé ancienne ignorée, lettre conservée', R.RUBRIQUES_FICHE.find((r) => r.key === 'combien').titre === 'Combien ? (chiffres)' && R.RUBRIQUES_FICHE.find((r) => r.key === 'combien').lettre === 'C' && R.RUBRIQUES_FICHE.length === 13);
 
+  // 1 bis. Guide DCG 1 et cours enregistrés : mis à jour seulement s'ils sont restés identiques
+  const M = chargerTs('src/lib/migrations.ts');
+  const G = chargerTs('src/lib/guides.ts'); const C = chargerTs('src/lib/cours.ts');
+  for (const [i, v] of M.ANCIENNES_VERSIONS.entries()) {
+    const ancien = structuredClone(G.GUIDES_INITIAUX).map((g) => g.id !== 'DCG1' ? g : { ...g,
+      sections: g.sections.map((x) => x.id === 'g1-d' ? { ...x, titre: v.g1d.titre, contenu: [...v.g1d.contenu] } : { ...x, contenu: x.contenu.map((t) => t.startsWith('Observer et documenter') ? v.phrase : t) }),
+      checklist: g.checklist.map((c) => c.id === 'c1-6' ? { ...c, libelle: v.c16 } : c) });
+    const r = M.migrerGuidesFiche(ancien);
+    ok(`guide v${i + 1} → fiche en 3 temps`, JSON.stringify(r.guides) === JSON.stringify(G.GUIDES_INITIAUX) && r.modifies.join() === 'DCG1');
+    const coursAncien = structuredClone(C.COURS_DEMO).map((q) => q.id !== 'sq1-2' ? q : { ...q, objectif: v.objectif,
+      seances: q.seances.map((x) => x.id === 'se1-7' ? { ...x, ...structuredClone(v.se17) } : x), qcm: q.qcm.map((x) => x.id === 'q4' ? structuredClone(v.q4) : x) });
+    const rc = M.migrerCoursFiche(coursAncien);
+    ok(`cours v${i + 1} → séance et QCM à jour`, JSON.stringify(rc.cours) === JSON.stringify(C.COURS_DEMO) && rc.modifies.join() === 'sq1-2');
+  }
+  const perso = structuredClone(G.GUIDES_INITIAUX); const g1 = perso.find((g) => g.id === 'DCG1'); const sec = g1.sections.find((x) => x.id === 'g1-d');
+  sec.titre = M.ANCIENNES_VERSIONS[0].g1d.titre; sec.contenu = [...M.ANCIENNES_VERSIONS[0].g1d.contenu, 'Consigne ajoutée par l\'équipe.'];
+  ok('section modifiée par l\'équipe : laissée telle quelle', M.migrerGuidesFiche(perso).modifies.length === 0);
+  ok('guides déjà à jour : rien à écrire', M.migrerGuidesFiche(G.GUIDES_INITIAUX).modifies.length === 0 && M.migrerCoursFiche(C.COURS_DEMO).modifies.length === 0);
+
   // 2. Interface : l'étudiant DCG 1 remplit et dépose
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 }, deviceScaleFactor: 2 });
@@ -63,8 +82,16 @@ const CLES = ['qui', 'quoi', 'ou', 'quand', 'comment', 'combien', 'pourquoi', 'a
   s.etudiants.find((e) => e.id === lea.id).ficheObservation = { ...ancienne, statut: 'À revoir', commentaire: 'Précisez le contexte.' };
   await ecrire(s); await p.goto(B + '#etudiant'); await p.reload(); await p.waitForTimeout(1200);
   const t2 = await p.locator('#fiche').innerText();
-  ok('ancienne fiche : encadré « Votre fiche a changé de forme » avec les anciens textes', t2.includes('Votre fiche a changé de forme') && t2.includes('Cadre & acteurs') && t2.includes('a'.repeat(30)));
-  ok('ancienne fiche : leviers & bilan rappelés aussi', t2.includes('Bilan réflexif') && t2.includes('e'.repeat(30)));
+  ok('ancienne fiche : encadré « Votre fiche a changé de forme » + textes repris', t2.includes('Votre fiche a changé de forme') && t2.includes('Repris de votre ancienne fiche'));
+  const valeur = (titre) => p.locator('#fiche label').filter({ hasText: titre }).locator('input, textarea').first().inputValue();
+  ok('reprise : Cadre & acteurs → Qui ?', (await valeur('Qui ?')) === 'a'.repeat(30));
+  ok('reprise : Canal & support → Comment ?', (await valeur('Comment ?')) === 'b'.repeat(30));
+  ok('reprise : Nature → Quoi ?', (await valeur('Quoi ?')) === 'c'.repeat(30));
+  ok('reprise : Leviers & freins → Freins & bruits', (await valeur('Freins & bruits')) === 'd'.repeat(30));
+  ok('reprise : Bilan → Préconisations', (await valeur('Mes préconisations')) === 'e'.repeat(30));
+  ok('reprise : rubriques sans équivalent laissées vides', (await valeur('Les acteurs')) === '' && (await valeur('Où ?')) === '');
+  await p.locator('#fiche summary').click();
+  ok('ancienne fiche consultable (« Voir mon ancienne fiche »)', (await p.locator('#fiche').innerText()).includes('Cadre & acteurs'));
   await p.locator('#fiche').screenshot({ path: SORTIE + '/3-etudiant-ancienne-fiche.png' });
 
   // 4. Équipe : compteur et consultation (nouvelle fiche + ancienne fiche validée)
@@ -89,6 +116,16 @@ const CLES = ['qui', 'quoi', 'ou', 'quand', 'comment', 'combien', 'pourquoi', 'a
   const modal2 = await p.getByRole('dialog').innerText();
   ok('équipe : ancienne fiche lisible (Cadre & acteurs, Canal & support)', modal2.includes('Cadre & acteurs') && modal2.includes('Canal & support') && modal2.includes('a'.repeat(30)));
   await p.keyboard.press('Escape');
+
+  // 4 bis. Démo : un guide enregistré avec l'ancienne grille est mis à jour au chargement
+  s = await etat();
+  const v1 = M.ANCIENNES_VERSIONS[0];
+  const gd = s.guides.find((g) => g.id === 'DCG1'); const gs = gd.sections.find((x) => x.id === 'g1-d'); gs.titre = v1.g1d.titre; gs.contenu = [...v1.g1d.contenu];
+  gd.checklist.find((c) => c.id === 'c1-6').libelle = v1.c16;
+  await ecrire(s); await p.reload(); await p.waitForTimeout(1200);
+  s = await etat();
+  ok('démo : guide enregistré mis à jour au chargement', s.guides.find((g) => g.id === 'DCG1').sections.find((x) => x.id === 'g1-d').titre.includes('décrire, analyser, préconiser')
+    && !JSON.stringify(s.guides).includes('5 rubriques'));
 
   // 5. Mobile
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });

@@ -1,0 +1,158 @@
+// Mise à jour des contenus enregistrés par chaque établissement (guide DCG 1, cours) après le passage
+// de la fiche d'observation en 3 temps (04/12/2026). Seuls les éléments restés identiques à une version
+// précédente livrée par SupStage sont remplacés : un texte modifié par l'équipe n'est jamais touché.
+import type { Guide, SequenceCours } from "./types";
+import { GUIDES_INITIAUX } from "./guides";
+import { COURS_DEMO } from "./cours";
+
+/** Textes livrés avant le 04/12/2026 (v1 : 5 rubriques ; v2 : QQOQCCP + 2 rubriques) */
+export const ANCIENNES_VERSIONS = [
+ {
+  "g1d": {
+   "titre": "Grille d'observation Com. Pro DCG 1 — les 5 rubriques",
+   "contenu": [
+    "1. Cadre & acteurs : organisation, service, moment ; qui communique avec qui, quels statuts et quelles relations ?",
+    "2. Canal & support : oral, écrit, numérique ; pourquoi ce canal et ce support ont-ils été choisis ?",
+    "3. Nature de la situation : informer, convaincre, négocier, gérer un conflit, animer, rendre compte ; enjeux de chaque acteur.",
+    "4. Leviers & freins / bruits communicationnels : ce qui a facilité ou perturbé l'échange (bruits techniques, sémantiques, psychologiques, culturels).",
+    "5. Bilan réflexif : ce que vous en retenez et la piste d'analyse envisagée pour la Partie 2 en DCG 2.",
+    "Respect du secret professionnel : anonymisez les personnes et, si besoin, l'organisation."
+   ]
+  },
+  "phrase": "Observer et documenter une situation de communication professionnelle à l'aide de la fiche structurée en 5 rubriques : elle servira de point de départ à la Partie 2 du rapport.",
+  "c16": "J'ai déposé ma fiche d'observation Com. Pro (5 rubriques)",
+  "objectif": "Préparer l'observation menée en stage avec la grille en 5 rubriques.",
+  "se17": {
+   "titre": "La grille d'observation en 5 rubriques",
+   "objectifs": [
+    "S'approprier les 5 rubriques",
+    "Anonymiser ses observations"
+   ],
+   "notions": [
+    "Cadre & acteurs",
+    "Canal & support",
+    "Leviers & freins",
+    "Bilan réflexif",
+    "Secret professionnel"
+   ]
+  },
+  "q4": {
+   "id": "q4",
+   "enonce": "Combien de rubriques compte la fiche d'observation Com. Pro ?",
+   "choix": [
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "bonne": 2,
+   "notion": "Grille d'observation"
+  }
+ },
+ {
+  "g1d": {
+   "titre": "Fiche d'observation Com. Pro DCG 1 — méthode QQOQCCP",
+   "contenu": [
+    "Commencez par un intitulé : une phrase courte qui résume la situation observée, sans nom de personne.",
+    "A. Décrire la situation avec les 7 questions QQOQCCP :",
+    "Qui ? Émetteur(s) et récepteur(s), désignés par leur fonction ; statuts et relations (hiérarchiques, fonctionnelles).",
+    "Quoi ? Objet de l'échange et nature de la situation : informer, convaincre, négocier, gérer un conflit, animer, rendre compte.",
+    "Où ? Organisation, service, lieu physique ou virtuel. Quand ? Date, moment, durée et contexte.",
+    "Comment ? Canal et support (oral, écrit, numérique), déroulé, verbal et non-verbal. Combien ? Participants, durée, fréquence, enjeu chiffré.",
+    "Pourquoi ? Objectifs et enjeux de chaque acteur ; pourquoi ce canal plutôt qu'un autre.",
+    "B. Analyser : 1. Leviers & freins / bruits communicationnels (techniques, sémantiques, psychologiques, culturels) ; 2. Bilan réflexif et piste d'analyse pour la Partie 2 en DCG 2.",
+    "Respect du secret professionnel : anonymisez les personnes et, si besoin, l'organisation."
+   ]
+  },
+  "phrase": "Observer et documenter une situation de communication professionnelle à l'aide de la fiche structurée selon la méthode QQOQCCP (décrire) puis en 2 rubriques d'analyse : elle servira de point de départ à la Partie 2 du rapport.",
+  "c16": "J'ai déposé ma fiche d'observation Com. Pro (QQOQCCP + analyse)",
+  "objectif": "Préparer l'observation menée en stage avec la méthode QQOQCCP.",
+  "se17": {
+   "titre": "La fiche d'observation : méthode QQOQCCP",
+   "objectifs": [
+    "Décrire une situation avec les 7 questions QQOQCCP",
+    "Passer de la description à l'analyse",
+    "Anonymiser ses observations"
+   ],
+   "notions": [
+    "QQOQCCP : Qui, Quoi, Où, Quand, Comment, Combien, Pourquoi",
+    "Leviers & freins",
+    "Bilan réflexif",
+    "Secret professionnel"
+   ]
+  },
+  "q4": {
+   "id": "q4",
+   "enonce": "Dans la fiche d'observation, à quelle question QQOQCCP répond « visioconférence appuyée sur un tableau partagé » ?",
+   "choix": [
+    "Où ?",
+    "Comment ?",
+    "Combien ?",
+    "Pourquoi ?"
+   ],
+   "bonne": 1,
+   "explication": "Le canal et le support relèvent du « Comment ? ».",
+   "notion": "Grille d'observation"
+  }
+ }
+] as const;
+
+const memes = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function actuel() {
+  const g = GUIDES_INITIAUX.find((x) => x.id === "DCG1")!;
+  const sq = COURS_DEMO.find((q) => q.id === "sq1-2")!;
+  const se = sq.seances.find((x) => x.id === "se1-7")!;
+  return {
+    g1d: g.sections.find((s) => s.id === "g1-d")!,
+    phrase: g.sections.flatMap((s) => s.contenu).find((t) => t.startsWith("Observer et documenter une situation"))!,
+    c16: g.checklist.find((c) => c.id === "c1-6")!.libelle,
+    objectif: sq.objectif,
+    se17: { titre: se.titre, objectifs: se.objectifs, notions: se.notions },
+    q4: sq.qcm.find((x) => x.id === "q4")!,
+  };
+}
+
+/** Guides : renvoie les guides mis à jour et la liste des identifiants modifiés */
+export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies: string[] } {
+  const n = actuel(); const modifies: string[] = [];
+  const res = guides.map((g) => {
+    if (g.id !== "DCG1") return g;
+    let change = false;
+    const sections = g.sections.map((s) => {
+      let s2 = s;
+      if (s.id === "g1-d" && ANCIENNES_VERSIONS.some((v) => s.titre === v.g1d.titre && memes(s.contenu, v.g1d.contenu))) { s2 = { ...s, titre: n.g1d.titre, contenu: [...n.g1d.contenu] }; change = true; }
+      const contenu = s2.contenu.map((t) => (ANCIENNES_VERSIONS.some((v) => v.phrase === t) ? (change = true, n.phrase) : t));
+      return { ...s2, contenu };
+    });
+    const checklist = g.checklist.map((c) => (c.id === "c1-6" && ANCIENNES_VERSIONS.some((v) => v.c16 === c.libelle) ? (change = true, { ...c, libelle: n.c16 }) : c));
+    if (!change) return g;
+    modifies.push(g.id);
+    return { ...g, sections, checklist };
+  });
+  return { guides: res, modifies };
+}
+
+/** Cours : séquence « Observer une situation… », séance se1-7 et question q4 */
+export function migrerCoursFiche(cours: SequenceCours[]): { cours: SequenceCours[]; modifies: string[] } {
+  const n = actuel(); const modifies: string[] = [];
+  const res = cours.map((q) => {
+    if (q.id !== "sq1-2") return q;
+    let change = false;
+    const objectif = ANCIENNES_VERSIONS.some((v) => v.objectif === q.objectif) ? (change = true, n.objectif) : q.objectif;
+    const seances = q.seances.map((x) => {
+      if (x.id !== "se1-7") return x;
+      const v = ANCIENNES_VERSIONS.find((v) => v.se17.titre === x.titre);
+      if (!v) return x;
+      change = true;
+      return { ...x, titre: n.se17.titre,
+        objectifs: memes(x.objectifs, v.se17.objectifs) ? [...n.se17.objectifs] : x.objectifs,
+        notions: memes(x.notions, v.se17.notions) ? [...n.se17.notions] : x.notions };
+    });
+    const qcm = q.qcm.map((x) => (x.id === "q4" && ANCIENNES_VERSIONS.some((v) => v.q4.enonce === x.enonce) ? (change = true, structuredClone(n.q4)) : x));
+    if (!change) return q;
+    modifies.push(q.id);
+    return { ...q, objectif, seances, qcm };
+  });
+  return { cours: res, modifies };
+}
