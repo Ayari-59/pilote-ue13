@@ -139,7 +139,7 @@ export const AIDES: Record<string, Aide> = {
     ],
     fenetres: [
       { nom: "Suivi des candidatures", texte: "Liste des entreprises contactées, canal, date et statut. L'objectif minimum est rappelé en haut." },
-      { nom: "Fiche d'observation", texte: "Les 5 rubriques remplies par l'élève. Elle sert de base à la Partie 2 du rapport en DCG 2." },
+      { nom: "Fiche d'observation", texte: "Les 7 questions QQOQCCP (décrire) et les 2 rubriques d'analyse remplies par l'élève. Elle sert de base à la Partie 2 du rapport en DCG 2." },
     ],
   },
   "/equipe/conventions": {

@@ -24,6 +24,7 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
 - Dépôt du rapport (étudiant Word/PDF → Rapports reçus → retour → soutenances blanches), en mode démonstration : `node depot-rapport.js` (27).
 - Rapport déposé dans le Drive du tuteur pédagogique (`depot-rapport-cloud.js`, 21 contrôles) : même serveur que `dossiers-devoirs.js` (faux Google / Microsoft / Nuage), base vierge.
 - Statistiques, sur le site statique de démonstration : `node statistiques.js` (22).
+- Fiche d'observation QQOQCCP (étudiant, ancienne fiche, équipe, mobile), sur le site statique de démonstration : `node fiche-qqoqccp.js` (25).
 - Accessibilité (axe-core, WCAG 2.1 AA, 28 écrans ordinateur et téléphone + clavier), sur le site statique de démonstration : `node accessibilite.js` (59). À lancer avant chaque mise en production.
 - Dossiers de devoirs Google Drive / OneDrive / Nuage (`dossiers-devoirs.js`, 51 contrôles) : serveur lancé avec `NODE_OPTIONS="--require ./tests/e2e/faux-cloud.js"`, `GOOGLE_CLIENT_SECRET=gs`, `ONEDRIVE_CLIENT_SECRET=ms` (faux Google, Microsoft et Nuage apps.education.fr), construit comme pour `selecteurs.js`, base vierge.
 - `docs.js` (dépôt de PDF) nécessite un espace Vercel Blob : il se vérifie sur la version de test Vercel.

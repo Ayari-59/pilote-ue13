@@ -3,7 +3,7 @@ import { LienDocument } from "@/components/Depot";
 import { useState } from "react";
 import { Briefcase, FileUser, Target, FileSignature, MessagesSquare, Eye, CheckCircle2, AlertTriangle, PhoneCall, Plus } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { REGLES, stagesDe, formatDate, stageTermine } from "@/lib/rules";
+import { REGLES, stagesDe, formatDate, stageTermine, avancementFiche } from "@/lib/rules";
 import type { Etudiant, StatutValidation, StatutCandidature } from "@/lib/types";
 import { Badge, Button, Card, FilterChips, PageHeader, SearchInput, StatutBadge, Tabs, Modal, EmptyState, toast, Field, Input, Select, Callout } from "@/components/ui";
 import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSemaines } from "@/components/shared";
@@ -166,13 +166,13 @@ export default function ParcoursDCG1() {
             <tbody className="divide-y divide-slate-100">
               {liste.map((e) => {
                 const f = e.ficheObservation;
-                const n = [f.cadreActeurs, f.canalSupport, f.natureSituation, f.leviersFreins, f.bilanReflexif].filter((x) => x.trim()).length;
+                const { remplies: n, total } = avancementFiche(f);
                 const st = stagesDe(s, e.id).find((x) => x.niveau === "DCG1");
                 return (
                   <tr key={e.id} className="hover:bg-slate-50">
                     <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></td>
                     <td className="px-3 py-2.5 text-xs text-slate-500">{st ? st.entreprise : "—"}</td>
-                    <td className="px-3 py-2.5"><Badge tone={n === 5 ? "emerald" : n ? "amber" : "slate"}>{n} / 5</Badge></td>
+                    <td className="px-3 py-2.5"><Badge tone={n === total ? "emerald" : n ? "amber" : "slate"}>{n} / {total}</Badge></td>
                     <td className="px-3 py-2.5 text-xs text-slate-500">{formatDate(f.dateDepot)}</td>
                     <td className="px-3 py-2.5"><StatutBadge statut={f.statut} /></td>
                     <td className="px-3 py-2.5 text-right"><Button size="sm" variant="secondary" icon={Eye} disabled={f.statut === "Non déposé"} onClick={() => setFiche(e.id)}>Consulter</Button></td>

@@ -13,7 +13,7 @@ const doc = (statut: DocumentDepose["statut"], fichier?: string, commentaire?: s
   statut === "Non déposé" ? { statut } : { statut, fichier, commentaire, dateDepot, valideLe: statut === "Validé" ? "2026-10-12" : undefined };
 
 const ficheVide = (): FicheObservation => ({
-  statut: "Non déposé", cadreActeurs: "", canalSupport: "", natureSituation: "", leviersFreins: "", bilanReflexif: "",
+  statut: "Non déposé", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "", leviersFreins: "", bilanReflexif: "",
 });
 
 const ficheRemplie = (statut: FicheObservation["statut"], contexte: string, commentaire?: string): FicheObservation => ({
@@ -21,9 +21,13 @@ const ficheRemplie = (statut: FicheObservation["statut"], contexte: string, comm
   dateDepot: "2026-06-20",
   valideLe: statut === "Validé" ? "2026-07-01" : undefined,
   commentaire,
-  cadreActeurs: `${contexte}. Réunion hebdomadaire du service comptable : le chef de mission, deux collaborateurs comptables et moi-même (stagiaire). Relation hiérarchique descendante, mais échanges fonctionnels entre collaborateurs.`,
-  canalSupport: "Communication orale en présentiel, appuyée sur un tableau de suivi partagé (tableur collaboratif) projeté à l'écran ; compte rendu envoyé par mail à l'issue de la réunion.",
-  natureSituation: "Situation d'information et de coordination : répartition des dossiers de clôture mensuelle et arbitrage sur les priorités. Une tension apparaît lorsqu'un collaborateur conteste la charge qui lui est attribuée.",
+  qui: "Le chef de mission (animateur), deux collaborateurs comptables et moi-même (stagiaire, observateur). Relation hiérarchique descendante, mais échanges fonctionnels entre collaborateurs.",
+  quoi: "Réunion d'information et de coordination : répartition des dossiers de clôture mensuelle et arbitrage sur les priorités. Une tension apparaît lorsqu'un collaborateur conteste la charge qui lui est attribuée.",
+  ou: `${contexte} ; salle de réunion du service, en présentiel.`,
+  quand: "Un lundi matin de juin, en début de période de clôture mensuelle ; réunion hebdomadaire habituelle.",
+  comment: "Communication orale en présentiel, appuyée sur un tableau de suivi partagé (tableur collaboratif) projeté à l'écran ; compte rendu envoyé par mail à l'issue de la réunion.",
+  combien: "4 participants, 45 minutes (30 prévues) ; une quarantaine de dossiers à répartir ; réunion chaque semaine.",
+  pourquoi: "Le chef de mission veut tenir les délais de clôture ; les collaborateurs veulent une charge équitable. Le présentiel permet d'arbitrer rapidement et de voir les réactions de chacun.",
   leviersFreins: "Leviers : support visuel commun, reformulation par le chef de mission, ordre du jour diffusé la veille. Freins : bruit sémantique (jargon technique non partagé avec le stagiaire), bruit psychologique (sentiment d'injustice dans la répartition), interruptions téléphoniques.",
   bilanReflexif: "J'ai compris l'importance de la préparation d'une réunion et de la reformulation pour désamorcer un conflit naissant. Piste pour la Partie 2 : analyser la gestion d'un désaccord en réunion à l'aide du schéma de la communication et des styles de management.",
 });

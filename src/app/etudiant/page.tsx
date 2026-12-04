@@ -7,7 +7,7 @@ import { Repeat,
 } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
-  REGLES, RUBRIQUES_FICHE, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
+  REGLES, RUBRIQUES_FICHE, contenuFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
   etatConvention, stageTermine, conformiteSIEC, semainesEnAttente } from "@/lib/rules";
 import type { AppState, Stage, Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
@@ -15,7 +15,7 @@ import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { BoutonDepot, LienDocument } from "@/components/Depot";
 import { supprimerFichier } from "@/lib/documents";
-import { FicheObservationView, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
+import { FicheObservationView, LettreRubrique, BlocFiche, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
 import { Bandeau } from "@/components/donnees";
@@ -245,38 +245,55 @@ function MesCandidatures({ e }: { e: Etudiant }) {
 
 function FicheForm({ e }: { e: Etudiant }) {
   const fo = e.ficheObservation;
-  const [f, setF] = useState<Record<RubriqueKey, string>>({ cadreActeurs: fo.cadreActeurs, canalSupport: fo.canalSupport, natureSituation: fo.natureSituation, leviersFreins: fo.leviersFreins, bilanReflexif: fo.bilanReflexif });
+  const [f, setF] = useState<Record<RubriqueKey, string>>(() => contenuFiche(fo));
   const verrou = fo.statut === "Validé" || fo.statut === "Déposé";
+  const total = RUBRIQUES_FICHE.length;
   const remplies = Object.values(f).filter((v) => v.trim().length >= 20).length;
+  const av = avancementFiche(fo, 20);
+  const anciennes = anciennesRubriques(fo);
   // Fiche repliée par défaut : elle n'allonge plus la page tant qu'on ne la remplit pas
   const [ouvert, setOuvert] = useState(fo.statut === "À revoir");
+  const champ = (r: (typeof RUBRIQUES_FICHE)[number]) => (
+    <label key={r.key} className={cx("block rounded-lg border border-slate-200 p-3", r.key === "pourquoi" || r.bloc === "analyser" ? "sm:col-span-2" : "")}>
+      <span className="flex items-center gap-2 text-sm font-semibold text-slate-800"><LettreRubrique lettre={r.lettre} />{r.titre}</span>
+      <span className="mb-2 mt-1 block text-xs text-slate-500">{r.aide}</span>
+      <Textarea rows={3} value={f[r.key]} onChange={(ev) => setF({ ...f, [r.key]: ev.target.value })} />
+    </label>
+  );
   return (
     <Card id="fiche" className="scroll-mt-20" title="Fiche d'observation d'une situation de communication professionnelle" icon={MessagesSquare}
-      subtitle="5 rubriques guidées — passerelle directe vers la Partie 2 du rapport en DCG 2" actions={<StatutBadge statut={fo.statut} />}>
+      subtitle="Méthode QQOQCCP pour décrire, puis 2 rubriques pour analyser : passerelle vers la Partie 2 du rapport en DCG 2" actions={<StatutBadge statut={fo.statut} />}>
       {!ouvert ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-600">{verrou ? (fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${remplies} rubrique${remplies > 1 ? "s" : ""} complétée${remplies > 1 ? "s" : ""} sur 5.`} À rédiger après une situation observée pendant le stage.</p>
-          <Button variant="secondary" icon={MessagesSquare} onClick={() => setOuvert(true)}>{verrou ? "Voir la fiche" : remplies ? "Reprendre la fiche" : "Remplir la fiche"}</Button>
+          <p className="text-sm text-slate-600">{verrou ? (fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${av.remplies} rubrique${av.remplies > 1 ? "s" : ""} complétée${av.remplies > 1 ? "s" : ""} sur ${av.total}.`} À rédiger après une situation observée pendant le stage.</p>
+          <Button variant="secondary" icon={MessagesSquare} onClick={() => setOuvert(true)}>{verrou ? "Voir la fiche" : av.remplies ? "Reprendre la fiche" : "Remplir la fiche"}</Button>
         </div>
       ) : <>
       {fo.commentaire && <div className="mb-3"><Callout tone={fo.statut === "Validé" ? "emerald" : "amber"} title="Retour de l'équipe">{fo.commentaire}</Callout></div>}
-      {verrou && <div className="mb-3"><Callout icon={Lock}>{fo.statut === "Validé" ? "Fiche validée : elle sera rappelée en DCG 2 pour la Partie 2." : "Fiche déposée, en attente de validation par l'équipe."}</Callout></div>}
-      <div className="space-y-4">
-        {RUBRIQUES_FICHE.map((r) => (
-          <Field key={r.key} label={r.titre} hint={r.aide}>
-            <Textarea rows={3} disabled={verrou} value={f[r.key]} onChange={(ev) => setF({ ...f, [r.key]: ev.target.value })} className={verrou ? "bg-slate-50" : ""} />
-          </Field>
-        ))}
-      </div>
-      {!verrou && (
+      {verrou ? <>
+        <div className="mb-3"><Callout icon={Lock}>{fo.statut === "Validé" ? "Fiche validée : elle sera rappelée en DCG 2 pour la Partie 2." : "Fiche déposée, en attente de validation par l'équipe."}</Callout></div>
+        <FicheObservationView fiche={fo} />
+      </> : <>
+        {anciennes.length > 0 && (
+          <div className="mb-3"><Callout title="Votre fiche a changé de forme">
+            <p>La fiche suit désormais la méthode QQOQCCP. Reprenez ce que vous aviez écrit dans les questions ci-dessous :</p>
+            <ul className="mt-2 space-y-1">{anciennes.map((r) => <li key={r.key}><span className="font-semibold">{r.titre} :</span> {r.texte}</li>)}</ul>
+          </Callout></div>
+        )}
+        <div className="space-y-3">
+          <BlocFiche lettre="A" titre="Décrire la situation : QQOQCCP" />
+          <div className="grid gap-3 sm:grid-cols-2">{RUBRIQUES_FICHE.filter((r) => r.bloc === "decrire").map(champ)}</div>
+          <BlocFiche lettre="B" titre="Analyser" />
+          <div className="grid gap-3 sm:grid-cols-2">{RUBRIQUES_FICHE.filter((r) => r.bloc === "analyser").map(champ)}</div>
+        </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-          <span className="text-xs text-slate-500">{remplies} / 5 rubriques complétées (20 caractères minimum chacune)</span>
+          <span className="text-xs text-slate-500">{remplies} / {total} rubriques complétées (20 caractères minimum chacune)</span>
           <div className="flex gap-2">
             <Button variant="secondary" icon={Save} onClick={() => { actions.enregistrerFiche(e.id, f, false); toast("Brouillon enregistré"); }}>Enregistrer le brouillon</Button>
-            <Button icon={Send} disabled={remplies < 5} onClick={() => { actions.enregistrerFiche(e.id, f, true); toast("Fiche déposée pour validation"); }}>Déposer la fiche</Button>
+            <Button icon={Send} disabled={remplies < total} onClick={() => { actions.enregistrerFiche(e.id, f, true); toast("Fiche déposée pour validation"); }}>Déposer la fiche</Button>
           </div>
         </div>
-      )}
+      </>}
       </>}
     </Card>
   );

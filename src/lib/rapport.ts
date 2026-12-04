@@ -146,7 +146,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
         `${REGLES.pagesMaxP2} pages maximum.`,
       ],
       blocs: [
-        { id: "p2-situation", titre: "2.1 Présentation de la situation", consigne: "Reprenez votre fiche d'observation (rubriques 1 à 3) : contexte, acteurs (par fonction), objet de l'échange, déroulé. Restez factuel, au passé, sans jugement.",
+        { id: "p2-situation", titre: "2.1 Présentation de la situation", consigne: "Reprenez votre fiche d'observation (bloc A, QQOQCCP) : contexte, acteurs (par fonction), objet de l'échange, déroulé. Restez factuel, au passé, sans jugement.",
           exemple: "« Le 12 juin, lors de la réunion hebdomadaire du pôle social (5 participants, 45 min), la cheffe de mission annonce le passage à un nouveau logiciel de paie à compter de septembre. »",
           aEviter: "« Il y avait une réunion où ça s'est mal passé parce que les gens n'étaient pas d'accord. »" },
         { id: "p2-analyse", titre: "2.2 Analyse avec les outils de l'UE 13", consigne: "Pour chaque élément, nommez la notion, définissez-la brièvement, puis appliquez-la à la situation : émetteur, récepteur, message, code, canal, rétroaction, bruits (techniques, sémantiques, psychologiques, culturels), style de management, dynamique de groupe.",
