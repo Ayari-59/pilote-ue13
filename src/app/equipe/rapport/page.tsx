@@ -1,19 +1,28 @@
 "use client";
 import { useMemo, useState } from "react";
-import { FileText, Users, Pencil, Eye, Save, RotateCcw, Plus, Trash2, ArrowUp, ArrowDown, Download, Undo2, StickyNote } from "lucide-react";
+import { FileText, Users, Pencil, Eye, Save, RotateCcw, Plus, Trash2, ArrowUp, ArrowDown, Download, Undo2, StickyNote, Inbox, MessageSquareText, CheckCircle2 } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import { useStatutCloud } from "@/lib/cloud";
 import { trameRapportDefaut, avancement, consignesAlternance, libellePages, partiesDeLAnnee, suiviDe, trameDe, trameWord } from "@/lib/rapport";
-import { REGLES, formatDateHeure, promoLabel, uid } from "@/lib/rules";
+import { REGLES, echeanceVersion, formatDate, formatDateHeure, promoLabel, today, uid } from "@/lib/rules";
 import { telechargerDoc } from "@/lib/trames";
-import type { BlocTrame, Etudiant, PartieTrame, Promo, TrameRapport } from "@/lib/types";
+import type { BlocTrame, Etudiant, PartieTrame, Promo, TrameRapport, VersionRapport } from "@/lib/types";
+import { BoutonDepot, LienDocument } from "@/components/Depot";
+import { BadgeDelai, RetourEnseignant } from "@/components/DepotRapport";
+import { ACCEPT_RAPPORT, supprimerFichier, type RefDocument } from "@/lib/documents";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, FilterChips, Input, Modal, PageHeader, ProgressBar, SearchInput, Tabs, Textarea, cx, toast } from "@/components/ui";
 import { PartieDetail, SommairePlan, etatInfo, pagesDeposees, pagesHorsLimite } from "@/components/PlanRapport";
 
-type Onglet = "suivi" | "plan" | "apercu";
+type Onglet = "recus" | "suivi" | "plan" | "apercu";
 const lignes = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
 const PROMOS: Promo[] = ["DCG1", "DCG2", "DCG3"];
 const TON_ETAT = { slate: "bg-slate-100 text-slate-600", amber: "bg-amber-100 text-amber-800", sky: "bg-sky-100 text-sky-800", emerald: "bg-emerald-100 text-emerald-800" } as const;
+
+/** Enseignant connecté (mode connecté), pour filtrer « mes étudiants » */
+function useEnseignantId(): string | undefined {
+  const cloud = useStatutCloud();
+  return cloud.etat === "pret" && cloud.compte?.type === "enseignant" ? cloud.compte.ref_id : undefined;
+}
 
 function useAuteur() {
   const s = useAppState();
@@ -201,6 +210,100 @@ function EditeurPlan() {
   );
 }
 
+/* ------------------------------------------------------------------ Rapports reçus */
+const LABELS: VersionRapport["label"][] = ["V1", "V2", "Définitive"];
+
+function CelluleVersion({ e, v, onRetour }: { e: Etudiant; v?: VersionRapport; onRetour: () => void }) {
+  if (!v) return <span className="text-xs text-slate-500">Non déposée</span>;
+  return (
+    <div className="space-y-1">
+      <div className="text-xs"><LienDocument doc={v} /></div>
+      <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500">le {formatDate(v.date)} <BadgeDelai v={v} e={e} /></div>
+      <button type="button" onClick={onRetour} className={cx("inline-flex items-center gap-1 text-xs font-medium hover:underline", v.retour ? "text-emerald-700" : "text-indigo-700")}>
+        {v.retour ? <><CheckCircle2 className="h-3.5 w-3.5" />Retour envoyé</> : <><MessageSquareText className="h-3.5 w-3.5" />Donner un retour</>}
+      </button>
+    </div>
+  );
+}
+
+function RapportsRecus() {
+  const s = useAppState();
+  const moi = useEnseignantId();
+  const auteur = useAuteur();
+  const [promo, setPromo] = useState<Promo>("DCG3");
+  const [mesEleves, setMesEleves] = useState(!!moi);
+  const [q, setQ] = useState("");
+  const [cible, setCible] = useState<{ e: Etudiant; v: VersionRapport } | null>(null);
+  const [comm, setComm] = useState("");
+  const [annote, setAnnote] = useState<RefDocument | null>(null);
+  const eleves = s.etudiants.filter((e) => e.promo === promo)
+    .filter((e) => !mesEleves || !moi || e.tuteurPedagogiqueId === moi)
+    .filter((e) => !q || `${e.prenom} ${e.nom}`.toLowerCase().includes(q.toLowerCase()));
+  const nomEns = (id?: string) => { const t = s.enseignants.find((x) => x.id === id); return t ? `${t.prenom} ${t.nom}` : "—"; };
+  const ouvrir = (e: Etudiant, v: VersionRapport) => { setCible({ e, v }); setComm(v.retour?.commentaire ?? ""); setAnnote(v.retour?.fichier || v.retour?.lien ? { fichier: v.retour.fichier ?? "", chemin: v.retour.chemin, lien: v.retour.lien } : null); };
+  const ref = s.etudiants.find((e) => e.promo === promo);
+  const deposees = (l: VersionRapport["label"]) => eleves.filter((e) => e.rapport.versions.some((v) => v.label === l)).length;
+
+  return (
+    <Card title="Rapports reçus" icon={Inbox} subtitle="Versions déposées par les étudiants, avec leur date limite. Ouvrez une version puis renvoyez un commentaire et, si besoin, le fichier annoté : l'étudiant le voit sous sa version.">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-3">
+          <FilterChips value={promo} onChange={setPromo} options={(["DCG2", "DCG3"] as Promo[]).map((p) => ({ value: p, label: promoLabel(p), count: s.etudiants.filter((e) => e.promo === p).length }))} />
+          {moi && <Checkbox checked={mesEleves} onChange={setMesEleves} label="Mes étudiants seulement (tuteur pédagogique)" />}
+        </div>
+        <div className="sm:w-64"><SearchInput value={q} onChange={setQ} placeholder="Rechercher un étudiant…" /></div>
+      </div>
+      {eleves.length === 0 ? <EmptyState title="Aucun étudiant" /> : (
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Rapports reçus par étudiant">
+          <table className="min-w-full text-sm">
+            <thead><tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+              <th className="py-2 pr-3">Étudiant</th>
+              {LABELS.map((l) => { const ech = ref ? echeanceVersion(s, ref, l) : undefined; return (
+                <th key={l} className="px-2 py-2">{l === "Définitive" ? "Définitive" : l} <span className="font-normal normal-case text-slate-500">({deposees(l)}/{eleves.length}{ech ? ` · limite ${formatDate(ech.date)}` : ""})</span></th>
+              ); })}
+            </tr></thead>
+            <tbody className="divide-y divide-slate-100">
+              {eleves.map((e) => (
+                <tr key={e.id} className="align-top">
+                  <td className="py-2 pr-3"><p className="font-medium text-slate-800">{e.prenom} {e.nom}</p><p className="text-xs text-slate-500">Tuteur péda. : {nomEns(e.tuteurPedagogiqueId)}</p></td>
+                  {LABELS.map((l) => { const v = e.rapport.versions.find((x) => x.label === l); return (
+                    <td key={l} className="px-2 py-2"><CelluleVersion e={e} v={v} onRetour={() => v && ouvrir(e, v)} /></td>
+                  ); })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Modal open={!!cible} onClose={() => setCible(null)} size="lg" title={cible ? `Retour sur la version ${cible.v.label} — ${cible.e.prenom} ${cible.e.nom}` : ""}
+        footer={cible && <>
+          {cible.v.retour && <Button variant="ghost" className="mr-auto" onClick={() => { if (cible.v.retour?.chemin) void supprimerFichier(cible.v.retour.chemin); actions.retourVersion(cible.e.id, cible.v.id, null); setCible(null); toast("Retour retiré", "info"); }}>Retirer le retour</Button>}
+          <Button variant="secondary" onClick={() => setCible(null)}>Annuler</Button>
+          <Button disabled={!comm.trim() && !annote} onClick={() => {
+            const ancien = cible.v.retour?.chemin;
+            if (ancien && ancien !== annote?.chemin) void supprimerFichier(ancien);
+            actions.retourVersion(cible.e.id, cible.v.id, { date: today(), auteur, commentaire: comm.trim(), ...(annote ? { fichier: annote.fichier, chemin: annote.chemin, lien: annote.lien } : {}) });
+            setCible(null); toast(`Retour envoyé à ${cible.e.prenom} ${cible.e.nom}`);
+          }}>Envoyer le retour</Button>
+        </>}>
+        {cible && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">Version déposée le {formatDate(cible.v.date)} : <LienDocument doc={cible.v} /> <BadgeDelai v={cible.v} e={cible.e} /></p>
+            <Field label="Commentaire pour l'étudiant"><Textarea rows={6} value={comm} onChange={(ev) => setComm(ev.target.value)} placeholder="Points forts, points à reprendre, pages concernées…" /></Field>
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-slate-700">Rapport annoté (facultatif)</p>
+              {annote ? (
+                <p className="flex flex-wrap items-center gap-2 text-sm"><LienDocument doc={annote} /><button type="button" className="text-xs text-rose-700 hover:underline" onClick={() => setAnnote(null)}>Retirer</button></p>
+              ) : <BoutonDepot eleveId={cible.e.id} categorie="rapport" accept={ACCEPT_RAPPORT} variante="secondaire" libelle="Joindre le fichier annoté (PDF ou Word)" onDepose={setAnnote} />}
+            </div>
+            {cible.v.retour && <div><p className="mb-1 text-xs font-semibold uppercase text-slate-500">Retour actuel</p><RetourEnseignant v={cible.v} /></div>}
+          </div>
+        )}
+      </Modal>
+    </Card>
+  );
+}
+
 /* ------------------------------------------------------------------ Aperçu */
 function Apercu() {
   const s = useAppState();
@@ -217,19 +320,21 @@ function Apercu() {
 
 export default function PlanRapportEquipe() {
   const s = useAppState();
-  const [tab, setTab] = useState<Onglet>("suivi");
+  const [tab, setTab] = useState<Onglet>("recus");
   const [notes, setNotes] = useState<Etudiant | null>(null);
   const trame = trameDe(s);
   return (
     <div>
-      <PageHeader eyebrow="Rapports & soutenances" icon={FileText} title="Plan du rapport & guidage de la rédaction"
-        subtitle="Le plan balisé que voient les étudiants (consignes, exemples, erreurs fréquentes, auto-vérification), modifiable par l'équipe, et l'avancement de chacun."
+      <PageHeader eyebrow="Rapports & soutenances" icon={FileText} title="Rapports reçus, plan du rapport & guidage"
+        subtitle="Les versions déposées par les étudiants (V1, V2, définitive) et vos retours, le plan balisé qu'ils voient (consignes, exemples, auto-vérification), modifiable par l'équipe, et l'avancement de chacun."
         actions={<Button variant="secondary" icon={Download} onClick={() => { telechargerDoc("trame-rapport-balisee.doc", "Rapport de stage UE 13 — trame balisée", trameWord(trame)); toast("Trame balisée téléchargée (.doc)"); }}>Trame balisée (.doc)</Button>} />
       <Tabs active={tab} onChange={setTab} tabs={[
-        { id: "suivi", label: "Suivi des étudiants", icon: Users },
+        { id: "recus", label: "Rapports reçus", icon: Inbox },
+        { id: "suivi", label: "Suivi de la rédaction", icon: Users },
         { id: "plan", label: "Modifier le plan", icon: Pencil },
         { id: "apercu", label: "Aperçu étudiant", icon: Eye },
       ]} />
+      {tab === "recus" && <RapportsRecus />}
       {tab === "suivi" && <Suivi onNotes={setNotes} />}
       {tab === "plan" && <EditeurPlan />}
       {tab === "apercu" && <Apercu />}

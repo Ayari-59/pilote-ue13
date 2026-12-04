@@ -21,6 +21,7 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
 - Site statique de démonstration (`node preview/build.mjs`, servi sur http://localhost:8080) : `node aide.js` (23), `node cours.js` (15).
 - Signature manuscrite des conventions, en mode démonstration : `node convention-manuelle.js` (11).
 - Alternants, en mode démonstration : `node alternance.js` (49).
+- Dépôt du rapport (étudiant Word/PDF → Rapports reçus → retour → soutenances blanches), en mode démonstration : `node depot-rapport.js` (24).
 - Statistiques, sur le site statique de démonstration : `node statistiques.js` (22).
 - Accessibilité (axe-core, WCAG 2.1 AA, 28 écrans ordinateur et téléphone + clavier), sur le site statique de démonstration : `node accessibilite.js` (59). À lancer avant chaque mise en production.
 - Dossiers de devoirs Google Drive / OneDrive / Nuage (`dossiers-devoirs.js`, 51 contrôles) : serveur lancé avec `NODE_OPTIONS="--require ./tests/e2e/faux-cloud.js"`, `GOOGLE_CLIENT_SECRET=gs`, `ONEDRIVE_CLIENT_SECRET=ms` (faux Google, Microsoft et Nuage apps.education.fr), construit comme pour `selecteurs.js`, base vierge.

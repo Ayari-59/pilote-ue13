@@ -6,6 +6,14 @@ import { clientBase, getStatutCloud } from "./cloud";
 export const TAILLE_MAX = 5 * 1024 * 1024; // 5 Mo
 export const TYPES_ACCEPTES = ["application/pdf", "image/jpeg", "image/png"];
 export const ACCEPT = ".pdf,.jpg,.jpeg,.png";
+/** Le rapport de stage peut aussi être déposé en Word ou OpenDocument */
+export const TYPES_WORD: Record<string, string> = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  doc: "application/msword",
+  odt: "application/vnd.oasis.opendocument.text",
+};
+export const ACCEPT_RAPPORT = ".pdf,.docx,.doc,.odt";
+const estWord = (f: File) => /\.(docx?|odt)$/i.test(f.name) || Object.values(TYPES_WORD).includes(f.type);
 
 /** Référence d'un document déposé */
 export interface RefDocument { fichier: string; chemin?: string; lien?: string }
@@ -24,8 +32,10 @@ export function modeDepot(): ModeDepot {
 
 const nettoyer = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-80);
 
-export function verifierFichier(f: File): string | null {
-  if (!TYPES_ACCEPTES.includes(f.type) && !/\.(pdf|jpe?g|png)$/i.test(f.name)) return "Format refusé : déposez un PDF (ou une photo JPEG / PNG pour une attestation scannée).";
+export function verifierFichier(f: File, categorie?: string): string | null {
+  if (categorie === "rapport") {
+    if (!estWord(f) && f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) return "Format refusé : déposez votre rapport en PDF, Word (.docx, .doc) ou OpenDocument (.odt).";
+  } else if (!TYPES_ACCEPTES.includes(f.type) && !/\.(pdf|jpe?g|png)$/i.test(f.name)) return "Format refusé : déposez un PDF (ou une photo JPEG / PNG pour une attestation scannée).";
   if (f.size > TAILLE_MAX) return `Fichier trop lourd (${(f.size / 1024 / 1024).toFixed(1)} Mo) : 5 Mo maximum. Compressez le PDF (par ex. « Enregistrer sous… PDF réduit ») ou déposez un lien de partage.`;
   return null;
 }
@@ -36,9 +46,11 @@ export function verifierFichier(f: File): string | null {
 export async function televerser(f: File, eleveId: string, categorie: string): Promise<RefDocument | string> {
   const st = getStatutCloud();
   if (st.etat !== "pret" || !st.etab || !clientBase()) return { fichier: f.name };
-  const err = verifierFichier(f); if (err) return err;
+  const err = verifierFichier(f, categorie); if (err) return err;
   const chemin = `${st.etab.id}/${eleveId}/${categorie}/${Date.now()}-${nettoyer(f.name)}`;
-  const type = f.type || (/\.pdf$/i.test(f.name) ? "application/pdf" : /\.png$/i.test(f.name) ? "image/png" : "image/jpeg");
+  const ext = (/\.([a-z]+)$/i.exec(f.name)?.[1] ?? "").toLowerCase();
+  const type = categorie === "rapport" && TYPES_WORD[ext] ? TYPES_WORD[ext]
+    : f.type || (ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : "image/jpeg");
   try {
     const { upload } = await import("@vercel/blob/client");
     const blob = await upload(chemin, f, {
@@ -54,7 +66,7 @@ export async function televerser(f: File, eleveId: string, categorie: string): P
     const m = e instanceof Error ? e.message : String(e);
     if (/quota|refusé|droits/i.test(m)) return "Dépôt refusé : quota de stockage de l'établissement atteint ou dépôt de fichiers désactivé. Utilisez un lien de partage ou contactez l'administrateur.";
     if (/size|too large|lourd|413/i.test(m)) return "Fichier trop lourd : 5 Mo maximum.";
-    if (/content type|mime|type/i.test(m)) return "Format refusé : PDF, JPEG ou PNG uniquement.";
+    if (/content type|mime|type/i.test(m)) return categorie === "rapport" ? "Format refusé : PDF, Word ou OpenDocument uniquement." : "Format refusé : PDF, JPEG ou PNG uniquement.";
     return `Dépôt impossible : ${m}`;
   }
   return { fichier: f.name, chemin };

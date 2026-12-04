@@ -43,7 +43,8 @@ const SHOTS = process.env.SHOTS; // dossier facultatif pour les captures
 
   // --- Côté équipe ---
   await p.goto('http://localhost:3013/equipe/rapport'); await p.waitForTimeout(1200);
-  ok('page équipe', await p.getByRole('heading', { name: /Plan du rapport/ }).isVisible());
+  ok('page équipe', await p.getByRole('heading', { name: /plan du rapport/i }).isVisible());
+  await p.getByRole('button', { name: 'Suivi de la rédaction' }).click(); await p.waitForTimeout(300);
   ok('suivi : 1/5 pour l\'étudiant', (await p.getByText('1/5').count()) >= 1);
   ok('bouton Notes', await p.getByRole('button', { name: 'Notes' }).first().isVisible());
   await p.getByRole('button', { name: 'Notes' }).first().click();

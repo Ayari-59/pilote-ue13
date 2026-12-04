@@ -255,6 +255,18 @@ export interface VersionRapport {
   pagesP3: number;
   pagesAnnexes: number;
   checklist: { attestations: boolean; anonymisation: boolean; charteIA: boolean };
+  echeance?: string; // date limite de cette version au moment du dépôt (calendrier du guide de la promo)
+  retour?: RetourVersion; // retour de l'enseignant sur cette version
+}
+
+/** Retour de l'enseignant sur une version du rapport : commentaire et, si besoin, fichier annoté */
+export interface RetourVersion {
+  date: string;
+  auteur: string;
+  commentaire: string;
+  fichier?: string;
+  chemin?: string;
+  lien?: string;
 }
 
 export interface Rapport {

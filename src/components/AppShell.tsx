@@ -46,7 +46,7 @@ const NAV: Record<Role, ItemNav[]> = {
     { href: "/equipe/conventions", label: "Conventions de stage", icon: FileSignature, groupe: "Conventions", court: "Conventions", mobile: true },
     { href: "/equipe/visites", label: "Visites de stage", icon: MapPin, groupe: "Suivi des stages", court: "Visites", mobile: true },
     { href: "/equipe/tutorats", label: "Équité des tutorats", icon: Scale },
-    { href: "/equipe/rapport", label: "Plan du rapport", icon: ListTree, groupe: "Rapports & soutenances" },
+    { href: "/equipe/rapport", label: "Rapports & plan", icon: ListTree, groupe: "Rapports & soutenances" },
     { href: "/equipe/soutenances", label: "Soutenances blanches", icon: Mic },
     { href: "/equipe/evaluations", label: "Évaluations", icon: Award },
     { href: "/equipe/cours", label: "Cours UE 13", icon: Library, groupe: "Ressources" },

@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
@@ -9,6 +8,7 @@ import { telechargerDoc } from "@/lib/trames";
 import { Button, Callout, Card, PageHeader, ProgressBar, toast } from "@/components/ui";
 import { FicheObservationView } from "@/components/shared";
 import { PartieDetail, SommairePlan } from "@/components/PlanRapport";
+import { DepotRapport } from "@/components/DepotRapport";
 
 const MESSAGE_ANNEE = {
   DCG1: "En DCG 1, vous n'écrivez pas encore le rapport : votre fiche d'observation Com. Pro prépare la Partie 2. Parcourez le plan pour savoir où vous allez.",
@@ -42,6 +42,8 @@ export default function RapportEtudiant() {
           <Button variant="secondary" icon={Printer} onClick={() => window.print()}>Imprimer</Button>
         </>} />
 
+      {e.promo !== "DCG1" && <div className="mb-5"><DepotRapport key={`dr-${e.id}-${e.rapport.versions.length}`} e={e} /></div>}
+
       <div className="mb-5 grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2" title="Ce que vous faites cette année" icon={Route}>
           <p className="text-sm text-slate-700">{MESSAGE_ANNEE[e.promo]}</p>
@@ -54,7 +56,7 @@ export default function RapportEtudiant() {
           <ul className="space-y-2 text-sm text-slate-700">
             <li><span className="font-medium">Fiche d&apos;observation :</span> {ficheRemplie ? "remplie, elle nourrit la Partie 2." : "à compléter dans « Mon parcours »."}</li>
             <li><span className="font-medium">Problématique :</span> {retenue ? `« ${retenue.intitule} » (${libelleUE(retenue.ue)})` : e.promo === "DCG1" ? "à proposer en DCG 2." : "pas encore validée."}</li>
-            <li><Link href="/etudiant" className="font-medium text-indigo-700 hover:underline">Déposer une version du rapport</Link></li>
+            {e.promo !== "DCG1" && <li><a href="#depot-rapport" className="font-medium text-indigo-700 hover:underline">Déposer une version du rapport</a></li>}
           </ul>
         </Card>
       </div>

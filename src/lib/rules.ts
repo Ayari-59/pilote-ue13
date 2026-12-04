@@ -3,7 +3,7 @@
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
 import type {
-  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme,
+  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme, VersionRapport,
 } from "./types";
 
 // --------------------------------------------------------------------------------------
@@ -782,9 +782,45 @@ export const promoLabel = (p: Promo) => p.replace("DCG", "DCG ");
 
 export const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
 
-/** Comptage des pages d'un PDF (lecture des objets /Type /Page). */
+/** Lit un fichier d'une archive ZIP (.docx, .odt) par son répertoire central ; undefined si absent. */
+async function lireDansZip(buf: ArrayBuffer, nom: string): Promise<string | undefined> {
+  const v = new DataView(buf); const u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) return undefined;
+  const nb = v.getUint16(eocd + 10, true); let pos = v.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  for (let k = 0; k < nb && pos + 46 <= buf.byteLength; k++) {
+    if (v.getUint32(pos, true) !== 0x02014b50) return undefined;
+    const methode = v.getUint16(pos + 10, true), taille = v.getUint32(pos + 20, true);
+    const ln = v.getUint16(pos + 28, true), lx = v.getUint16(pos + 30, true), lc = v.getUint16(pos + 32, true);
+    const local = v.getUint32(pos + 42, true);
+    if (dec.decode(u8.subarray(pos + 46, pos + 46 + ln)) === nom) {
+      const debut = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      const brut = u8.slice(debut, debut + taille);
+      if (methode === 0) return dec.decode(brut);
+      if (methode !== 8 || typeof DecompressionStream === "undefined") return undefined;
+      const flux = new Blob([brut]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(flux).text();
+    }
+    pos += 46 + ln + lx + lc;
+  }
+  return undefined;
+}
+
+/** Comptage des pages d'un rapport : PDF (objets /Type /Page), Word .docx (docProps/app.xml)
+ *  ou OpenDocument .odt (meta.xml). Pour Word et ODT, c'est le nombre de pages enregistré par
+ *  le traitement de texte au dernier enregistrement. */
 export async function compterPagesPdf(file: File): Promise<number | undefined> {
-  if (!file.name.toLowerCase().endsWith(".pdf")) return undefined;
+  const n = file.name.toLowerCase();
+  if (n.endsWith(".docx") || n.endsWith(".odt")) {
+    try {
+      const xml = await lireDansZip(await file.arrayBuffer(), n.endsWith(".docx") ? "docProps/app.xml" : "meta.xml");
+      const m = xml && (n.endsWith(".docx") ? /<Pages>(\d+)<\/Pages>/.exec(xml) : /meta:page-count="(\d+)"/.exec(xml));
+      return m ? Number(m[1]) || undefined : undefined;
+    } catch { return undefined; }
+  }
+  if (!n.endsWith(".pdf")) return undefined;
   const buf = await file.arrayBuffer();
   const txt = new TextDecoder("latin1").decode(new Uint8Array(buf));
   const m = txt.match(/\/Type\s*\/Page(?!s)/g);
@@ -852,3 +888,26 @@ export function repartitionVisites(s: AppState): { stageId: string; enseignantId
   return res;
 }
 const normVille = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]+/g, " ").trim();
+
+// --------------------------------------------------------------------------------------
+// Dépôt du rapport : échéances des versions
+// --------------------------------------------------------------------------------------
+const MOTIF_VERSION: Record<VersionRapport["label"], RegExp> = {
+  V1: /\bV1\b|partie\s*1\b/i,
+  V2: /\bV2\b|partie\s*2\b/i,
+  "Définitive": /d[ée]finitive/i,
+};
+/** Date limite d'une version, lue dans le calendrier du guide de la promotion de l'étudiant
+ *  (libellés « Dépôt V1… », « Dépôt V2 », « Dépôt version définitive » ; en DCG 2 : « Dépôt Partie 1 / 2 »). */
+export function echeanceVersion(s: AppState, e: Etudiant, label: VersionRapport["label"]): { date: string; libelle: string } | undefined {
+  const g = s.guides.find((x) => x.id === e.promo);
+  const d = g?.dates.find((x) => x.date && /d[ée]p[ôo]t/i.test(x.libelle) && MOTIF_VERSION[label].test(x.libelle));
+  return d ? { date: d.date, libelle: d.libelle } : undefined;
+}
+/** Une version déposée après sa date limite */
+export const versionEnRetard = (v: VersionRapport) => !!v.echeance && v.date > v.echeance;
+/** Version à transmettre au jury : la dernière déposée au plus tard le jour de la soutenance */
+export function versionPourSoutenance(e: Etudiant, date: string): VersionRapport | undefined {
+  const avant = e.rapport.versions.filter((v) => v.date <= date);
+  return (avant.length ? avant : e.rapport.versions).slice(-1)[0];
+}

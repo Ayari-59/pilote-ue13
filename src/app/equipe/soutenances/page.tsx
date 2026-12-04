@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Mic, Wand2, Plus, ClipboardCheck, Printer, Pencil, Trash2, AlertTriangle, Clock, Users } from "lucide-react";
+import { Mic, Wand2, Plus, ClipboardCheck, Printer, Pencil, Trash2, AlertTriangle, Clock, Users, FileText } from "lucide-react";
+import { ouvrirDocument } from "@/lib/documents";
 import { actions, useAppState } from "@/lib/store";
-import { CRITERES_SOUTENANCE, NOTE_MAX_SOUTENANCE, parametresDe, dureeCreneau, controleJury, estEnseignantUE13, formatDate, noteSoutenance, problematiqueRetenue, libelleUE, promoLabel } from "@/lib/rules";
+import { CRITERES_SOUTENANCE, NOTE_MAX_SOUTENANCE, parametresDe, dureeCreneau, controleJury, estEnseignantUE13, formatDate, noteSoutenance, problematiqueRetenue, libelleUE, promoLabel, versionPourSoutenance } from "@/lib/rules";
 import type { Soutenance } from "@/lib/types";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, Modal, PageHeader, Select, StatCard, Textarea, toast, cx } from "@/components/ui";
 import { imprimerModale } from "@/components/shared";
@@ -55,6 +56,13 @@ export default function Soutenances() {
                       <td className="px-3 py-2.5">{err.length ? <Badge tone="rose" icon={AlertTriangle}>{err.length} anomalie(s)</Badge> : <Badge tone="emerald">Conforme</Badge>}</td>
                       <td className="px-3 py-2.5">{note !== null ? <Badge tone="indigo">{note} / {NOTE_MAX_SOUTENANCE}</Badge> : <span className="text-xs text-slate-500">—</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                        {(() => { const v = e ? versionPourSoutenance(e, so.date) : undefined; return (
+                          <Button size="sm" variant="ghost" icon={FileText} disabled={!v}
+                            title={v ? `Version ${v.label} du ${formatDate(v.date)} : ${v.fichier}` : "Aucune version du rapport déposée"}
+                            onClick={() => { if (!v) return; if (!v.chemin && !v.lien) { toast(`Version ${v.label} : ${v.fichier} (fichier consultable en mode connecté)`, "info"); return; } void ouvrirDocument(v).then((m) => m && toast(m, "error")); }}>
+                            {v ? `Rapport ${v.label}` : "Rapport"}
+                          </Button>
+                        ); })()}{" "}
                         <Button size="sm" variant="secondary" icon={ClipboardCheck} onClick={() => setGrille(so.id)}>Grille</Button>{" "}
                         <Button size="sm" variant="ghost" icon={Printer} disabled={!so.grille} onClick={() => setSynthese(so.id)}>Synthèse</Button>
                         <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEdit(so)} aria-label="Modifier" />
