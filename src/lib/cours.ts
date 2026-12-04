@@ -57,14 +57,14 @@ export const COURS_DEMO: SequenceCours[] = [
     ],
   },
   {
-    id: "sq1-2", promo: "DCG1", titre: "Observer une situation de communication professionnelle", objectif: "Préparer l'observation menée en stage avec la méthode QQOQCCP.",
+    id: "sq1-2", promo: "DCG1", titre: "Observer une situation de communication professionnelle", objectif: "Préparer l'observation menée en stage : décrire, analyser, préconiser.",
     seances: [
       s("se1-5", "Le schéma de la communication et les bruits", "2027-01-12", ["Identifier émetteur, récepteur, message, canal", "Repérer les bruits"], ["Bruits techniques, sémantiques, psychologiques, culturels", "Rétroaction"], { programme: ["2.1", "2.2.2"], livrable: "observation", supports: [sup("schema", "Diaporama : schéma de la communication", "Diaporama")] }),
       s("se1-6", "Canaux, supports et situations", "2027-01-26", ["Choisir un canal adapté à une situation", "Distinguer informer, convaincre, négocier"], ["Oral, écrit, numérique", "Situations de communication"], { programme: ["2.1"], livrable: "observation" }),
-      s("se1-7", "La fiche d'observation : méthode QQOQCCP", "2027-03-09", ["Décrire une situation avec les 7 questions QQOQCCP", "Passer de la description à l'analyse", "Anonymiser ses observations"], ["QQOQCCP : Qui, Quoi, Où, Quand, Comment, Combien, Pourquoi", "Leviers & freins", "Bilan réflexif", "Secret professionnel"], { programme: ["2.1"], livrable: "observation", aFaire: "Lire la grille et préparer vos questions pour le tuteur.", publiee: false }),
+      s("se1-7", "La fiche d'observation : décrire, analyser, préconiser", "2027-03-09", ["Décrire une situation avec le QQOQCCP", "L'analyser avec le schéma de la communication", "Formuler des préconisations argumentées", "Anonymiser ses observations"], ["QQOQCCP : Qui, Quoi, Où, Quand, Comment, Combien, Pourquoi", "Acteurs, message, canal, freins et bruits, résultats", "Préconisations", "Secret professionnel"], { programme: ["2.1"], livrable: "observation", aFaire: "Lire la grille et préparer vos questions pour le tuteur.", publiee: false }),
     ],
     qcm: [
-      { id: "q4", enonce: "Dans la fiche d'observation, à quelle question QQOQCCP répond « visioconférence appuyée sur un tableau partagé » ?", choix: ["Où ?", "Comment ?", "Combien ?", "Pourquoi ?"], bonne: 1, explication: "Le canal et le support relèvent du « Comment ? ».", notion: "Grille d'observation" },
+      { id: "q4", enonce: "Dans la fiche d'observation, dans quel temps explique-t-on pourquoi le message a été mal compris ?", choix: ["Décrire (QQOQCCP)", "Analyser", "Préconiser", "Intitulé"], bonne: 1, explication: "Le QQOQCCP constate les faits ; l'analyse les explique avec les notions du cours (message, canal, bruits…).", notion: "Grille d'observation" },
       { id: "q5", enonce: "Un malentendu dû à un terme technique mal compris est un bruit…", choix: ["technique", "sémantique", "psychologique", "culturel"], bonne: 1, explication: "Le bruit sémantique porte sur le sens des mots.", notion: "Bruits techniques, sémantiques, psychologiques, culturels" },
     ],
   },

@@ -13,7 +13,7 @@ const doc = (statut: DocumentDepose["statut"], fichier?: string, commentaire?: s
   statut === "Non déposé" ? { statut } : { statut, fichier, commentaire, dateDepot, valideLe: statut === "Validé" ? "2026-10-12" : undefined };
 
 const ficheVide = (): FicheObservation => ({
-  statut: "Non déposé", intitule: "", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "", leviersFreins: "", bilanReflexif: "",
+  statut: "Non déposé", intitule: "", qui: "", quoi: "", ou: "", quand: "", comment: "", combien: "", pourquoi: "",
 });
 
 const ficheRemplie = (statut: FicheObservation["statut"], contexte: string, commentaire?: string): FicheObservation => ({
@@ -22,15 +22,19 @@ const ficheRemplie = (statut: FicheObservation["statut"], contexte: string, comm
   valideLe: statut === "Validé" ? "2026-07-01" : undefined,
   commentaire,
   intitule: "Répartition des dossiers de clôture lors de la réunion hebdomadaire du service",
-  qui: "Le chef de mission (animateur), deux collaborateurs comptables et moi-même (stagiaire, observateur). Relation hiérarchique descendante, mais échanges fonctionnels entre collaborateurs.",
-  quoi: "Réunion d'information et de coordination : répartition des dossiers de clôture mensuelle et arbitrage sur les priorités. Une tension apparaît lorsqu'un collaborateur conteste la charge qui lui est attribuée.",
-  ou: `${contexte} ; salle de réunion du service, en présentiel.`,
-  quand: "Un lundi matin de juin, en début de période de clôture mensuelle ; réunion hebdomadaire habituelle.",
-  comment: "Communication orale en présentiel, appuyée sur un tableau de suivi partagé (tableur collaboratif) projeté à l'écran ; compte rendu envoyé par mail à l'issue de la réunion.",
-  combien: "4 participants, 45 minutes (30 prévues) ; une quarantaine de dossiers à répartir ; réunion chaque semaine.",
-  pourquoi: "Le chef de mission veut tenir les délais de clôture ; les collaborateurs veulent une charge équitable. Le présentiel permet d'arbitrer rapidement et de voir les réactions de chacun.",
-  leviersFreins: "Leviers : support visuel commun, reformulation par le chef de mission, ordre du jour diffusé la veille. Freins : bruit sémantique (jargon technique non partagé avec le stagiaire), bruit psychologique (sentiment d'injustice dans la répartition), interruptions téléphoniques.",
-  bilanReflexif: "J'ai compris l'importance de la préparation d'une réunion et de la reformulation pour désamorcer un conflit naissant. Piste pour la Partie 2 : analyser la gestion d'un désaccord en réunion à l'aide du schéma de la communication et des styles de management.",
+  qui: "Le chef de mission, deux collaborateurs comptables, moi (stagiaire).",
+  quoi: "Répartir les dossiers de clôture mensuelle et fixer les priorités.",
+  ou: `${contexte} ; salle de réunion du service.`,
+  quand: "Un lundi matin de juin, début de la clôture mensuelle.",
+  comment: "Réunion orale en présentiel, tableau de suivi projeté, compte rendu par mail.",
+  combien: "4 personnes, 45 min (30 prévues), une quarantaine de dossiers.",
+  pourquoi: "Tenir les délais de clôture en répartissant la charge de travail.",
+  acteurs: "Le chef de mission (émetteur, position hiérarchique) cherche à tenir les délais ; les collaborateurs (récepteurs) défendent une charge équitable. Un collaborateur senior se place en rapport de force ; le stagiaire reste observateur.",
+  message: "Message informatif (planning) puis prescriptif (attribution des dossiers). Clair sur le fond, mais l'argumentation sur les critères de répartition est absente, ce qui alimente le sentiment d'injustice.",
+  canal: "Le présentiel est adapté pour arbitrer et voir les réactions ; le tableau partagé donne un support commun. Le non-verbal (soupirs, bras croisés) révèle la tension avant qu'elle ne soit exprimée.",
+  freinsBruits: "Bruit sémantique (jargon technique non partagé avec le stagiaire), bruit psychologique (sentiment d'injustice), bruit technique (interruptions téléphoniques). Leviers : ordre du jour diffusé la veille, reformulation par le chef de mission.",
+  resultats: "Répartition validée après 15 minutes de discussion ; le collaborateur obtient le report d'un dossier. La réunion déborde et le climat reste tendu jusqu'à la fin de semaine.",
+  preconisations: "1. Diffuser la veille les critères de répartition (charge, compétences) pour objectiver la décision. 2. Couper les téléphones pendant la réunion. 3. Prévoir un point individuel en cas de désaccord plutôt qu'un débat en groupe (gestion du conflit, notions du cours).",
 });
 
 const rapportVide = (): Rapport => ({

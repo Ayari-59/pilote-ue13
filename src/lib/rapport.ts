@@ -146,13 +146,13 @@ export const trameRapportDefaut = (): TrameRapport => ({
         `${REGLES.pagesMaxP2} pages maximum.`,
       ],
       blocs: [
-        { id: "p2-situation", titre: "2.1 Présentation de la situation", consigne: "Reprenez votre fiche d'observation (bloc A, QQOQCCP) : contexte, acteurs (par fonction), objet de l'échange, déroulé. Restez factuel, au passé, sans jugement.",
+        { id: "p2-situation", titre: "2.1 Présentation de la situation", consigne: "Reprenez votre fiche d'observation (A, Décrire : intitulé et QQOQCCP) : contexte, acteurs (par fonction), objet de l'échange, déroulé. Restez factuel, au passé, sans jugement.",
           exemple: "« Le 12 juin, lors de la réunion hebdomadaire du pôle social (5 participants, 45 min), la cheffe de mission annonce le passage à un nouveau logiciel de paie à compter de septembre. »",
           aEviter: "« Il y avait une réunion où ça s'est mal passé parce que les gens n'étaient pas d'accord. »" },
-        { id: "p2-analyse", titre: "2.2 Analyse avec les outils de l'UE 13", consigne: "Pour chaque élément, nommez la notion, définissez-la brièvement, puis appliquez-la à la situation : émetteur, récepteur, message, code, canal, rétroaction, bruits (techniques, sémantiques, psychologiques, culturels), style de management, dynamique de groupe.",
+        { id: "p2-analyse", titre: "2.2 Analyse avec les outils de l'UE 13", consigne: "Appuyez-vous sur la partie B de votre fiche (acteurs, message, canal, freins et bruits, résultats). Pour chaque élément, nommez la notion, définissez-la brièvement, puis appliquez-la à la situation : émetteur, récepteur, message, code, canal, rétroaction, bruits (techniques, sémantiques, psychologiques, culturels), style de management, dynamique de groupe.",
           exemple: "« Le message, transmis uniquement à l'oral, n'a pas permis de rétroaction : aucune question n'a été posée. Les deux gestionnaires les plus anciennes ont ensuite exprimé leur inquiétude en aparté, signe d'un bruit psychologique (crainte du changement) que le canal choisi n'a pas permis de traiter. »",
           aEviter: "« La communication n'était pas bonne car il y avait du bruit. »" },
-        { id: "p2-preco", titre: "2.3 Bilan et préconisations", consigne: "Deux ou trois préconisations, chacune reliée à un dysfonctionnement identifié, avec ses moyens, son coût approximatif et ses limites. Terminez par ce que cette analyse vous a appris.",
+        { id: "p2-preco", titre: "2.3 Bilan et préconisations", consigne: "Partez de la partie C de votre fiche. Deux ou trois préconisations, chacune reliée à un dysfonctionnement identifié, avec ses moyens, son coût approximatif et ses limites. Terminez par ce que cette analyse vous a appris.",
           exemple: "« Compléter l'annonce orale par une note écrite et une séance de questions-réponses une semaine plus tard, afin d'ouvrir un canal de rétroaction (coût : 1 h de réunion). »" },
       ],
       erreurs: [

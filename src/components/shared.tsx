@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
-  REGLES, RUBRIQUES_FICHE, contenuFiche, avancementFiche, anciennesRubriques, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
+  REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, contenuFiche, ficheAncienFormat, anciennesRubriques, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
   problematiqueRetenue, libelleUE, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
 } from "@/lib/rules";
 import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
@@ -96,17 +96,19 @@ export function BlocFiche({ lettre, titre }: { lettre: string; titre: string }) 
   );
 }
 
-/** Affichage de la fiche d'observation : A « Décrire » (QQOQCCP) + B « Analyser » ; ancien format en 5 rubriques rendu tel quel */
+/** Affichage de la fiche d'observation en 3 temps (Décrire, Analyser, Préconiser) ; une fiche d'une version précédente est rendue telle quelle */
 export function FicheObservationView({ fiche }: { fiche: FicheObservation }) {
   const c = contenuFiche(fiche);
-  const { ancienFormat } = avancementFiche(fiche);
+  const ancienFormat = ficheAncienFormat(fiche);
   const anciennes = anciennesRubriques(fiche);
-  const bloc = (b: "decrire" | "analyser") => RUBRIQUES_FICHE.filter((r) => r.bloc === b).map((r) => (
-    <div key={r.key} className={cx("rounded-lg border border-slate-200 p-3", r.key === "pourquoi" || b === "analyser" ? "sm:col-span-2" : "")}>
+  const qqoqccp = RUBRIQUES_FICHE.some((r) => r.bloc === "decrire" && c[r.key].trim());
+  const rubrique = (r: (typeof RUBRIQUES_FICHE)[number]) => (
+    <div key={r.key} className={cx("rounded-lg border border-slate-200 p-3", r.bloc === "decrire" && r.key !== "pourquoi" ? "" : "sm:col-span-2")}>
       <p className="flex items-center gap-2 text-sm font-semibold text-slate-800"><LettreRubrique lettre={r.lettre} />{r.titre}</p>
       <p className={cx("mt-1 whitespace-pre-line text-sm", c[r.key] ? "text-slate-700" : "italic text-slate-500")}>{c[r.key] || "Non renseigné"}</p>
     </div>
-  ));
+  );
+  const blocs = BLOCS_FICHE.filter((b) => !ancienFormat || (b.key === "decrire" && qqoqccp));
   return (
     <div className="space-y-3">
       {fiche.intitule?.trim() && (
@@ -115,9 +117,15 @@ export function FicheObservationView({ fiche }: { fiche: FicheObservation }) {
           <p className="mt-0.5 text-base font-semibold text-slate-900">{fiche.intitule}</p>
         </div>
       )}
-      <BlocFiche lettre="A" titre={ancienFormat ? "Décrire la situation (fiche rédigée avant le passage au QQOQCCP)" : "Décrire la situation : QQOQCCP"} />
-      {ancienFormat ? (
+      {blocs.map((b) => (
+        <div key={b.key} className="space-y-2">
+          <BlocFiche lettre={b.lettre} titre={b.titre} />
+          <div className="grid gap-2 sm:grid-cols-2">{RUBRIQUES_FICHE.filter((r) => r.bloc === b.key).map(rubrique)}</div>
+        </div>
+      ))}
+      {ancienFormat && (
         <div className="space-y-2">
+          <BlocFiche lettre={qqoqccp ? "B" : "A"} titre="Fiche rédigée dans une version précédente" />
           {anciennes.map((r) => (
             <div key={r.key} className="rounded-lg border border-slate-200 p-3">
               <p className="text-sm font-semibold text-slate-800">{r.titre}</p>
@@ -125,9 +133,7 @@ export function FicheObservationView({ fiche }: { fiche: FicheObservation }) {
             </div>
           ))}
         </div>
-      ) : <div className="grid gap-2 sm:grid-cols-2">{bloc("decrire")}</div>}
-      <BlocFiche lettre="B" titre="Analyser" />
-      <div className="grid gap-2 sm:grid-cols-2">{bloc("analyser")}</div>
+      )}
     </div>
   );
 }
