@@ -67,9 +67,9 @@ export function Section({ titre, children }: { titre: string; children: ReactNod
 }
 
 /** Pied de page commun : réutilisé sur l'écran de connexion et dans l'application. */
-export function PiedLegal({ className = "" }: { className?: string }) {
+export function PiedLegal({ className = "", sombre = false }: { className?: string; sombre?: boolean }) {
   return (
-    <footer className={`px-4 pb-8 text-center text-xs text-slate-500 ${className}`}>
+    <footer className={`px-4 pb-8 text-center text-xs ${sombre ? "text-slate-300 [&_a:hover]:text-white" : "text-slate-500"} ${className}`}>
       <nav aria-label="Informations légales" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
         <span>© 2026 SupStage</span>
         {LIENS_LEGAUX.map((l) => <Link key={l.href} href={l.href} className="underline-offset-2 hover:text-slate-700 hover:underline">{l.label}</Link>)}

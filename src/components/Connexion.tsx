@@ -1,17 +1,11 @@
 "use client";
 import { useState } from "react";
-import { Mail, LogOut, Loader2, AlertTriangle, PlayCircle, CheckCircle2, UserX, Landmark, School, KeyRound, Lock, ShieldCheck, BookOpenCheck } from "lucide-react";
+import { Mail, LogOut, Loader2, AlertTriangle, PlayCircle, CheckCircle2, UserX, Landmark, School, KeyRound, Lock, ShieldCheck, BookOpenCheck, FileText, ArrowRight } from "lucide-react";
 import { envoyerLien, verifierCode, deconnexion, choisirDemo, choisirEtablissement, type StatutCloud } from "@/lib/cloud";
 import { Button, cx } from "./ui";
 import { Pictogramme, NomMarque } from "./Logo";
 import { PiedLegal } from "./PagePublique";
-
-// Les trois jalons du logo racontent le parcours suivi par l'application
-const JALONS = [
-  { titre: "Candidatures & conventions", texte: "CV, lettres, démarches, puis circuit de signature élève, tuteur et établissement." },
-  { titre: "Stages & encadrement", texte: "8 semaines suivies du DCG 1 au DCG 3, attestations, visites et tutorats répartis équitablement." },
-  { titre: "Rapport & soutenance", texte: "Plan guidé, dépôts successifs, contrôles de conformité et dossier prêt pour l'inscription." },
-];
+import { FondAurore, TraceParcours } from "./Aurore";
 
 const GARANTIES = [
   { icone: Lock, texte: "Connexion sans mot de passe" },
@@ -19,95 +13,58 @@ const GARANTIES = [
   { icone: BookOpenCheck, texte: "Référentiel DCG, session 2027" },
 ];
 
-function Cadre({ children }: { children: React.ReactNode }) {
+/** Notifications d'exemple qui flottent autour de la carte (décor, sans données réelles) */
+function Notification({ icone: Icone, titre, texte, teinte, className, delai = 0 }: { icone: typeof Lock; titre: string; texte: string; teinte: string; className: string; delai?: number }) {
   return (
-    <div className="flex min-h-screen bg-[#f4f4f0]">
-      <aside aria-label="Présentation de SupStage" className="relative hidden w-[44%] max-w-[640px] flex-col justify-between overflow-hidden bg-nuit-900 px-12 py-11 text-white lg:flex">
-        {/* Trame discrète + tracé du S en filigrane */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_70%_30%,black,transparent_70%)]" />
-        <svg aria-hidden viewBox="0 0 48 48" className="pointer-events-none absolute -bottom-40 -right-40 h-[520px] w-[520px] opacity-[0.045]">
-          <path d="M30.5 15.5c-1.5-2-4-3.2-7-3.2-4.3 0-7.3 2.3-7.3 5.6 0 3.4 2.9 4.7 7 5.7 4.2 1 7.1 2.3 7.1 5.9 0 3.5-3.2 5.9-7.6 5.9-3.4 0-6.2-1.3-7.8-3.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
-        </svg>
-        <div className="relative flex items-center gap-3">
-          <Pictogramme taille={40} sombre />
-          <div className="leading-tight">
-            <p className="text-lg"><NomMarque sombre /></p>
-            <p className="text-xs text-slate-400">Suivi de stage · DCG UE 13 Communication professionnelle</p>
-          </div>
-        </div>
-
-        <div className="relative max-w-[32rem]">
-          <p className="text-surtitre font-semibold uppercase text-jalon-300">Plateforme de l&apos;équipe pédagogique</p>
-          <h2 className="mt-3 font-display text-[2.3rem] font-extrabold leading-[1.12] tracking-[-0.025em]">Le suivi de l&apos;UE 13, <span className="text-jalon-300">de la première candidature à la soutenance.</span></h2>
-          <ol className="mt-7 grid grid-cols-3 gap-3">
-            {JALONS.map((j, i) => (
-              <li key={j.titre} className="rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/10">
-                <span className="font-display text-xs font-bold text-jalon-300">0{i + 1}</span>
-                <p className="mt-1 text-[13px] font-semibold leading-snug text-white">{j.titre}</p>
-              </li>
-            ))}
-          </ol>
-          <ApercuProduit />
-        </div>
-
-        <ul className="relative flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-6 text-xs text-slate-400">
-          {GARANTIES.map((g) => <li key={g.texte} className="flex items-center gap-1.5"><g.icone className="h-3.5 w-3.5 text-jalon-300" />{g.texte}</li>)}
-        </ul>
-      </aside>
-
-      <main className="flex flex-1 flex-col px-4 py-8 sm:px-8">
-        <div className="flex flex-1 items-center justify-center">
-          <div className="w-full max-w-[26rem]">
-            <div className="relative mb-6 overflow-hidden rounded-2xl bg-nuit-900 p-5 text-white lg:hidden">
-              <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-jalon-500/25 blur-2xl" />
-              <div className="relative flex items-center gap-3">
-                <Pictogramme taille={40} sombre />
-                <div className="leading-tight">
-                  <p className="text-lg"><NomMarque sombre /></p>
-                  <p className="text-xs text-slate-400">Suivi de stage · DCG UE 13</p>
-                </div>
-              </div>
-              <p className="relative mt-4 font-display text-xl font-extrabold leading-snug tracking-[-0.02em]">Le suivi de l&apos;UE 13, <span className="text-jalon-300">de la candidature à la soutenance.</span></p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-flottant sm:p-8">{children}</div>
-            <ul className="mt-6 space-y-1.5 text-xs text-slate-500 lg:hidden">
-              {GARANTIES.map((g) => <li key={g.texte} className="flex items-center gap-1.5"><g.icone className="h-3.5 w-3.5 text-jalon-500" />{g.texte}</li>)}
-            </ul>
-          </div>
-        </div>
-        <p className="mt-8 text-center text-xs text-slate-500">SupStage · Équipe pédagogique, étudiants et tuteurs entreprise</p>
-        <PiedLegal className="mt-2 pb-0" />
-      </main>
+    <div aria-hidden className={cx("aurore-flotte pointer-events-none absolute z-10 hidden items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 text-nuit-900 shadow-[0_20px_40px_-18px_rgba(0,0,0,0.6)] xl:flex", className)} style={{ animationDelay: `${delai}s` }}>
+      <span className={cx("flex h-8 w-8 items-center justify-center rounded-[10px]", teinte)}><Icone className="h-[17px] w-[17px]" strokeWidth={2.4} /></span>
+      <span><span className="block text-[13px] font-bold">{titre}</span><span className="block text-xs text-slate-600">{texte}</span></span>
     </div>
   );
 }
 
-/** Aperçu illustratif de l'application (valeurs d'exemple), pour la page de connexion */
-function ApercuProduit() {
-  const segs = [{ v: 17, c: "#13A38F" }, { v: 2, c: "#F2A93B" }, { v: 1, c: "#E8604C" }];
-  const total = 20; const r = 26; const C = 2 * Math.PI * r; let cumul = 0;
+// Direction « Aurore » (04/12/2026) : plein écran marine animé, accroche à gauche, carte de connexion à droite
+function Cadre({ children }: { children: React.ReactNode }) {
   return (
-    <div aria-hidden className="relative mt-7 rounded-2xl bg-white p-4 text-slate-800 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)]">
-      <div className="flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Aperçu · tableau de bord</p>
-        <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-600 ring-1 ring-inset ring-rose-100">3 actions bloquantes</span>
-      </div>
-      <div className="mt-3 flex items-center gap-4">
-        <div className="relative h-[68px] w-[68px] shrink-0">
-          <svg viewBox="0 0 68 68" className="-rotate-90">
-            <circle cx="34" cy="34" r={r} fill="none" stroke="#EEF1F5" strokeWidth="9" />
-            {segs.map((x) => { const l = (x.v / total) * C; const el = <circle key={x.c} cx="34" cy="34" r={r} fill="none" stroke={x.c} strokeWidth="9" strokeDasharray={`${l - 2} ${C}`} strokeDashoffset={-cumul} />; cumul += l; return el; })}
-          </svg>
-          <span className="absolute inset-0 flex items-center justify-center font-display text-sm font-extrabold">85%</span>
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#0A1830] text-white">
+      <FondAurore espace="connexion" />
+      <header role="banner" className="relative flex items-center gap-3 px-5 pt-6 sm:px-10 lg:px-16 lg:pt-9">
+        <Pictogramme taille={40} sombre />
+        <div className="leading-tight">
+          <p className="text-lg"><NomMarque sombre /></p>
+          <p className="text-xs text-slate-300">Suivi de stage · DCG UE 13 Communication professionnelle</p>
         </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          {[["Partie 1 validée", 75, "#1D4F91"], ["Partie 2 validée", 50, "#5B9BD5"], ["Version définitive", 30, "#13A38F"]].map(([l, w, c]) => (
-            <div key={l as string}>
-              <div className="flex justify-between text-xs"><span className="text-slate-600">{l}</span><span className="font-semibold">{w} %</span></div>
-              <div className="mt-0.5 h-1.5 rounded-full bg-[#EEF1F5]"><div className="h-full rounded-full" style={{ width: `${w}%`, background: c as string }} /></div>
-            </div>
-          ))}
+      </header>
+
+      <main className="relative mx-auto grid w-full max-w-[1400px] flex-1 items-center gap-10 px-5 py-8 sm:px-10 lg:grid-cols-[minmax(0,1fr)_26.5rem] lg:gap-16 lg:px-16 lg:py-6">
+        <section aria-label="Présentation de SupStage" className="aurore-entree min-w-0">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-slate-100 ring-1 ring-white/15">
+            <span className="rounded-full bg-jalon-300 px-2.5 py-0.5 font-bold text-nuit-950">DCG</span>Conforme à la réforme, session 2027
+          </p>
+          <h2 className="mt-6 max-w-[42rem] font-display text-[2.1rem] font-extrabold leading-[1.06] tracking-[-0.03em] sm:text-5xl xl:text-[3.6rem]">
+            Chaque stage suivi, de la première candidature à la{" "}
+            <span className="bg-gradient-to-r from-jalon-300 to-[#8fd9ff] bg-clip-text text-transparent">soutenance</span>.
+          </h2>
+          <p className="mt-5 max-w-[36rem] text-base leading-relaxed text-slate-300 sm:text-[19px]">
+            Équipe pédagogique, étudiants et tuteurs entreprise partagent le même parcours, sans tableur ni relance oubliée.
+          </p>
+          <div className="mt-12 hidden pr-6 lg:block"><TraceParcours /></div>
+        </section>
+
+        <div className="relative w-full max-w-[26.5rem] justify-self-center lg:justify-self-end">
+          <Notification icone={CheckCircle2} titre="Convention signée" texte="par le tuteur entreprise" teinte="bg-jalon-50 text-jalon-700" className="-left-14 -top-12" />
+          <div className="aurore-entree rounded-3xl bg-white p-6 text-slate-800 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.14)] sm:p-9" style={{ animationDelay: ".15s" }}>{children}</div>
+          <Notification icone={FileText} titre="Rapport déposé · Partie 1" texte="dans les limites de pages" teinte="bg-iris-50 text-iris-700" className="-bottom-10 -right-10" delai={1.2} />
         </div>
+      </main>
+
+      <div className="relative border-t border-white/10 px-5 pt-5 sm:px-10 lg:px-16">
+        <section aria-label="Garanties">
+          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-slate-300 lg:justify-start">
+            {GARANTIES.map((g) => <li key={g.texte} className="flex items-center gap-1.5"><g.icone className="h-3.5 w-3.5 text-jalon-300" />{g.texte}</li>)}
+          </ul>
+        </section>
+        <PiedLegal sombre className="mt-3 pb-5 lg:text-left [&_nav]:lg:justify-start" />
       </div>
     </div>
   );
@@ -224,14 +181,14 @@ export function EcranConnexion({ statut }: { statut: StatutCloud }) {
         </form>
       ) : (
         <form onSubmit={envoyer}>
-          <h1 className="text-[1.6rem] font-bold leading-tight tracking-[-0.02em] text-slate-900">Connexion à votre espace</h1>
+          <h1 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] text-nuit-900">Connexion à votre espace</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-500">Enseignants, étudiants et tuteurs : saisissez l&apos;adresse e-mail enregistrée par l&apos;établissement. Vous recevrez un lien et un code de connexion.</p>
           <label className="mt-6 block text-sm font-semibold text-slate-700" htmlFor="email">Adresse e-mail</label>
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 px-3.5 text-sm shadow-[0_1px_2px_rgba(15,34,64,0.04)] transition hover:border-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100" placeholder="prenom.nom@exemple.fr" />
+            className="mt-1.5 h-12 w-full rounded-xl border border-slate-300 px-3.5 text-base shadow-[0_1px_2px_rgba(15,34,64,0.04)] transition hover:border-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100" placeholder="prenom.nom@exemple.fr" />
           {(erreur ?? (statut.etat === "deconnecte" ? statut.message : null)) && <p className="mt-2 text-sm text-rose-600">{erreur ?? (statut.etat === "deconnecte" ? statut.message : null)}</p>}
-          <Button type="submit" className="mt-5 w-full !h-11" icon={envoi === "cours" ? Loader2 : Mail} disabled={envoi === "cours"}>
-            {envoi === "cours" ? "Envoi…" : "Recevoir mon lien et mon code"}
+          <Button type="submit" className="aurore-reflet mt-5 w-full !h-12 !bg-gradient-to-r from-indigo-600 to-jalon-600 text-[15px] shadow-[0_12px_30px_-10px_rgba(19,163,143,0.7)] hover:brightness-110" icon={envoi === "cours" ? Loader2 : Mail} disabled={envoi === "cours"}>
+            {envoi === "cours" ? "Envoi…" : <span className="inline-flex items-center gap-2">Recevoir mon lien et mon code <ArrowRight className="h-4 w-4" /></span>}
           </Button>
         </form>
       )}

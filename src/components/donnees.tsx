@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Check, Inbox, Search, type LucideIcon } from "lucide-react";
 import { cx, EmptyState, StatCard } from "./ui";
 import { BANDEAU_ESPACE, useTeintePage } from "@/lib/couleurs";
+import { FondAurore } from "./Aurore";
 
 // ---------------------------------------------------------------- Écran étroit
 // Un seul rendu à la fois (tableau OU cartes) : pas de doublons invisibles dans la page.
@@ -322,18 +323,18 @@ export function PageSquelette() {
 // ---------------------------------------------------------------- Bandeau d'accueil
 /** En-tête de page « vitrine » sur fond marine : titre, phrase de situation, actions et chiffres clés.
  *  Le tracé du S du logo sert de filigrane. Réservé aux pages d'accueil des espaces. */
-export function Bandeau({ surtitre, titre, children, actions, chiffres }: {
+export function Bandeau({ surtitre, titre, children, actions, chiffres, frise }: {
   surtitre?: string; titre: string; children?: ReactNode; actions?: ReactNode;
   chiffres?: { libelle: string; valeur: ReactNode; detail?: string }[];
+  /** Frise du parcours (direction « Aurore ») : une étape par jalon, part = avancement de 0 à 1 */
+  frise?: { libelle: string; valeur: ReactNode; detail?: string; part: number; href?: string }[];
 }) {
-  const b = BANDEAU_ESPACE[useTeintePage().espace] ?? BANDEAU_ESPACE.admin;
+  const espace = useTeintePage().espace;
+  const b = BANDEAU_ESPACE[espace] ?? BANDEAU_ESPACE.admin;
   return (
-    <section className={cx("relative mb-6 overflow-hidden rounded-2xl px-5 py-6 text-white shadow-flottant sm:mb-8 sm:px-8 sm:py-8", b.fond)}>
-      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(rgba(255,255,255,.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.7)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:radial-gradient(ellipse_at_85%_20%,black,transparent_65%)]" />
-      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-jalon-500/20 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -top-16 right-40 h-48 w-48 rounded-full bg-amber-400/20 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-10 h-64 w-64 rounded-full bg-jalon-300/20 blur-3xl" />
-      <svg aria-hidden viewBox="0 0 48 48" className="pointer-events-none absolute -bottom-28 right-6 hidden h-80 w-80 opacity-[0.08] md:block">
+    <section className={cx("relative mb-6 overflow-hidden rounded-3xl px-5 py-6 text-white shadow-[0_30px_60px_-34px_rgba(15,34,64,0.85)] sm:mb-8 sm:px-8 sm:py-8", b.fond)}>
+      <FondAurore espace={espace} intensite={0.75} interne />
+      <svg aria-hidden viewBox="0 0 48 48" className={cx("pointer-events-none absolute -bottom-28 right-6 hidden h-80 w-80 opacity-[0.08]", !frise?.length && "md:block")}>
         <path d="M30.5 15.5c-1.5-2-4-3.2-7-3.2-4.3 0-7.3 2.3-7.3 5.6 0 3.4 2.9 4.7 7 5.7 4.2 1 7.1 2.3 7.1 5.9 0 3.5-3.2 5.9-7.6 5.9-3.4 0-6.2-1.3-7.8-3.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
         <path d="M31.8 36.2l3 3 5.4-6" fill="none" stroke="#3FD1BB" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -355,6 +356,36 @@ export function Bandeau({ surtitre, titre, children, actions, chiffres }: {
           ))}
         </dl>
       )}
+      {frise && frise.length > 0 && <FriseBandeau etapes={frise} />}
     </section>
+  );
+}
+
+const COULEURS_FRISE = ["#8fb0d8", "#3FD1BB", "#3FD1BB", "#b3a8e6", "#f5b35c", "#8fd9ff"];
+/** Frise des jalons de la promotion, sous le titre du bandeau : chaque étape se remplit à l'arrivée */
+function FriseBandeau({ etapes }: { etapes: NonNullable<Parameters<typeof Bandeau>[0]["frise"]> }) {
+  return (
+    <ol aria-label="Avancement de la promotion" className="relative mt-7 hidden gap-x-4 gap-y-5 sm:grid sm:grid-cols-3 lg:flex lg:gap-1.5">
+      {etapes.map((e, i) => {
+        const c = COULEURS_FRISE[i % COULEURS_FRISE.length];
+        const pct = Math.round(Math.max(0, Math.min(1, e.part)) * 100);
+        const contenu = (
+          <>
+            <span aria-hidden className="flex items-center">
+              <span className="aurore-pulse h-3.5 w-3.5 shrink-0 rounded-full border-[3px] border-nuit-900" style={{ background: c, animationDelay: `${i * 0.5}s` }} />
+              <span className="mx-1.5 h-[3px] flex-1 overflow-hidden rounded bg-white/15"><span className="aurore-jauge block h-full rounded" style={{ width: `${pct}%`, background: c, animationDelay: `${0.3 + i * 0.15}s` }} /></span>
+            </span>
+            <span className="mt-2.5 block font-display text-2xl font-extrabold leading-none tracking-[-0.01em] text-white">{e.valeur}</span>
+            <span className="mt-1.5 block text-[13px] font-semibold text-slate-100">{e.libelle}</span>
+            {e.detail && <span className="block text-xs text-slate-300">{e.detail}<span className="sr-only"> ({pct} %)</span></span>}
+          </>
+        );
+        return (
+          <li key={e.libelle} className="min-w-0 lg:flex-1">
+            {e.href ? <Link href={e.href} className="block rounded-lg outline-offset-4 hover:opacity-90">{contenu}</Link> : contenu}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
