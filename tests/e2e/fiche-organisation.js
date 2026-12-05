@@ -62,7 +62,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
 
   // DCG 2 (Manon, fiche d'exemple) : rappel dans « Mon rapport » Partie 1
   await etudiant('e7'); await p.goto(B + '#etudiant'); await p.reload(); await p.waitForTimeout(1200);
-  ok('DCG 2 : carte présente dans Mon parcours', (await p.locator('#fiche-organisation').innerText()).includes('13 / 13'));
+  ok('DCG 2 : carte présente dans Mon parcours', (await p.locator('#fiche-organisation').innerText()).includes('13 / 25'));
   // « Mon rapport » et l'équipe ne sont pas dans le site statique : application Next en démonstration
   // (next build sans NEXT_PUBLIC_MODE_CONNECTE, next start -p 3013)
   const N = process.env.APPLI || 'http://localhost:3013';

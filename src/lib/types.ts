@@ -251,7 +251,13 @@ export interface FicheOrganisation {
   // 1.4 Missions
   missions: MissionFiche[];
   majLe?: string;
+  // Partie 1 en deux temps : organisation du 2e stage (DCG 2). Les champs ci-dessus décrivent celle du 1er stage.
+  memeOrganisation?: boolean; // 2e stage dans la même organisation : seul le 1.3 (service et place) est repris
+  organisation2?: Partial<Record<ChampFicheOrganisation, string>>;
 }
+export type ChampFicheOrganisation =
+  | "formeJuridique" | "secteur" | "effectif" | "chiffreAffaires" | "clientele" | "sources"
+  | "organigramme" | "environnement" | "service" | "interlocuteurs" | "outils" | "autonomie";
 
 export interface FicheObservation {
   statut: StatutValidation;

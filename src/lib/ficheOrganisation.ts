@@ -1,11 +1,11 @@
 // Fiche « Mon organisation et mes missions » : préparation de la Partie 1 du rapport pendant les stages.
 // Ses sections reprennent celles du plan balisé (1.1 à 1.4, src/lib/rapport.ts).
-import type { FicheOrganisation, MissionFiche } from "./types";
+import type { ChampFicheOrganisation, FicheOrganisation, MissionFiche, Promo, Stage } from "./types";
 
 /** Titre et aide d'un élément de fiche (section ou champ), modifiables par l'établissement dans Réglages */
 export interface LibelleFiche { key: string; titre: string; aide: string }
 
-export type ChampOrganisation = Exclude<keyof FicheOrganisation, "missions" | "majLe">;
+export type ChampOrganisation = ChampFicheOrganisation;
 
 export const SECTIONS_FICHE_ORGANISATION: {
   id: string; bloc: string; titre: string; aide: string;
@@ -64,10 +64,34 @@ export const ficheOrganisationVide = (): FicheOrganisation => ({ missions: [] })
 /** Mission complète : intitulé, période, compétence (UE et difficulté conseillées) */
 export const missionComplete = (m: MissionFiche) => !!(m.mission.trim() && m.periode.trim() && m.competence.trim() && m.ue);
 
-/** Avancement : champs renseignés (1.1 à 1.3) + au moins 3 missions complètes */
-export function avancementFicheOrganisation(f?: FicheOrganisation) {
-  const champs = CHAMPS_ORGANISATION.filter((c) => (f?.[c.key] ?? "").trim()).length;
+/** Champs du 1.3 (service d'accueil et place) : seuls repris au 2e stage quand il se déroule dans la même organisation */
+export const CHAMPS_SERVICE = SECTIONS_FICHE_ORGANISATION.find((x) => x.id === "service")!.champs.map((c) => c.key);
+
+/** Partie 1 en deux temps : à partir du DCG 2, la fiche décrit aussi l'organisation du 2e stage */
+export const deuxTempsPartie1 = (promo: Promo) => promo !== "DCG1";
+
+/** Champs attendus pour le 2e stage : tous (autre organisation) ou seulement le 1.3 (même organisation) */
+export const champsOrganisation2 = (f?: FicheOrganisation): ChampOrganisation[] =>
+  f?.memeOrganisation ? CHAMPS_SERVICE : CHAMPS_ORGANISATION.map((c) => c.key);
+
+const normaliser = (t?: string) => (t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Organisations des stages de DCG 1 et de DCG 2 (contrats d'alternance compris), et si elles semblent identiques */
+export function organisationsDesStages(stages: Pick<Stage, "niveau" | "entreprise">[]) {
+  const stage1 = stages.find((st) => st.niveau === "DCG1")?.entreprise;
+  const stage2 = stages.find((st) => st.niveau === "DCG2")?.entreprise;
+  return { stage1, stage2, identiques: !!stage1 && !!stage2 && normaliser(stage1) === normaliser(stage2) };
+}
+
+/** Avancement : champs renseignés (1.1 à 1.3, pour chaque organisation si deuxStages) + au moins 3 missions complètes */
+export function avancementFicheOrganisation(f?: FicheOrganisation, deuxStages = false) {
+  const champs1 = CHAMPS_ORGANISATION.filter((c) => (f?.[c.key] ?? "").trim()).length;
+  const attendus2 = deuxStages ? champsOrganisation2(f) : [];
+  const champs2 = attendus2.filter((k) => (f?.organisation2?.[k] ?? "").trim()).length;
   const missions = (f?.missions ?? []).filter(missionComplete).length;
-  const total = CHAMPS_ORGANISATION.length + 1;
-  return { champs, missions, remplis: champs + (missions >= 3 ? 1 : 0), total, vide: !champs && !(f?.missions ?? []).length };
+  const total = CHAMPS_ORGANISATION.length + attendus2.length + 1;
+  const champs = champs1 + champs2;
+  const rempli2 = CHAMPS_ORGANISATION.some((c) => (f?.organisation2?.[c.key] ?? "").trim());
+  return { champs, champs1, champs2, total2: attendus2.length, missions, remplis: champs + (missions >= 3 ? 1 : 0), total,
+    vide: !champs1 && !rempli2 && !(f?.missions ?? []).length };
 }

@@ -76,7 +76,7 @@ const CLE = 'ue13-suivi-dcg-v5';
   const t2 = await fp.innerText();
   ok('élève : « Ma question de recherche », aide masquée, contrôle de la question conservé', t2.includes('Ma question de recherche') && !t2.includes('Une vraie question ouverte') && t2.includes("Se termine par un point d'interrogation"));
   const t3 = await p.locator('#fiche-organisation').innerText();
-  ok('fiche déjà remplie conservée (Manon 13 / 13)', t3.includes('13 / 13'));
+  ok('fiche déjà remplie conservée (Manon 13 / 25 : 1er stage complet, 2e à remplir)', t3.includes('13 / 25'));
 
   // Retour à la référence
   await ouvrir();

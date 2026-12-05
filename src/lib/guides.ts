@@ -71,15 +71,15 @@ export const GUIDES_INITIAUX: Guide[] = [
     dates: [
       { id: "d2-1", libelle: "Stage DCG 2 (5 semaines, à partir du premier lundi de juin)", date: "2027-06-07" },
       { id: "d2-2", libelle: "Dépôt des 3 pistes de problématique", date: "2027-03-12" },
-      { id: "d2-3", libelle: "Dépôt Partie 1 (≤ 6 p.)", date: "2027-04-09" },
+      { id: "d2-3", libelle: "Dépôt Partie 1, 1er temps : organisation du stage de DCG 1 (≤ 6 p.)", date: "2027-04-09" },
       { id: "d2-4", libelle: "Dépôt Partie 2 (≤ 4 p.)", date: "2027-05-21" },
       { id: "d2-5", libelle: "Attestation employeur stage n°2", date: "2027-07-16" },
     ],
     sections: [
       { id: "g2-a", titre: "Partie 1 — Présentation de l'organisation et missions (≤ 6 pages)", contenu: [
-        "Présenter l'organisation (activité, structure, environnement, organigramme simplifié) et le service d'accueil.",
+        "Présenter chaque organisation d'accueil (activité, structure, environnement, organigramme simplifié) et le service d'accueil : les deux organisations si les stages ont eu lieu dans deux organisations différentes.",
         "Décrire les missions réalisées lors des stages et les compétences mobilisées.",
-        "Objectif : Partie 1 finalisée à la fin du DCG 2.",
+        "En deux temps : l'organisation du stage de DCG 1 au printemps du DCG 2, puis celle du stage de DCG 2 (ou ce qui a changé, si c'est la même organisation) à la rentrée du DCG 3.",
       ] },
       { id: "g2-b", titre: "Partie 2 — Analyse d'une situation de communication professionnelle (≤ 4 pages)", contenu: [
         "S'appuyer sur la fiche d'observation validée en DCG 1 (rappel disponible dans votre portail) ou sur une nouvelle situation vécue ou observée.",
@@ -113,6 +113,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     titre: "Guide DCG 3 — Partie 3, conformité et soutenance",
     sousTitre: "Troisième année : rédiger la Partie 3, vérifier la conformité du dossier avant inscription SIEC / Cyclades et préparer la soutenance.",
     dates: [
+      { id: "d3-0", libelle: "Partie 1, 2e temps : organisation du stage de DCG 2 ajoutée (≤ 6 p. au total)", date: "2026-09-25" },
       { id: "d3-1", libelle: "Justification des 8 semaines de stage", date: "2026-12-18" },
       { id: "d3-2", libelle: "Dépôt V1 du rapport complet", date: "2026-10-16" },
       { id: "d3-3", libelle: "Dépôt V2", date: "2026-11-20" },

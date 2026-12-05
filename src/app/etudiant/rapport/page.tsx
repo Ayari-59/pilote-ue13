@@ -3,8 +3,8 @@ import { useState } from "react";
 import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb, Building2 } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
-import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche } from "@/lib/rules";
-import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
+import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche, stagesDe } from "@/lib/rules";
+import { avancementFicheOrganisation, organisationsDesStages } from "@/lib/ficheOrganisation";
 import { FicheProblematiqueView } from "@/components/FicheProblematique";
 import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 import { FicheOrganisationView } from "@/components/FicheOrganisation";
@@ -73,7 +73,7 @@ export default function RapportEtudiant() {
           {partie ? <PartieDetail key={`${e.id}-${partie.id}`} partie={partie} etudiant={e} alternant={!!profil} /> : <Callout icon={Info}>Aucun plan n&apos;est défini pour le moment.</Callout>}
           {partie?.id === "partie1" && e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (
             <Card id="rappel-organisation" title="Rappel : mon organisation et mes missions" icon={Building2} subtitle="Notes prises pendant vos stages">
-              <FicheOrganisationView fiche={e.ficheOrganisation} />
+              <FicheOrganisationView fiche={e.ficheOrganisation} noms={organisationsDesStages(stagesDe(s, e.id))} />
             </Card>
           )}
           {partie?.id === "partie1" && (!e.ficheOrganisation || avancementFicheOrganisation(e.ficheOrganisation).vide) && (

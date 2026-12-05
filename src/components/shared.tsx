@@ -3,7 +3,7 @@ import { LienDocument } from "./Depot";
 import { FicheOrganisationView } from "./FicheOrganisation";
 import { FicheProblematiqueView } from "./FicheProblematique";
 import { avancementFicheProblematique } from "@/lib/ficheProblematique";
-import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
+import { avancementFicheOrganisation, organisationsDesStages } from "@/lib/ficheOrganisation";
 import { useState, type ReactNode } from "react";
 import {
   CheckCircle2, RotateCcw, Award, Building2, Lightbulb, MessagesSquare, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
@@ -288,7 +288,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
             )}
             {e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (
               <SectionFiche titre="Mon organisation et mes missions (préparation de la Partie 1)" icone={Building2}>
-                <FicheOrganisationView fiche={e.ficheOrganisation} />
+                <FicheOrganisationView fiche={e.ficheOrganisation} noms={organisationsDesStages(stages)} />
               </SectionFiche>
             )}
             {ficheRequise(e) && e.ficheObservation.statut !== "Non déposé" && (
