@@ -385,7 +385,7 @@ export function ListesReference() {
         )} />
 
       <EditeurListe nom="competencesUE13" titre="Compétences UE 13 observées en stage" icon={Compass} enVigueur={l.competencesUE13} reference={ref.competencesUE13}
-        description="Le tuteur situe le stagiaire sur ces compétences (À travailler, En progrès, Acquis, Maîtrisé ou Non observé) dans son évaluation de fin de stage ; l'élève s'y positionne en fin d'année. Quatre à six compétences observables suffisent."
+        description="Le tuteur situe le stagiaire sur ces compétences (À travailler, En progrès, Acquis, Maîtrisé ou Non observé) dans son évaluation de fin de stage ; l'élève s'y positionne pendant l'après-stage (stage DCG 1 en DCG 2, stage DCG 2 en DCG 3) puis avant la soutenance. Quatre à six compétences observables suffisent."
         nouvel={() => ({ key: cleNouvelle("u"), libelle: "", observable: "" })}
         verifier={(b) => b.some((x) => !x.libelle.trim()) ? "Chaque compétence doit avoir un libellé." : b.length > 8 ? "Huit compétences au plus." : null}
         avertissement={<p className="text-xs text-slate-500">Les évaluations déjà transmises gardent leurs niveaux ; une compétence ajoutée sera « — » pour elles.</p>}

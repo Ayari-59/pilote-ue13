@@ -13,7 +13,7 @@ import {
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, contenuFiche, ficheAncienFormat, anciennesRubriques, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
-  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
+  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, LIBELLE_AUTO_POSITIONNEMENT, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
 } from "@/lib/rules";
 import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
 import type { GuideId } from "@/lib/types";
@@ -292,8 +292,8 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
               <SectionFiche titre="Compétences UE 13 : auto-positionnement et regard du tuteur" icone={Compass}>
                 {(["DCG1", "DCG2", "DCG3"] as const).filter((p) => e.autoPositionnement?.[p]).map((p) => (
                   <div key={p} className="mb-3">
-                    <p className="mb-1 text-xs font-semibold text-slate-600">Fin de {promoLabel(p)} · {formatDate(e.autoPositionnement![p]!.date)}{e.autoPositionnement![p]!.commentaire ? ` · « ${e.autoPositionnement![p]!.commentaire} »` : ""}</p>
-                    <TableauUE13 eleve={e.autoPositionnement![p]!.niveaux} tuteur={regardTuteurUE13(s, e.id)?.evaluation?.ue13} />
+                    <p className="mb-1 text-xs font-semibold text-slate-600">{LIBELLE_AUTO_POSITIONNEMENT[p]} · {formatDate(e.autoPositionnement![p]!.date)}{e.autoPositionnement![p]!.commentaire ? ` · « ${e.autoPositionnement![p]!.commentaire} »` : ""}</p>
+                    <TableauUE13 eleve={e.autoPositionnement![p]!.niveaux} tuteur={regardTuteurUE13(s, e.id, p === "DCG3" ? undefined : p)?.evaluation?.ue13} />
                   </div>
                 ))}
               </SectionFiche>

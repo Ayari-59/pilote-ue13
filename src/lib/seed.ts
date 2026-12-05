@@ -187,7 +187,7 @@ const etudiants: Etudiant[] = [
       { id: "j7b", date: "2026-06-16", texte: "Appel d'un client mécontent d'une relance : la collaboratrice a reformulé sa demande avant de répondre.", etiquette: "communication" },
       { id: "j7a", date: "2026-06-05", texte: "Première semaine : découverte du logiciel de production et des dossiers clients.", etiquette: "partie1" },
     ],
-    autoPositionnement: { DCG1: { niveaux: { oral: 2, ecrit: 2, information: 3, equipe: 3, confidentialite: 4 }, commentaire: "J'ose davantage poser des questions ; mes courriels restent trop longs.", date: "2026-06-26" } },
+    autoPositionnement: { DCG1: { niveaux: { oral: 2, ecrit: 2, information: 3, equipe: 3, confidentialite: 4 }, commentaire: "J'ose davantage poser des questions ; mes courriels restent trop longs.", date: "2026-10-09" } },
   }),
   etu("e8", "Lucas", "Faure", "DCG2", {
     tuteurPedagogiqueId: "t4",

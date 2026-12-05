@@ -456,7 +456,10 @@ export const actions = {
     const date = j.date.split("-").reverse().join("/");
     if (j.etiquette === "partie1") {
       const f = (e.ficheOrganisation ??= { missions: [] });
-      f.missions.push({ id: uid("m"), niveau: e.promo, mission: j.texte, periode: date, competence: "", difficulte: "" });
+      // Mission rattachée au stage de l'entrée : celui en cours à cette date, sinon le dernier terminé (l'après-stage DCG 1 se fait en DCG 2)
+      const stages = d.stages.filter((st) => st.etudiantId === e.id).sort((a, b) => a.dateDebut.localeCompare(b.dateDebut));
+      const st = stages.find((x) => x.dateDebut <= j.date && j.date <= x.dateFin) ?? stages.filter((x) => x.dateFin <= j.date).slice(-1)[0];
+      f.missions.push({ id: uid("m"), niveau: st?.niveau ?? e.promo, mission: j.texte, periode: date, competence: "", difficulte: "" });
       f.majLe = today();
     } else if (j.etiquette === "communication") {
       const suivi = (e.suiviRapport ??= {});

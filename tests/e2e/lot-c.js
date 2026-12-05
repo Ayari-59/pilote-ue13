@@ -53,19 +53,13 @@ const jour = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); re
   to = await orga.innerText();
   ok('P7 : 1.2 et 1.3 accessibles en facultatif', /1\.2 Structure[^\n]*facultatif en DCG 1/i.test(to) && /1\.3 Le service[^\n]*facultatif/i.test(to));
 
-  // P9 : auto-positionnement d'un élève de DCG 1
-  const ap = p.locator('#auto-positionnement');
-  ok('P9 : carte « Mon auto-positionnement (UE 13) »', await ap.count() === 1);
-  await ap.getByRole('button', { name: 'Me positionner' }).click(); await p.waitForTimeout(200);
-  const enr = ap.getByRole('button', { name: 'Enregistrer' });
-  ok('P9 : enregistrement impossible tant qu\'une compétence manque', await enr.isDisabled());
-  const groupes = ap.locator('fieldset');
-  for (let i = 0; i < await groupes.count(); i++) await groupes.nth(i).locator('label').nth(i % 4).click();
-  await ap.getByRole('textbox').fill('Je dois oser téléphoner aux clients.');
-  await ap.screenshot({ path: SORTIE + '/2-auto-positionnement-saisie.png' });
-  await enr.click(); await p.waitForTimeout(300);
-  const a1 = (await lire(dcg1)).autoPositionnement?.DCG1;
-  ok('P9 : positionnement DCG 1 enregistré', a1 && Object.keys(a1.niveaux).length === 5 && a1.commentaire.startsWith('Je dois'));
+  // P9 : pas d'auto-positionnement en DCG 1 (l'après-stage DCG 1 se fait en DCG 2)
+  ok('P9 : pas de carte d\'auto-positionnement en DCG 1', await p.locator('#auto-positionnement').count() === 0);
+  const R2 = R;
+  ok('P9 : période = stage de DCG 1 en DCG 2, stage de DCG 2 en DCG 3', R2.periodeAutoPositionnement({ stages: [] }, { id: 'x', promo: 'DCG2' }) === 'DCG1'
+    && R2.periodeAutoPositionnement({ stages: [] }, { id: 'x', promo: 'DCG3' }) === 'DCG2'
+    && R2.periodeAutoPositionnement({ stages: [] }, { id: 'x', promo: 'DCG3', autoPositionnement: { DCG2: {} } }) === 'DCG3'
+    && R2.periodeAutoPositionnement({ stages: [] }, { id: 'x', promo: 'DCG1' }) === null);
 
   // P8 : journal de Manon (DCG 2)
   await role('etudiant', 'e7'); await p.reload(); await p.waitForTimeout(1500); await sansCollant();
@@ -83,7 +77,9 @@ const jour = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); re
   await j.getByRole('button', { name: 'Ajouter au constat (fiche problématique)' }).click(); await p.waitForTimeout(300);
   ok('P8 : piste envoyée dans le constat de la fiche problématique', /corrections manuelles retardent la clôture/.test((await lire('e7')).ficheProblematique.constat));
   await j.screenshot({ path: SORTIE + '/3-journal-etiquete.png' });
-  ok('P9 : Manon voit son positionnement de DCG 1 dans « précédents »', /Mes positionnements précédents \(DCG 1\)/.test(await p.locator('#auto-positionnement').innerText()));
+  const apAvant = await p.locator('#auto-positionnement').innerText();
+  ok('P9 : Manon (DCG 2, stage de DCG 2 pas fait) : positionnement « Après le stage de DCG 1 » déjà fait', /Après le stage de DCG 1/.test(apAvant) && /Fait le/.test(apAvant));
+  ok('P8 : mission envoyée rattachée au stage de DCG 1 (entrée de juin 2026)', (await lire('e7')).ficheOrganisation.missions.slice(-1)[0].niveau === 'DCG1');
 
   // P3 : plan de Lucas (fiche en brouillon) avec la structure « étude comparative »
   await role('etudiant', 'e8'); await p.reload(); await p.waitForTimeout(1500); await sansCollant();
@@ -129,6 +125,7 @@ const jour = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); re
   await ap7.getByRole('button', { name: 'Enregistrer' }).click(); await p.waitForTimeout(300);
   const t7 = await ap7.innerText();
   if (!/au moins deux niveaux/.test(t7)) console.log(t7);
+  ok('P9 : après le stage de DCG 2, nouveau positionnement, l\'ancien dans « précédents »', /Après le stage de DCG 2/.test(t7) && /Mes positionnements précédents \(après le stage de dcg 1\)/i.test(t7));
   ok('P9 : comparaison élève / tuteur affichée', /Tuteur \(Industries Mécaniques du Centre\)/i.test(t7) && /au moins deux niveaux d'écart/.test(t7));
   await ap7.screenshot({ path: SORTIE + '/6-auto-positionnement-comparaison.png' });
 

@@ -171,7 +171,7 @@ export const MODULES: { id: ModuleOptionnel; libelle: string; detail: string; ch
   { id: "alternance", libelle: "Suivi des alternants", detail: "Page Alternants, entretiens de suivi et alertes d'entretien en retard. Les contrats restent enregistrés et comptés.", chemins: ["/equipe/alternance"] },
   { id: "visites", libelle: "Visites de stage", detail: "Répartition des visites entre professeurs, consignes et comptes rendus.", chemins: ["/equipe/visites"] },
   { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'entraînement de l'établissement.", chemins: ["/equipe/soutenances"] },
-  { id: "autopositionnement", libelle: "Auto-positionnement des élèves", detail: "En fin d'année, l'élève se situe sur les compétences UE 13 et compare avec le regard de son tuteur.", chemins: [] },
+  { id: "autopositionnement", libelle: "Auto-positionnement des élèves", detail: "Après chaque stage (l'année suivante : stage DCG 1 en DCG 2, stage DCG 2 en DCG 3) puis avant la soutenance, l'élève se situe sur les compétences UE 13 et compare avec le regard de son tuteur.", chemins: [] },
   { id: "statistiques", libelle: "Statistiques", detail: "Tableaux et graphiques de pilotage de l'équipe.", chemins: ["/equipe/statistiques"] },
 ];
 export const moduleActif = (s: AppState, m: ModuleOptionnel) => parametresDe(s).modules?.[m] !== false;
@@ -685,10 +685,25 @@ export const NIVEAUX_UE13: { valeur: number; libelle: string; detail: string }[]
 export const libelleNiveauUE13 = (v?: number) => NIVEAUX_UE13.find((n) => n.valeur === v)?.libelle ?? "—";
 /** Évaluation UE 13 complète : un niveau (ou « non observé ») pour chaque compétence */
 export const ue13Complet = (n?: Record<string, number>) => COMPETENCES_UE13.every((c) => typeof n?.[c.key] === "number");
-/** Regard du tuteur le plus récent (évaluation UE 13) pour un élève */
-export function regardTuteurUE13(s: Pick<AppState, "stages">, etudiantId: string) {
-  return s.stages.filter((st) => st.etudiantId === etudiantId && st.evaluation?.ue13)
-    .sort((a, b) => (a.evaluation!.date).localeCompare(b.evaluation!.date)).slice(-1)[0];
+/** Regard du tuteur (évaluation UE 13) : celui du stage de l'année demandée, sinon le plus récent */
+export function regardTuteurUE13(s: Pick<AppState, "stages">, etudiantId: string, niveau?: Promo) {
+  const l = s.stages.filter((st) => st.etudiantId === etudiantId && st.evaluation?.ue13)
+    .sort((a, b) => (a.evaluation!.date).localeCompare(b.evaluation!.date));
+  return niveau ? l.filter((st) => st.niveau === niveau).slice(-1)[0] : l.slice(-1)[0];
+}
+
+/**
+ * Auto-positionnement (audit P9) : l'après-stage DCG 1 se fait en DCG 2, l'après-stage DCG 2 en DCG 3.
+ * DCG 1 : rien (le stage est en fin d'année) ; DCG 2 : sur le stage de DCG 1, puis sur celui de DCG 2 une fois terminé ;
+ * DCG 3 : sur le stage de DCG 2, puis bilan avant la soutenance.
+ */
+export const LIBELLE_AUTO_POSITIONNEMENT: Record<Promo, string> = { DCG1: "Après le stage de DCG 1", DCG2: "Après le stage de DCG 2", DCG3: "Bilan avant la soutenance" };
+export function periodeAutoPositionnement(s: Pick<AppState, "stages">, e: Pick<Etudiant, "id" | "promo" | "autoPositionnement">): Promo | null {
+  const fait = (p: Promo) => !!e.autoPositionnement?.[p];
+  const stage2Fini = s.stages.some((st) => st.etudiantId === e.id && st.niveau === "DCG2" && stageTermine(st));
+  if (e.promo === "DCG1") return null;
+  if (e.promo === "DCG2") return stage2Fini && fait("DCG1") ? "DCG2" : "DCG1";
+  return fait("DCG2") ? "DCG3" : "DCG2";
 }
 
 /** Prochain entretien attendu pour un contrat (null : contrat terminé ou pas encore commencé) */

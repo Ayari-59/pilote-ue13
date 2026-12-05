@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Compass } from "lucide-react";
 import type { Etudiant, Promo } from "@/lib/types";
 import { actions, useAppState } from "@/lib/store";
-import { COMPETENCES_UE13, NIVEAUX_UE13, formatDate, libelleNiveauUE13, moduleActif, promoLabel, regardTuteurUE13, ue13Complet } from "@/lib/rules";
+import { COMPETENCES_UE13, LIBELLE_AUTO_POSITIONNEMENT, NIVEAUX_UE13, formatDate, libelleNiveauUE13, moduleActif, periodeAutoPositionnement, regardTuteurUE13, ue13Complet } from "@/lib/rules";
 import { Badge, Button, Card, Textarea, cx, toast } from "./ui";
 
 /** Tableau compétence par compétence : auto-positionnement de l'élève et regard du tuteur */
@@ -34,25 +34,27 @@ export function TableauUE13({ eleve, tuteur, libelleTuteur = "Tuteur" }: { eleve
 /** Carte élève : se situer en fin d'année et comparer avec le regard du tuteur */
 export function AutoPositionnementCard({ e }: { e: Etudiant }) {
   const s = useAppState();
-  const promo: Promo = e.promo;
+  // L'après-stage DCG 1 se fait en DCG 2, l'après-stage DCG 2 en DCG 3
+  const periode = periodeAutoPositionnement(s, e);
+  const promo: Promo = periode ?? e.promo;
   const enregistre = e.autoPositionnement?.[promo];
   const [niv, setNiv] = useState<Record<string, number>>(() => ({ ...(enregistre?.niveaux ?? {}) }));
   const [com, setCom] = useState(enregistre?.commentaire ?? "");
   const [ouvert, setOuvert] = useState(false);
-  if (!moduleActif(s, "autopositionnement")) return null;
-  const regard = regardTuteurUE13(s, e.id);
+  if (!moduleActif(s, "autopositionnement") || !periode) return null;
+  const regard = regardTuteurUE13(s, e.id, promo === "DCG3" ? undefined : promo);
   const complet = ue13Complet(niv);
   const precedents = (["DCG1", "DCG2", "DCG3"] as Promo[]).filter((p) => p !== promo && e.autoPositionnement?.[p]);
 
   return (
     <Card id="auto-positionnement" className="scroll-mt-20" title="Mon auto-positionnement (UE 13)" icon={Compass}
-      subtitle={`Fin de ${promoLabel(promo)} : où en êtes-vous en communication professionnelle ? Cela nourrit la conclusion du rapport et l'entretien.`}
-      actions={enregistre ? <Badge tone="emerald">Fait le {formatDate(enregistre.date)}</Badge> : <Badge>À faire en fin d&apos;année</Badge>}>
+      subtitle={`${LIBELLE_AUTO_POSITIONNEMENT[promo]} : où en êtes-vous en communication professionnelle ? Cela nourrit la conclusion du rapport et l'entretien.`}
+      actions={enregistre ? <Badge tone="emerald">Fait le {formatDate(enregistre.date)}</Badge> : <Badge>À faire</Badge>}>
       {!ouvert ? (
         <div className="space-y-3">
           {enregistre ? <TableauUE13 eleve={enregistre.niveaux} tuteur={regard?.evaluation?.ue13} libelleTuteur={regard ? `Tuteur (${regard.entreprise})` : "Tuteur"} />
             : <p className="text-sm text-slate-600">Cinq compétences, quatre niveaux : quelques minutes pour faire le point. Votre tuteur pédagogique le voit dans votre dossier.</p>}
-          {enregistre && !regard && <p className="text-xs text-slate-500">Le regard de votre tuteur apparaîtra ici quand il aura transmis son évaluation de fin de stage.</p>}
+          {enregistre && !regard && promo !== "DCG3" && <p className="text-xs text-slate-500">Le regard de votre tuteur apparaîtra ici quand il aura transmis son évaluation de fin de stage.</p>}
           <div className="flex justify-end"><Button variant="secondary" icon={Compass} onClick={() => setOuvert(true)}>{enregistre ? "Mettre à jour" : "Me positionner"}</Button></div>
         </div>
       ) : (
@@ -81,8 +83,8 @@ export function AutoPositionnementCard({ e }: { e: Etudiant }) {
       )}
       {precedents.length > 0 && !ouvert && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-xs font-medium text-indigo-700">Mes positionnements précédents ({precedents.map(promoLabel).join(", ")})</summary>
-          <div className="mt-2 space-y-3">{precedents.map((p) => <div key={p}><p className="mb-1 text-xs font-semibold text-slate-600">{promoLabel(p)} · {formatDate(e.autoPositionnement![p]!.date)}</p><TableauUE13 eleve={e.autoPositionnement![p]!.niveaux} /></div>)}</div>
+          <summary className="cursor-pointer text-xs font-medium text-indigo-700">Mes positionnements précédents ({precedents.map((p) => LIBELLE_AUTO_POSITIONNEMENT[p].toLowerCase()).join(", ")})</summary>
+          <div className="mt-2 space-y-3">{precedents.map((p) => <div key={p}><p className="mb-1 text-xs font-semibold text-slate-600">{LIBELLE_AUTO_POSITIONNEMENT[p]} · {formatDate(e.autoPositionnement![p]!.date)}</p><TableauUE13 eleve={e.autoPositionnement![p]!.niveaux} /></div>)}</div>
         </details>
       )}
     </Card>
