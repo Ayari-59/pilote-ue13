@@ -5,6 +5,8 @@ import { useAppState } from "@/lib/store";
 import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
 import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche } from "@/lib/rules";
 import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
+import { FicheProblematiqueView } from "@/components/FicheProblematique";
+import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 import { FicheOrganisationView } from "@/components/FicheOrganisation";
 import { telechargerDoc } from "@/lib/trames";
 import { Button, Callout, Card, PageHeader, ProgressBar, toast } from "@/components/ui";
@@ -82,8 +84,15 @@ export default function RapportEtudiant() {
               <FicheObservationView fiche={e.ficheObservation} />
             </Card>
           )}
-          {partie?.id === "partie3" && retenue && (
-            <Callout icon={Lightbulb} title="Ma problématique">« {retenue.intitule} » — {libelleUE(retenue.ue)} ({retenue.statut.toLowerCase()})</Callout>
+          {partie?.id === "partie3" && e.ficheProblematique && !avancementFicheProblematique(e.ficheProblematique).vide ? (
+            <Card id="rappel-problematique" title="Rappel : thème, problématique et plan" icon={Lightbulb} subtitle="Ma fiche « Thème et problématique »">
+              <FicheProblematiqueView fiche={e.ficheProblematique} />
+            </Card>
+          ) : partie?.id === "partie3" && (
+            <>
+              {retenue && <Callout icon={Lightbulb} title="Ma problématique">« {retenue.intitule} » — {libelleUE(retenue.ue)} ({retenue.statut.toLowerCase()})</Callout>}
+              <Callout icon={Info} title="Préparez cette partie avec la fiche « Thème et problématique »">Dans votre espace (Mon parcours) : constat de terrain, question, faisabilité, puis un plan proposé que votre tuteur pédagogique valide.</Callout>
+            </>
           )}
         </div>
       </div>

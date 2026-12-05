@@ -170,7 +170,7 @@ export const AIDES: Record<string, Aide> = {
     etapes: [
       "« Suivi Parties 1 et 2 » : repérez l'état de chaque élève et le nombre de pages déclaré (en rouge hors limites).",
       "Ouvrez une partie pour lire la version déposée, puis « Valider » ou « À revoir » avec un commentaire.",
-      "« Pistes de problématiques » : « Retenir » celle qui sera travaillée en DCG 3, ou « À revoir » avec un commentaire.",
+      "« Pistes de problématiques » : « Retenir » celle qui sera travaillée en DCG 3, ou « À revoir » avec un commentaire. Sous les pistes, la fiche « Thème et problématique » de l'élève : « Valider le plan » ou « Plan à revoir » avec un commentaire.",
     ],
     astuces: ["Les versions déposées (fichiers) se retrouvent aussi dans « Rapports & plan › Rapports reçus »."],
   },
@@ -325,7 +325,7 @@ export const AIDES: Record<string, Aide> = {
       "DCG 1 : enregistrez chaque candidature (5 minimum), puis remplissez votre fiche d'observation.",
       "Convention : lisez-la, cochez le consentement, recopiez votre nom, puis « Signer électroniquement ». Votre tuteur signe ensuite, puis l'établissement.",
       "Pendant le stage : tenez votre journal de bord et complétez « Mon organisation et mes missions » (chiffres, organigramme, missions), la matière de la Partie 1 du rapport.",
-      "DCG 2 et 3 : proposez vos pistes de problématique, puis déposez les versions de chaque partie du rapport.",
+      "DCG 2 et 3 : proposez vos pistes de problématique, puis remplissez la fiche « Thème et problématique » (constat, question, faisabilité) et déposez le plan proposé pour qu'il soit validé ; déposez ensuite les versions de chaque partie du rapport.",
     ],
     astuces: ["Un badge vert signifie validé, orange « à revoir » : lisez le commentaire de l'équipe.", "Les fichiers de plus de 5 Mo se déposent par un lien de partage (Drive, OneDrive…).", "Les boutons « Choisir dans Google Drive » et « Choisir dans OneDrive » remplissent le lien de partage automatiquement. Avec Google Drive, vérifiez ensuite que le fichier est bien partagé avec l'équipe."],
     faq: [

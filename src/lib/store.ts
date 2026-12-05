@@ -5,7 +5,7 @@
 import { migrerGuidesFiche, migrerCoursFiche } from "./migrations";
 import { useSyncExternalStore } from "react";
 import type {
-  AppState, Role, StatutValidation, Candidature, FicheObservation, FicheOrganisation, EvaluationStage, VersionRapport, RetourVersion,
+  AppState, Role, StatutValidation, Candidature, FicheObservation, FicheOrganisation, FicheProblematique, EvaluationStage, VersionRapport, RetourVersion,
   Problematique, Soutenance, RoleSignataire, ConventionStage, ConventionManuelle, GrilleSoutenance, GuideId, StatutInscription, Etudiant, Stage, Promo,
 } from "./types";
 import { creerEtatInitial } from "./seed";
@@ -259,6 +259,25 @@ export const actions = {
   }),
   enregistrerFicheOrganisation: (etudiantId: string, fiche: FicheOrganisation) => update((d) => {
     findEtu(d, etudiantId).ficheOrganisation = { ...fiche, majLe: today() };
+  }),
+  /** Fiche « Thème et problématique » : un plan modifié après dépôt redevient un brouillon (à redéposer) */
+  enregistrerFicheProblematique: (etudiantId: string, fiche: FicheProblematique) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    const avant = e.ficheProblematique;
+    const planModifie = !!avant && JSON.stringify(avant.plan) !== JSON.stringify(fiche.plan);
+    const statutPlan = planModifie ? undefined : avant?.statutPlan;
+    e.ficheProblematique = { ...fiche, statutPlan, commentairePlan: avant?.commentairePlan, deposeLe: statutPlan ? avant?.deposeLe : undefined, valideLe: statutPlan === "Validé" ? avant?.valideLe : undefined, majLe: today() };
+  }),
+  deposerPlanProblematique: (etudiantId: string) => update((d) => {
+    const f = findEtu(d, etudiantId).ficheProblematique;
+    if (f) { f.statutPlan = "Déposé"; f.deposeLe = today(); f.valideLe = undefined; }
+  }),
+  statuerPlanProblematique: (etudiantId: string, statut: "Validé" | "À revoir", commentaire?: string) => update((d) => {
+    const f = findEtu(d, etudiantId).ficheProblematique;
+    if (!f) return;
+    f.statutPlan = statut;
+    f.valideLe = statut === "Validé" ? today() : undefined;
+    if (commentaire !== undefined) f.commentairePlan = commentaire;
   }),
   validerFiche: (etudiantId: string, statut: StatutValidation, commentaire?: string) => update((d) => {
     const f = findEtu(d, etudiantId).ficheObservation;
