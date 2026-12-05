@@ -362,7 +362,9 @@ export interface FicheProblematique {
   donnees?: string;
   methode?: string;
   sources?: string;
-  accordTuteur?: boolean;
+  accordTuteur?: boolean; // donné par le tuteur en entreprise dans son espace (audit P4)
+  accordTuteurPar?: string;
+  accordTuteurLe?: string;
   // C. Plan proposé (3.1 à 3.4) et validation par l'équipe
   plan: SousPartiePlan[];
   statutPlan?: "Déposé" | "Validé" | "À revoir"; // absent = brouillon

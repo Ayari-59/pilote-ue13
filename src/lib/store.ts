@@ -12,6 +12,7 @@ import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
 import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites, partiesAttendues } from "./rules";
+import { accordTuteurAModifier } from "./ficheProblematique";
 import type { ListesEtablissement, NomListe, TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, DossierDevoir, SuiviPartie, TrameRapport } from "./types";
 
 const STORAGE_KEY = "ue13-suivi-dcg-v5";
@@ -266,7 +267,17 @@ export const actions = {
     const avant = e.ficheProblematique;
     const planModifie = !!avant && JSON.stringify(avant.plan) !== JSON.stringify(fiche.plan);
     const statutPlan = planModifie ? undefined : avant?.statutPlan;
-    e.ficheProblematique = { ...fiche, statutPlan, commentairePlan: avant?.commentairePlan, deposeLe: statutPlan ? avant?.deposeLe : undefined, valideLe: statutPlan === "Validé" ? avant?.valideLe : undefined, majLe: today() };
+    // L'accord du tuteur n'est jamais posé par l'élève ; il tombe si la question, le périmètre, les données ou l'UE changent
+    const accordGarde = !!avant?.accordTuteur && !accordTuteurAModifier(avant, fiche);
+    e.ficheProblematique = { ...fiche, statutPlan, commentairePlan: avant?.commentairePlan, deposeLe: statutPlan ? avant?.deposeLe : undefined, valideLe: statutPlan === "Validé" ? avant?.valideLe : undefined, majLe: today(),
+      accordTuteur: accordGarde || undefined, accordTuteurPar: accordGarde ? avant?.accordTuteurPar : undefined, accordTuteurLe: accordGarde ? avant?.accordTuteurLe : undefined };
+  }),
+  accordSujetTuteur: (etudiantId: string, accord: boolean, signataire: string) => update((d) => {
+    const f = findEtu(d, etudiantId).ficheProblematique;
+    if (!f) return;
+    f.accordTuteur = accord || undefined;
+    f.accordTuteurPar = accord ? signataire : undefined;
+    f.accordTuteurLe = accord ? now() : undefined;
   }),
   deposerPlanProblematique: (etudiantId: string) => update((d) => {
     const f = findEtu(d, etudiantId).ficheProblematique;

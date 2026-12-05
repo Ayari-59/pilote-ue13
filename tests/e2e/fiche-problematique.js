@@ -65,14 +65,15 @@ const CLE = 'ue13-suivi-dcg-v5';
   await champ('Données disponibles').fill('Balance âgée, relevés de relances, conditions générales de vente');
   await champ('Méthode').fill('Entretiens avec la comptable clients et le directeur commercial');
   await champ('Sources théoriques').fill('Manuel UE 6 Finance d\'entreprise ; loi LME sur les délais de paiement');
-  await carte.getByRole('checkbox').check();
+  // Audit P4 : l'accord du tuteur n'est plus coché par l'élève (il le donne dans son espace)
+  ok('accord du tuteur : en attente, sans case à cocher', await carte.getByRole('checkbox').count() === 0 && /En attente/.test(await carte.getByTestId('accord-tuteur').innerText()));
   const deposer = carte.getByRole('button', { name: 'Déposer le plan' });
   ok('sans plan : dépôt impossible', await deposer.isDisabled());
   await carte.getByRole('button', { name: 'Proposer un plan' }).click(); await p.waitForTimeout(200);
   const titres = await carte.getByRole('textbox', { name: 'Titre' }).evaluateAll((els) => els.map((x) => x.value));
   ok('plan proposé : 4 sous-parties pré-remplies depuis la fiche', titres.length === 4 && titres[0].includes('Finance d') && titres[1].includes('le délai moyen de paiement') && titres[3].startsWith('3.4'));
   await carte.getByRole('textbox', { name: 'Titre' }).nth(2).fill('3.3 Propositions : une procédure de relance graduée et des acomptes pour les gros clients');
-  ok('11 / 11 et dépôt possible', (await carte.innerText()).includes('11 / 11') && !(await deposer.isDisabled()));
+  ok('10 / 11 (accord du tuteur attendu) et dépôt possible', (await carte.innerText()).includes('10 / 11') && !(await deposer.isDisabled()));
   await sansCollant();
   await carte.screenshot({ path: SORTIE + '/1-eleve-fiche-problematique.png' });
   await deposer.click(); await p.waitForTimeout(400);

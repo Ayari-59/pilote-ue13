@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock, FileCheck2, Download } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, today } from "@/lib/rules";
+import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, stagesDe, today } from "@/lib/rules";
 import type { Stage } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -58,6 +58,19 @@ export default function EspaceTuteur() {
   );
 }
 
+/** Question, UE, périmètre et données du sujet : ce sur quoi portent l'accord et le visa du tuteur (audit P4, U8) */
+function SujetDetaille({ fp, compact }: { fp: NonNullable<import("@/lib/types").Etudiant["ficheProblematique"]>; compact?: boolean }) {
+  const ligne = (t: string, v?: string) => <div className="contents"><dt className="text-slate-500">{t}</dt><dd className="text-slate-800">{v?.trim() ? v : <span className="italic text-slate-400">Non renseigné</span>}</dd></div>;
+  return (
+    <dl data-testid={compact ? "visa-sujet" : "sujet-tuteur"} className="grid gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[130px_1fr]">
+      {ligne("Question", fp.question)}
+      {ligne("UE mobilisée", fp.uePrincipale ? `${fp.uePrincipale} · ${libelleUE(fp.uePrincipale)}` : undefined)}
+      {ligne("Périmètre", fp.perimetre)}
+      {ligne("Données utilisées", fp.donnees)}
+    </dl>
+  );
+}
+
 type Tache = { id: string; stageId: string; ancre: string; titre: string; detail: string; urgent: boolean; bouton: string; icone: typeof PenLine };
 
 /** Ce que le tuteur doit faire maintenant, tous stagiaires confondus : affiché en tête de l'espace. */
@@ -74,6 +87,8 @@ function AFaire({ stages, choisir }: { stages: Stage[]; choisir: (stageId: strin
       l.push({ id: st.id + "-eval", stageId: st.id, ancre: "tache-evaluation", titre: `Évaluer ${nom}`, detail: `4 critères notés de 1 à 5 · fin le ${formatDate(st.dateFin)}`, urgent: st.dateFin <= t, bouton: "Évaluer", icone: Award });
     if (st.dateFin <= t && st.attestation.statut === "Manquante")
       l.push({ id: st.id + "-att", stageId: st.id, ancre: "tache-attestation", titre: `Signer l'attestation de ${nom}`, detail: `Indispensable pour créditer ${st.semaines} semaines`, urgent: true, bouton: "Signer", icone: PenLine });
+    if (e?.ficheProblematique?.question?.trim() && !e.ficheProblematique.accordTuteur && stagesDe(s, e.id).slice(-1)[0]?.id === st.id)
+      l.push({ id: st.id + "-sujet", stageId: st.id, ancre: "tache-sujet", titre: `Donner votre accord sur le sujet de ${nom}`, detail: "Question, périmètre et données à lire", urgent: false, bouton: "Lire le sujet", icone: Target });
     if (!st.visaConfidentialite && e && problematiqueRetenue(e))
       l.push({ id: st.id + "-visa", stageId: st.id, ancre: "tache-visa", titre: `Viser la confidentialité du rapport de ${nom}`, detail: "Une case à cocher", urgent: false, bouton: "Viser", icone: ShieldCheck });
     return l;
@@ -113,6 +128,9 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
   const [certif, setCertif] = useState(false);
   if (!e) return null;
   const pb = problematiqueRetenue(e);
+  // Le sujet se discute avec l'organisation du dernier stage de l'élève
+  const dernierStage = stagesDe(s, e.id).slice(-1)[0];
+  const fp = dernierStage?.id === stage.id ? e.ficheProblematique : undefined;
   const evalComplete = ev.competencesTechniques && ev.postureCommunication && ev.autonomie && ev.appreciationGlobale;
   const signee = stage.attestation.statut !== "Manquante";
 
@@ -196,8 +214,28 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           </div>
         </Card>
 
+        {fp?.question?.trim() && (
+          <Card className="scroll-mt-20" id="tache-sujet" title="Sujet du rapport (Partie 3)" icon={Target}
+            subtitle="Proposé par l'étudiant ; votre accord porte sur la question, le périmètre et l'accès aux données"
+            actions={fp.accordTuteur ? <Badge tone="emerald" icon={CheckCircle2}>Accord donné</Badge> : <Badge tone="amber">À lire</Badge>}>
+            <SujetDetaille fp={fp} />
+            {fp.accordTuteur ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                <span>Accord donné{fp.accordTuteurPar ? ` par ${fp.accordTuteurPar}` : ""}{fp.accordTuteurLe ? ` le ${formatDateHeure(fp.accordTuteurLe)}` : ""}. Si l&apos;étudiant modifie la question, le périmètre, les données ou l&apos;UE, il vous sera redemandé.</span>
+                <Button size="sm" variant="secondary" onClick={() => { actions.accordSujetTuteur(e.id, false, signataire); toast("Accord retiré", "info"); }}>Retirer mon accord</Button>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                <p className="mr-auto text-xs text-slate-500">En cas de désaccord, échangez avec l&apos;étudiant ou avec son tuteur pédagogique{tp ? ` (${tp.prenom} ${tp.nom})` : ""}.</p>
+                <Button icon={CheckCircle2} onClick={() => { actions.accordSujetTuteur(e.id, true, signataire); toast("Accord sur le sujet enregistré"); }}>Je donne mon accord sur ce sujet</Button>
+              </div>
+            )}
+          </Card>
+        )}
+
         <Card className="scroll-mt-20" id="tache-visa" title="Visa de confidentialité" icon={ShieldCheck} actions={stage.visaConfidentialite ? <Badge tone="emerald" icon={Lock}>Visa donné</Badge> : <Badge tone="amber">En attente</Badge>}>
-          {pb ? <p className="mb-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" />Sujet du rapport : <b>{pb.intitule}</b> <span className="text-xs text-slate-500">({pb.ue} — {libelleUE(pb.ue)})</span></p>
+          {fp?.question?.trim() ? <div className="mb-3"><SujetDetaille fp={fp} compact /></div>
+            : pb ? <p className="mb-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" />Sujet du rapport : <b>{pb.intitule}</b> <span className="text-xs text-slate-500">({pb.ue} — {libelleUE(pb.ue)})</span></p>
             : <p className="mb-3 text-sm text-slate-500">Le sujet du rapport n&apos;est pas encore arrêté ; le visa porte sur l&apos;utilisation des informations observées pendant le stage.</p>}
           <Checkbox checked={stage.visaConfidentialite} onChange={(v) => { actions.setVisaConfidentialite(stage.id, v); toast(v ? "Visa de confidentialité enregistré" : "Visa retiré", v ? "success" : "info"); }}
             label="Je confirme que le sujet du rapport et les informations utilisées respectent le secret professionnel et les intérêts de l'organisation." />
