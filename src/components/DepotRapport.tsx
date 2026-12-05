@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, FileStack, FileUp, FolderOpen, Loader2, Lock, MessageSquareText, Send } from "lucide-react";
 import { TAILLE_MAX_RAPPORT_DRIVE, deposerRapportCloud, useCibleRapport } from "@/lib/rapportsCloud";
 import { actions, useAppState } from "@/lib/store";
-import { REGLES, compterPagesPdf, controlePagination, echeanceVersion, formatDate, joursAvant, stagesDe, versionEnRetard } from "@/lib/rules";
+import { REGLES, compterPagesPdf, controlePagination, echeanceVersion, formatDate, joursAvant, stagesDe, versionEnRetard, versionsAnnee, libelleVersion, promoLabel } from "@/lib/rules";
 import { ACCEPT_RAPPORT, lienValide, modeDepot, supprimerFichier, televerser, verifierFichier, type RefDocument } from "@/lib/documents";
 import type { Etudiant, VersionRapport } from "@/lib/types";
 import { Badge, Button, Callout, Card, Checkbox, Field, Input, Select, toast } from "./ui";
@@ -44,7 +44,12 @@ export function RetourEnseignant({ v }: { v: VersionRapport }) {
 export function DepotRapport({ e }: { e: Etudiant }) {
   const s = useAppState();
   const fileRef = useRef<HTMLInputElement>(null);
-  const prochaine: VersionRapport["label"] = e.rapport.versions.some((v) => v.label === "V2") ? "Définitive" : e.rapport.versions.some((v) => v.label === "V1") ? "V2" : "V1";
+  // DCG 2 : V1 = Partie 1, V2 = Partie 2 (pas de version définitive) ; DCG 3 : rapport complet V1, V2, définitive
+  const dcg2 = e.promo === "DCG2";
+  const labels = dcg2 ? LABELS.filter((l) => l !== "Définitive") : LABELS;
+  const deCetteAnnee = versionsAnnee(e);
+  const prochaine: VersionRapport["label"] = deCetteAnnee.some((v) => v.label === "V2") ? (dcg2 ? "V2" : "Définitive") : deCetteAnnee.some((v) => v.label === "V1") ? "V2" : "V1";
+  const plusieursAnnees = e.rapport.versions.some((v) => (v.annee ?? e.promo) !== e.promo);
   const [label, setLabel] = useState<VersionRapport["label"]>(prochaine);
   const [fichier, setFichier] = useState<string>("");
   const [fichierObj, setFichierObj] = useState<File | null>(null);
@@ -60,10 +65,10 @@ export function DepotRapport({ e }: { e: Etudiant }) {
 
   const echeance = echeanceVersion(s, e, label);
   const jours = echeance ? joursAvant(echeance.date) : undefined;
-  const erreurs = controlePagination(p.p1, p.p2, p.p3);
+  const erreurs = controlePagination(p.p1, p.p2, dcg2 ? 0 : p.p3, dcg2);
   const stagesOk = stagesDe(s, e.id).every((st) => st.attestation.statut !== "Manquante" || st.dateFin > new Date().toISOString().slice(0, 10));
   const checklistOk = chk.attestations && chk.anonymisation && chk.charteIA;
-  const ecartPdf = pagesPdf !== undefined && pagesPdf < p.p1 + p.p2 + p.p3;
+  const ecartPdf = pagesPdf !== undefined && pagesPdf < p.p1 + p.p2 + (dcg2 ? 0 : p.p3);
   const definitiveNonPdf = label === "Définitive" && !!fichier && !estPdf(fichier);
   const bloque = envoi || !(fichier || lienValide(lienRapport)) || definitiveNonPdf || (label === "Définitive" && (erreurs.length > 0 || !checklistOk));
 
@@ -81,15 +86,15 @@ export function DepotRapport({ e }: { e: Etudiant }) {
 
   return (
     <Card id="depot-rapport" className="scroll-mt-20" title="Déposer mon rapport" icon={FileStack}
-      subtitle={`V1 et V2 en PDF, Word ou OpenDocument · version définitive en PDF · Partie 1 ≤ ${REGLES.pagesMaxP1} p. · Partie 2 ≤ ${REGLES.pagesMaxP2} p. · Partie 3 ${REGLES.pagesMinP3}–${REGLES.pagesMaxP3} p. · Total ≤ ${REGLES.pagesMaxTotal} p. hors annexes et bibliographie`}>
+      subtitle={dcg2 ? `DCG 2 : Partie 1 (V1) puis Partie 2 (V2), en PDF, Word ou OpenDocument · Partie 1 ≤ ${REGLES.pagesMaxP1} p. · Partie 2 ≤ ${REGLES.pagesMaxP2} p. · la Partie 3 et le rapport complet se déposent en DCG 3` : `V1 et V2 en PDF, Word ou OpenDocument · version définitive en PDF · Partie 1 ≤ ${REGLES.pagesMaxP1} p. · Partie 2 ≤ ${REGLES.pagesMaxP2} p. · Partie 3 ${REGLES.pagesMinP3}–${REGLES.pagesMaxP3} p. · Total ≤ ${REGLES.pagesMaxTotal} p. hors annexes et bibliographie`}>
       {e.rapport.versions.length > 0 && (
         <div className="mb-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Versions déposées">
           <table className="min-w-full text-sm">
             <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1.5">Version</th><th>Déposée le</th><th>Délai</th><th>Fichier</th><th>P1</th><th>P2</th><th>P3</th><th>Total</th><th>Annexes</th><th>Checklist</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {e.rapport.versions.map((v) => { const err = controlePagination(v.pagesP1, v.pagesP2, v.pagesP3); return [
-                <tr key={v.id}>
-                  <td className="py-1.5"><Badge tone={v.label === "Définitive" ? "emerald" : "indigo"}>{v.label}</Badge></td>
+              {e.rapport.versions.map((v) => { const an = v.annee ?? e.promo; const err = controlePagination(v.pagesP1, v.pagesP2, v.pagesP3, an === "DCG2"); return [
+                <tr key={v.id} className={an !== e.promo ? "text-slate-500" : undefined}>
+                  <td className="py-1.5"><Badge tone={v.label === "Définitive" ? "emerald" : an !== e.promo ? "slate" : "indigo"}>{plusieursAnnees ? `${promoLabel(an)} · ` : ""}{libelleVersion(v.label, an)}</Badge></td>
                   <td className="text-xs">{formatDate(v.date)}</td>
                   <td className="text-xs"><BadgeDelai v={v} e={e} /></td>
                   <td className="text-xs text-slate-500"><LienDocument doc={v} />{v.pagesPdf ? ` (${v.pagesPdf} p.)` : ""}</td>
@@ -111,7 +116,7 @@ export function DepotRapport({ e }: { e: Etudiant }) {
       )}
 
       {echeance && (
-        <div className="mb-4"><Callout tone={jours !== undefined && jours < 0 ? "amber" : "indigo"} icon={CalendarClock} title={`Version ${label} : à déposer au plus tard le ${formatDate(echeance.date)}`}>
+        <div className="mb-4"><Callout tone={jours !== undefined && jours < 0 ? "amber" : "indigo"} icon={CalendarClock} title={`Version ${libelleVersion(label, e.promo)} : à déposer au plus tard le ${formatDate(echeance.date)}`}>
           {jours !== undefined && jours < 0 ? "La date limite est passée : le dépôt reste possible, mais il sera marqué « en retard » pour votre enseignant." : jours === 0 ? "C'est aujourd'hui." : `Il reste ${jours} jour(s). Repère du calendrier : « ${echeance.libelle} ».`}
         </Callout></div>
       )}
@@ -119,7 +124,7 @@ export function DepotRapport({ e }: { e: Etudiant }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Version"><Select value={label} onChange={(ev) => setLabel(ev.target.value as VersionRapport["label"])}>{LABELS.map((l) => <option key={l}>{l}</option>)}</Select></Field>
+            <Field label="Version"><Select value={label} onChange={(ev) => setLabel(ev.target.value as VersionRapport["label"])}>{labels.map((l) => <option key={l} value={l}>{libelleVersion(l, e.promo)}</option>)}</Select></Field>
             <Field label="Fichier du rapport">
               <button type="button" onClick={() => fileRef.current?.click()} className="flex w-full items-center gap-1.5 truncate rounded-lg bg-white px-3 py-2 text-left text-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><FileUp className="h-4 w-4 shrink-0 text-indigo-600" />{fichier || (label === "Définitive" ? "Choisir un PDF…" : "Choisir un PDF ou un Word…")}</button>
               <input ref={fileRef} type="file" accept={label === "Définitive" ? ".pdf" : ACCEPT_RAPPORT} className="hidden" aria-label="Fichier du rapport" onChange={(ev) => { void onFile(ev.target.files?.[0]); ev.target.value = ""; }} />
@@ -133,13 +138,13 @@ export function DepotRapport({ e }: { e: Etudiant }) {
             </Field>
           )}
           {pagesPdf !== undefined && <p className="text-xs text-slate-600">Contrôle automatique : <b>{pagesPdf} pages</b> détectées dans le fichier (annexes et bibliographie incluses{estPdf(fichier) ? "" : ", d'après le dernier enregistrement du document"}).</p>}
-          <div className="grid grid-cols-4 gap-2">
+          <div className={dcg2 ? "grid grid-cols-3 gap-2" : "grid grid-cols-4 gap-2"}>
             <Field label="Partie 1"><Input type="number" min={0} value={p.p1} onChange={(ev) => setP({ ...p, p1: Number(ev.target.value) })} /></Field>
             <Field label="Partie 2"><Input type="number" min={0} value={p.p2} onChange={(ev) => setP({ ...p, p2: Number(ev.target.value) })} /></Field>
-            <Field label="Partie 3"><Input type="number" min={0} value={p.p3} onChange={(ev) => setP({ ...p, p3: Number(ev.target.value) })} /></Field>
+            {!dcg2 && <Field label="Partie 3"><Input type="number" min={0} value={p.p3} onChange={(ev) => setP({ ...p, p3: Number(ev.target.value) })} /></Field>}
             <Field label="Annexes"><Input type="number" min={0} value={p.annexes} onChange={(ev) => setP({ ...p, annexes: Number(ev.target.value) })} /></Field>
           </div>
-          <p className="text-sm">Total comptabilisé : <b className={p.p1 + p.p2 + p.p3 > REGLES.pagesMaxTotal ? "text-rose-600" : "text-slate-900"}>{p.p1 + p.p2 + p.p3} / {REGLES.pagesMaxTotal} pages</b></p>
+          {(() => { const t = p.p1 + p.p2 + (dcg2 ? 0 : p.p3); return <p className="text-sm">Total comptabilisé : <b className={t > REGLES.pagesMaxTotal ? "text-rose-600" : "text-slate-900"}>{t} / {REGLES.pagesMaxTotal} pages</b>{dcg2 ? " (Parties 1 et 2)" : ""}</p>; })()}
           {erreurs.length > 0 ? (
             <Callout tone={label === "Définitive" ? "rose" : "amber"} icon={AlertTriangle} title={label === "Définitive" ? "Dépôt définitif bloqué" : "Points de non-conformité (dépôt intermédiaire autorisé)"}>
               <ul className="list-disc pl-4">{erreurs.map((x) => <li key={x}>{x}</li>)}</ul>
@@ -171,12 +176,12 @@ export function DepotRapport({ e }: { e: Etudiant }) {
               if (typeof r === "string") { toast(r, "error"); return; }
               ref = r;
             } else ref = { fichier };
-            const ancienne = e.rapport.versions.find((v) => v.label === label);
-            actions.deposerVersion(e.id, { label, fichier: ref.fichier, chemin: ref.chemin, lien: ref.lien, pagesPdf, pagesP1: p.p1, pagesP2: p.p2, pagesP3: p.p3, pagesAnnexes: p.annexes, checklist: chk, echeance: echeance?.date });
+            const ancienne = deCetteAnnee.find((v) => v.label === label);
+            actions.deposerVersion(e.id, { label, fichier: ref.fichier, chemin: ref.chemin, lien: ref.lien, pagesPdf, pagesP1: p.p1, pagesP2: p.p2, pagesP3: dcg2 ? 0 : p.p3, pagesAnnexes: p.annexes, checklist: chk, echeance: echeance?.date });
             if (ancienne?.chemin && ancienne.chemin !== ref.chemin) void supprimerFichier(ancienne.chemin); // seule la dernière V1 / V2 / définitive est conservée
             toast(ancienne ? `Version ${label} remplacée` : cible ? `Version ${label} déposée dans le ${cible.libelle} de ${cible.tuteur}` : `Version ${label} déposée : votre enseignant la retrouve dans « Rapports reçus »`); setFichier(""); setFichierObj(null); setLienRapport(""); setPagesPdf(undefined);
-          }}>{envoi ? `Envoi du fichier…${progres !== null ? ` ${Math.round(progres * 100)} %` : ""}` : `Déposer la version ${label}`}</Button>
-          {e.rapport.versions.some((v) => v.label === label) && <p className="text-center text-xs text-slate-500">Une version {label} existe déjà : elle sera remplacée (et le retour de l&apos;enseignant sur l&apos;ancienne avec elle).</p>}
+          }}>{envoi ? `Envoi du fichier…${progres !== null ? ` ${Math.round(progres * 100)} %` : ""}` : `Déposer la version ${libelleVersion(label, e.promo)}`}</Button>
+          {deCetteAnnee.some((v) => v.label === label) && <p className="text-center text-xs text-slate-500">Une version {label} existe déjà : elle sera remplacée (et le retour de l&apos;enseignant sur l&apos;ancienne avec elle).</p>}
         </div>
       </div>
     </Card>

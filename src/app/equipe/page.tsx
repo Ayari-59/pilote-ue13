@@ -8,7 +8,7 @@ import {
 import { useAppState } from "@/lib/store";
 import {
   calculerAlertes, semainesValidees, REGLES, stagesDe, stageTermine, conformiteSIEC, promoLabel, formatDate, etatConvention, today,
-  type Alerte, pisteChoisie,
+  type Alerte, pisteChoisie, versionsAnnee,
 } from "@/lib/rules";
 import { Badge, Button, Card, FilterChips, SearchInput, EmptyState, Tabs, cx } from "@/components/ui";
 import { DossierEtudiantModal, ProchainesEcheances } from "@/components/shared";
@@ -256,7 +256,7 @@ export default function VueEnsemble() {
                 ]
               : [
                   { libelle: `${REGLES.semainesMinimum} semaines validées`, valeur: conformes8 },
-                  { libelle: "Version déposée", valeur: list.filter((e) => e.rapport.versions.length > 0).length },
+                  { libelle: "Version déposée", valeur: list.filter((e) => versionsAnnee(e).length > 0).length },
                   { libelle: "Prêts SIEC / Cyclades", valeur: prets },
                 ];
             const teinte = p === "DCG1" ? COULEURS.bleu : p === "DCG2" ? COULEURS.jalon : COULEURS.violet;

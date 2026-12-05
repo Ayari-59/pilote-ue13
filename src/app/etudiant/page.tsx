@@ -9,7 +9,7 @@ import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, preremplirFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
-  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, etapeProblematique, pisteChoisie, problematiqueRetenue } from "@/lib/rules";
+  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, problematiqueRetenue } from "@/lib/rules";
 import type { AppState, Stage, Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -169,8 +169,8 @@ function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: numbe
   ];
   return [
     { libelle: `${REGLES.semainesMinimum} semaines`, detail: "justifiées par attestation", fait: semainesValidees(s, e) >= REGLES.semainesMinimum },
-    { libelle: "Version déposée", detail: "V1 ou suivante", fait: e.rapport.versions.length > 0 },
-    { libelle: "Version définitive", detail: "déposée", fait: e.rapport.versions.some((v) => v.label === "Définitive") },
+    { libelle: "Version déposée", detail: "V1 ou suivante", fait: versionsAnnee(e).length > 0 },
+    { libelle: "Version définitive", detail: "déposée", fait: versionsAnnee(e).some((v) => v.label === "Définitive") },
     { libelle: "Soutenance", detail: "créneau planifié", fait: s.soutenances.some((x) => x.etudiantId === e.id) },
     { libelle: "Dossier prêt", detail: "pour l'inscription à l'examen", fait: conformiteSIEC(s, e).pret },
   ];

@@ -311,6 +311,7 @@ export interface VersionRapport {
   pagesAnnexes: number;
   checklist: { attestations: boolean; anonymisation: boolean; charteIA: boolean };
   echeance?: string; // date limite de cette version au moment du dépôt (calendrier du guide de la promo)
+  annee?: Promo; // année du dépôt (DCG 2 : V1 = Partie 1, V2 = Partie 2 ; DCG 3 : rapport complet). Absent : dépôt antérieur au 05/12/2026
   retour?: RetourVersion; // retour de l'enseignant sur cette version
 }
 
