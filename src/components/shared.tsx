@@ -6,7 +6,7 @@ import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
 import { useState, type ReactNode } from "react";
 import {
-  CheckCircle2, RotateCcw, Award, Building2, Lightbulb, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
+  CheckCircle2, RotateCcw, Award, Building2, Lightbulb, MessagesSquare, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
   MessageSquareText, Target, Mail, AlertTriangle, UserRound, FolderOpen, Briefcase, History,
 } from "lucide-react";
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
@@ -289,6 +289,11 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
             {e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (
               <SectionFiche titre="Mon organisation et mes missions (préparation de la Partie 1)" icone={Building2}>
                 <FicheOrganisationView fiche={e.ficheOrganisation} />
+              </SectionFiche>
+            )}
+            {ficheRequise(e) && e.ficheObservation.statut !== "Non déposé" && (
+              <SectionFiche titre="Fiche d'observation Com. Pro (préparation de la Partie 2)" icone={MessagesSquare} action={<StatutBadge statut={e.ficheObservation.statut} />}>
+                <FicheObservationView fiche={e.ficheObservation} />
               </SectionFiche>
             )}
             {e.ficheProblematique && !avancementFicheProblematique(e.ficheProblematique).vide && (

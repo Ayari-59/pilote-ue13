@@ -121,18 +121,18 @@ export default function PortailEtudiant() {
         <div className="mt-5 space-y-5">
           <DocumentsCandidature key={`doc-${e.id}`} e={e} />
           <MesCandidatures key={`cand-${e.id}`} e={e} />
-          <FicheForm key={`fiche-${e.id}-${e.ficheObservation.statut}`} e={e} />
           <FicheOrganisationForm key={`orga-${e.id}`} e={e} />
+          <FicheForm key={`fiche-${e.id}-${e.ficheObservation.statut}`} e={e} />
         </div>
       ) : (
         <div className="mt-5 space-y-5">
+          <FicheOrganisationForm key={`orga-${e.id}`} e={e} />
           {ficheRequise(e) && (
             <Card title="Ma fiche d'observation Com. Pro (DCG 1)" subtitle="Base de travail pour la Partie 2 du rapport" icon={MessagesSquare} actions={<StatutBadge statut={e.ficheObservation.statut} />}>
               {e.ficheObservation.statut === "Non déposé" ? <Callout tone="amber">Fiche non déposée en DCG 1 : rapprochez-vous de votre tuteur pédagogique.</Callout> : <FicheObservationView fiche={e.ficheObservation} />}
             </Card>
           )}
           {!ficheRequise(e) && <Callout tone="amber" title={e.statutInscription}>{e.statutInscription === "Dispensé BTS CG" ? "Vous êtes dispensé(e) de la fiche d'observation DCG 1. Votre Partie 2 s'appuie sur une situation observée lors de vos stages." : "Rattrapage P1/P2 : la Partie 2 s'appuie sur une situation observée pendant votre stage de mise à niveau."}</Callout>}
-          <FicheOrganisationForm key={`orga-${e.id}`} e={e} />
           <div className="grid gap-5 lg:grid-cols-2">
             <Journal key={`j-${e.id}`} e={e} />
             <Problematiques key={`pb-${e.id}`} e={e} />
