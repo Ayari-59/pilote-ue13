@@ -143,6 +143,22 @@ const etudiants: Etudiant[] = [
     tuteurPedagogiqueId: "t3",
     cv: doc("Validé", "CV_Manon_Girard.pdf"), lm: doc("Validé", "LM_Manon_Girard.pdf"),
     ficheObservation: ficheRemplie("Validé", "Cabinet Durand & Associés, mission de révision"),
+    ficheOrganisation: {
+      formeJuridique: "SARL d'expertise comptable", secteur: "Expertise comptable, conseil social et juridique aux TPE-PME", effectif: "14 salariés (juin 2026)",
+      chiffreAffaires: "1,2 M€ (exercice 2025)", clientele: "420 clients, surtout des TPE du commerce et de l'artisanat de la métropole",
+      sources: "Entretien avec l'expert-comptable associé (5 juin 2026) ; site du cabinet ; Infogreffe.",
+      organigramme: "Deux associés ; trois chefs de mission encadrent chacun un pôle (comptable, social, juridique) ; deux assistantes administratives rattachées aux associés.",
+      environnement: "Concurrence des plateformes comptables en ligne ; obligations de l'Ordre des experts-comptables ; facturation électronique à préparer pour 2026-2027.",
+      service: "Le pôle comptable tient la comptabilité et établit les comptes annuels des clients ; il transmet les éléments de paie au pôle social.",
+      interlocuteurs: "Chef de mission du pôle comptable (tuteur), deux collaborateurs comptables, l'associé en charge de la révision.",
+      outils: "Logiciel de production comptable, tableur, outil de GED, messagerie interne.", autonomie: "Saisie et lettrage seul(e) dès la 2e semaine ; révision toujours contrôlée par le chef de mission.",
+      missions: [
+        { id: "mi7a", niveau: "DCG1", mission: "Saisie des pièces d'achats et de ventes", periode: "semaines 1 à 3", ue: "UE 9", competence: "Rigueur, maîtrise du logiciel", difficulte: "Pièces incomplètes : liste des manquants envoyée au client" },
+        { id: "mi7b", niveau: "DCG2", mission: "Lettrage des comptes clients", periode: "semaines 1 et 2", ue: "UE 9", competence: "Analyse des écarts", difficulte: "Règlements non justifiés, résolus avec le chef de mission" },
+        { id: "mi7c", niveau: "DCG2", mission: "Préparation du dossier de révision (cycle fournisseurs)", periode: "semaines 3 à 5", ue: "UE 10", competence: "Contrôle par cycles, rédaction de feuilles de travail", difficulte: "" },
+      ],
+      majLe: "2026-07-03",
+    },
     rapport: { ...rapportVide(), partie1: { statut: "Validé", pages: 5 }, partie2: { statut: "Déposé", pages: 3 }, problematiques: [
       pb("pb7a", "Comment fiabiliser le processus de clôture mensuelle d'une PME industrielle ?", "UE 10", "Validée"),
       pb("pb7b", "Le tableau de bord comme outil de dialogue de gestion", "UE 11"),

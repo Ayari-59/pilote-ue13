@@ -1,5 +1,7 @@
 "use client";
 import { LienDocument } from "./Depot";
+import { FicheOrganisationView } from "./FicheOrganisation";
+import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
 import { useState, type ReactNode } from "react";
 import {
   CheckCircle2, RotateCcw, Award, Building2, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
@@ -280,6 +282,11 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
                   ))}
                 </div>
                 {pb && <p className="mt-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" /><span className="font-medium">Problématique :</span> {pb.intitule} <Badge tone="indigo">{pb.ue} · {libelleUE(pb.ue)}</Badge></p>}
+              </SectionFiche>
+            )}
+            {e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (
+              <SectionFiche titre="Mon organisation et mes missions (préparation de la Partie 1)" icone={Building2}>
+                <FicheOrganisationView fiche={e.ficheOrganisation} />
               </SectionFiche>
             )}
             {e.promo === "DCG3" && (
