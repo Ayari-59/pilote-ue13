@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock, FileCheck2, Download } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, stagesDe, today } from "@/lib/rules";
+import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, stagesDe, today, ouvertureFinStage } from "@/lib/rules";
 import type { Stage } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -83,7 +83,7 @@ function AFaire({ stages, choisir }: { stages: Stage[]; choisir: (stageId: strin
     const l: Tache[] = [];
     if (!st.contrat && st.conventionDoc && !st.conventionDoc.signatures.tuteur && !st.conventionManuelle && st.conventionDoc.signatures.etudiant)
       l.push({ id: st.id + "-conv", stageId: st.id, ancre: "tache-convention", titre: `Signer la convention de ${nom}`, detail: `${libelleStage(st)} · début le ${formatDate(st.dateDebut)}`, urgent: true, bouton: "Signer", icone: FileSignature });
-    if (st.dateDebut <= t && !st.evaluation)
+    if (ouvertureFinStage(st).evaluation <= t && !st.evaluation)
       l.push({ id: st.id + "-eval", stageId: st.id, ancre: "tache-evaluation", titre: `Évaluer ${nom}`, detail: `4 critères notés de 1 à 5 · fin le ${formatDate(st.dateFin)}`, urgent: st.dateFin <= t, bouton: "Évaluer", icone: Award });
     if (st.dateFin <= t && st.attestation.statut === "Manquante")
       l.push({ id: st.id + "-att", stageId: st.id, ancre: "tache-attestation", titre: `Signer l'attestation de ${nom}`, detail: `Indispensable pour créditer ${st.semaines} semaines`, urgent: true, bouton: "Signer", icone: PenLine });
@@ -133,6 +133,9 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
   const fp = dernierStage?.id === stage.id ? e.ficheProblematique : undefined;
   const evalComplete = ev.competencesTechniques && ev.postureCommunication && ev.autonomie && ev.appreciationGlobale;
   const signee = stage.attestation.statut !== "Manquante";
+  const ouv = ouvertureFinStage(stage);
+  const evalOuverte = !!stage.evaluation || today() >= ouv.evaluation;
+  const finOuverte = today() >= ouv.confirmation;
 
   return (
     <div className="grid gap-5 lg:grid-cols-3">
@@ -173,7 +176,10 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
         )}
 
         <Card className="scroll-mt-20" id="tache-evaluation" title={stage.contrat ? "Évaluation professionnelle de l'alternant" : "Évaluation professionnelle de fin de stage"} icon={Award} subtitle="Synchronisée immédiatement dans le dossier pluriannuel de l'étudiant"
-          actions={stage.evaluation ? <Badge tone="emerald" icon={CheckCircle2}>Transmise le {formatDate(stage.evaluation.date)}</Badge> : <Badge>À compléter</Badge>}>
+          actions={stage.evaluation ? <Badge tone="emerald" icon={CheckCircle2}>Transmise le {formatDate(stage.evaluation.date)}</Badge> : evalOuverte ? <Badge>À compléter</Badge> : <Badge icon={Lock}>À venir</Badge>}>
+          {!evalOuverte ? (
+            <p data-testid="evaluation-verrouillee" className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />Disponible à partir du {formatDate(ouv.evaluation)} (dernière semaine du stage) : l&apos;évaluation porte sur le stage effectué.</p>
+          ) : (<>
           <p className="mb-2 text-xs text-slate-500">1 = insuffisant · 3 = conforme aux attentes · 5 = excellent</p>
           <EvaluationEtoiles label="Compétences techniques (comptabilité, gestion, outils)" value={ev.competencesTechniques} onChange={(n) => setEv({ ...ev, competencesTechniques: n })} />
           <EvaluationEtoiles label="Posture professionnelle & communication" value={ev.postureCommunication} onChange={(n) => setEv({ ...ev, postureCommunication: n })} />
@@ -184,6 +190,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
             {!evalComplete && <span className="text-xs text-slate-500">Notez les 4 critères pour transmettre l&apos;évaluation.</span>}
             <Button icon={Award} disabled={!evalComplete} onClick={() => { actions.enregistrerEvaluation(stage.id, ev); toast("Évaluation transmise au dossier de l'étudiant"); }}>{stage.evaluation ? "Mettre à jour l'évaluation" : "Transmettre l'évaluation"}</Button>
           </div>
+          </>)}
         </Card>
 
         <Card className="scroll-mt-20" id="tache-attestation" title={stage.contrat ? "Fin de contrat et attestation de l'employeur" : "Fin de stage et attestation"} icon={PenLine} actions={<StatutBadge statut={stage.attestation.statut} />}>
@@ -195,6 +202,8 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
                   ? <>Attestation vérifiée par l&apos;équipe : {stage.semaines} semaines créditées. Compteur actuel : {semainesValidees(s, e)} / {REGLES.semainesMinimum} semaines.</>
                   : <>Les {stage.semaines} semaines seront créditées quand l&apos;équipe aura reçu et vérifié l&apos;attestation officielle signée.</>}
               </Callout>
+            ) : !finOuverte ? (
+              <p data-testid="fin-verrouillee" className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />Disponible à partir du {formatDate(ouv.confirmation)}, dernier jour {stage.contrat ? "du contrat" : "du stage"} : la fin ne peut être confirmée qu&apos;une fois effectuée.</p>
             ) : (
               <>
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">

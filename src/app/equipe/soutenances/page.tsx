@@ -136,9 +136,9 @@ function GrilleModal({ id, onClose }: { id: string; onClose: () => void }) {
   const total = Object.values(crit).reduce((a, b) => a + b, 0);
   const blocs = Array.from(new Set(CRITERES_SOUTENANCE.map((c) => c.bloc)));
   return (
-    <Modal open onClose={onClose} size="lg" title={`Grille d'évaluation — ${e?.prenom} ${e?.nom}`}
+    <Modal open onClose={onClose} size="lg" title={`Grille d'entraînement de l'établissement (soutenance blanche) — ${e?.prenom} ${e?.nom}`}
       footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => { actions.enregistrerGrille(so.id, { criteres: crit, commentaire: com }); toast(`Grille enregistrée : ${total}/${NOTE_MAX_SOUTENANCE}`); onClose(); }}>Enregistrer ({total}/{NOTE_MAX_SOUTENANCE})</Button></>}>
-      <Callout tone="amber">Barème propre à l&apos;établissement pour la soutenance blanche : le texte officiel ne publie pas de grille. Il couvre l&apos;exposé, l&apos;entretien et la maîtrise du programme de l&apos;UE 13, sur laquelle la commission peut interroger le candidat.</Callout>
+      <Callout tone="amber" title="Grille d'entraînement, pas une grille officielle">Barème propre à l&apos;établissement pour s&apos;entraîner. L&apos;arrêté du 4 août 2025 ne publie aucune grille et ne découpe pas l&apos;oral (1 h au plus) en exposé et entretien : les blocs ci-dessous servent seulement à structurer le retour du jury. La commission peut interroger le candidat sur le programme de l&apos;UE 13.</Callout>
       {blocs.map((b) => (
         <div key={b} className="mt-4">
           <p className="mb-2 text-xs font-semibold uppercase text-indigo-700">{b}</p>
@@ -169,7 +169,7 @@ function SyntheseModal({ id, onClose }: { id: string; onClose: () => void }) {
   const pb = e ? problematiqueRetenue(e) : undefined;
   const note = noteSoutenance(so) ?? 0;
   return (
-    <Modal open onClose={onClose} size="lg" title="Fiche synthèse — soutenance blanche"
+    <Modal open onClose={onClose} size="lg" title="Fiche synthèse — soutenance blanche (grille d'entraînement de l'établissement)"
       footer={<><Button variant="secondary" onClick={onClose}>Fermer</Button><Button icon={Printer} onClick={imprimerModale}>Imprimer / PDF</Button></>}>
       <div className="space-y-4 text-sm">
         <div className="flex items-start justify-between border-b border-slate-200 pb-3">

@@ -167,7 +167,7 @@ export const MODULES: { id: ModuleOptionnel; libelle: string; detail: string; ch
   { id: "cours", libelle: "Cours UE 13", detail: "Séquences, séances, QCM et devoirs pour l'équipe et les étudiants.", chemins: ["/equipe/cours", "/etudiant/cours"] },
   { id: "alternance", libelle: "Suivi des alternants", detail: "Page Alternants, entretiens de suivi et alertes d'entretien en retard. Les contrats restent enregistrés et comptés.", chemins: ["/equipe/alternance"] },
   { id: "visites", libelle: "Visites de stage", detail: "Répartition des visites entre professeurs, consignes et comptes rendus.", chemins: ["/equipe/visites"] },
-  { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'évaluation.", chemins: ["/equipe/soutenances"] },
+  { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'entraînement de l'établissement.", chemins: ["/equipe/soutenances"] },
   { id: "statistiques", libelle: "Statistiques", detail: "Tableaux et graphiques de pilotage de l'équipe.", chemins: ["/equipe/statistiques"] },
 ];
 export const moduleActif = (s: AppState, m: ModuleOptionnel) => parametresDe(s).modules?.[m] !== false;
@@ -467,6 +467,17 @@ export const semainesPlanifiees = (s: AppState, e: Etudiant) =>
   stagesDe(s, e.id).reduce((n, st) => n + st.semaines, 0);
 
 export const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Ouverture des actions de fin de stage pour le tuteur (audit U7) :
+ * évaluation à partir de la dernière semaine du stage (dès le début pour un contrat d'alternance),
+ * confirmation de fin de stage à partir du dernier jour.
+ */
+export function ouvertureFinStage(st: Pick<Stage, "dateDebut" | "dateFin" | "contrat">) {
+  const d = new Date(st.dateFin + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 6);
+  const evaluation = st.contrat ? st.dateDebut : (d.toISOString().slice(0, 10) < st.dateDebut ? st.dateDebut : d.toISOString().slice(0, 10));
+  return { evaluation, confirmation: st.dateFin };
+}
 
 export const stageTermine = (st: Stage) => st.dateFin <= today();
 

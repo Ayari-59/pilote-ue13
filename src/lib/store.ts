@@ -11,7 +11,7 @@ import type {
 import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
-import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites, partiesAttendues } from "./rules";
+import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites, partiesAttendues, ouvertureFinStage } from "./rules";
 import { accordTuteurAModifier } from "./ficheProblematique";
 import type { ListesEtablissement, NomListe, TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, DossierDevoir, SuiviPartie, TrameRapport } from "./types";
 
@@ -332,9 +332,14 @@ export const actions = {
   }),
   signerAttestationTuteur: (stageId: string, signataire: string) => update((d) => {
     const s = findStage(d, stageId);
+    if (today() < ouvertureFinStage(s).confirmation) return; // audit U7 : pas de confirmation avant la fin
     s.attestation = { statut: "Signée tuteur", dateSignature: now(), signataire };
   }),
-  enregistrerEvaluation: (stageId: string, ev: Omit<EvaluationStage, "date">) => update((d) => { findStage(d, stageId).evaluation = { ...ev, date: today() }; }),
+  enregistrerEvaluation: (stageId: string, ev: Omit<EvaluationStage, "date">) => update((d) => {
+    const s = findStage(d, stageId);
+    if (!s.evaluation && today() < ouvertureFinStage(s).evaluation) return; // audit U7
+    s.evaluation = { ...ev, date: today() };
+  }),
   setVisaConfidentialite: (stageId: string, visa: boolean) => update((d) => {
     const s = findStage(d, stageId);
     s.visaConfidentialite = visa;
