@@ -1,9 +1,9 @@
 "use client";
 // Parcours du rapport, une page par année : /equipe/dcg2 et /equipe/dcg3 (décision de Hamdi, 04/12/2026).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileText, Lightbulb, ShieldCheck, Eye, CheckCircle2, XCircle, Star, RotateCcw, MessagesSquare, UserCog } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { REGLES, pagination, conformiteSIEC, libelleUE, promoLabel, ficheRequise, formatDate } from "@/lib/rules";
+import { REGLES, pagination, conformiteSIEC, libelleUE, promoLabel, ficheRequise, formatDate, etapeProblematique, pisteChoisie, ETAPES_PROBLEMATIQUE } from "@/lib/rules";
 import type { Etudiant, StatutInscription } from "@/lib/types";
 import { Badge, Button, Card, PageHeader, SearchInput, StatutBadge, Tabs, Modal, toast, Callout, Select, EmptyState, cx } from "@/components/ui";
 import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSemaines } from "@/components/shared";
@@ -12,6 +12,9 @@ import { ValidationPlanProblematique } from "@/components/FicheProblematique";
 import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 
 type Onglet = "redaction" | "pb" | "conformite" | "entrants";
+const dcg3Init = (p: string) => p === "DCG3";
+/** Ordre d'affichage des élèves dans l'onglet problématiques : ce qui attend l'équipe d'abord */
+const PRIORITE_ETAPE: Record<string, number> = { "Plan déposé": 0, "Pistes proposées": 1, "Plan à revoir": 2, "Piste retenue": 3, "Pistes à proposer": 4, "Plan validé": 5 };
 const STATUTS: StatutInscription[] = ["Inscrit cursus complet", "Dispensé BTS CG", "Admis parallèle - Rattrapage P1/P2"];
 
 /** Parcours d'une année du rapport : DCG 2 (Parties 1 et 2, problématique) ou DCG 3 (Partie 3, conformité, statuts) */
@@ -22,6 +25,8 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
   const [dossier, setDossier] = useState<string | null>(null);
   const [partie, setPartie] = useState<{ id: string; p: "partie1" | "partie2" | "partie3" } | null>(null);
   const [onlyKo, setOnlyKo] = useState(false);
+  // Lien direct vers un onglet (ex. « Plans de la Partie 3 à valider » depuis le tableau de bord)
+  useEffect(() => { const o = new URLSearchParams(window.location.search).get("onglet"); if (o === "pb" || o === "redaction" || (dcg3Init(promo) && (o === "conformite" || o === "entrants"))) setTab(o as Onglet); }, [promo]);
 
   const dcg3 = promo === "DCG3";
   const base = s.etudiants.filter((e) => e.promo === promo)
@@ -80,22 +85,35 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
       )}
 
       {tab === "pb" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {base.map((e) => (
-            <Card key={e.id} id={`pistes-${e.id}`} title={`${e.prenom} ${e.nom}`} subtitle={`${promoLabel(e.promo)} · ${e.rapport.problematiques.length} / 3 pistes`}>
-              {e.rapport.problematiques.length === 0 ? <p className="text-sm text-slate-500">Aucune piste déposée.</p> : (
+        <>
+          <div className="mb-4"><Callout>
+            Une seule progression par élève : <b>{ETAPES_PROBLEMATIQUE.slice(1).join(" → ")}</b>. Une piste « Recevable » peut être traitée ; la piste « Retenue » devient le sujet et ouvre la fiche « Thème et problématique ». Dès que le plan est déposé, les pistes sont figées et c&apos;est le plan que vous validez.
+          </Callout></div>
+          <div className="grid gap-4 lg:grid-cols-2">
+          {[...base].sort((a, b) => PRIORITE_ETAPE[etapeProblematique(a)] - PRIORITE_ETAPE[etapeProblematique(b)]).map((e) => {
+            const etape = etapeProblematique(e);
+            const figees = !!e.ficheProblematique?.statutPlan;
+            return (
+            <Card key={e.id} id={`pistes-${e.id}`} title={`${e.prenom} ${e.nom}`} subtitle={`${promoLabel(e.promo)} · ${e.rapport.problematiques.length} / 3 pistes`}
+              actions={<Badge tone={etape === "Plan validé" ? "emerald" : etape === "Plan déposé" || etape === "Pistes proposées" ? "amber" : etape === "Plan à revoir" ? "rose" : "slate"}>{etape}</Badge>}>
+              {e.rapport.problematiques.length === 0 ? <p className="text-sm text-slate-500">Aucune piste déposée.</p> : figees ? (
+                <details className="rounded-lg border border-slate-200 p-3">
+                  <summary className="cursor-pointer text-sm text-slate-700">Pistes figées depuis le dépôt du plan ({e.rapport.problematiques.length})</summary>
+                  <ul className="mt-2 space-y-1 text-sm">{e.rapport.problematiques.map((p) => <li key={p.id} className="flex items-start justify-between gap-2"><span className="text-slate-700">{p.intitule} <span className="text-xs text-slate-500">({p.ue})</span></span><StatutBadge statut={p.statut === "Validée" ? "Recevable" : p.statut} /></li>)}</ul>
+                </details>
+              ) : (
                 <ul className="space-y-3">
                   {e.rapport.problematiques.map((p) => (
                     <li key={p.id} className={cx("rounded-lg border p-3", p.statut === "Retenue" ? "border-indigo-300 bg-indigo-50/50" : "border-slate-200")}>
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-medium text-slate-800">{p.intitule}</p>
-                        <StatutBadge statut={p.statut} />
+                        <StatutBadge statut={p.statut === "Validée" ? "Recevable" : p.statut} />
                       </div>
                       <p className="mt-1 text-xs text-slate-500">Rattachement : <Badge tone="sky">{p.ue} — {libelleUE(p.ue)}</Badge></p>
                       {p.commentaire && <p className="mt-1 text-xs italic text-amber-700">{p.commentaire}</p>}
                       <div className="mt-2 flex flex-wrap gap-1.5">
-                        <Button size="sm" variant="valider" icon={CheckCircle2} disabled={p.statut === "Validée"} onClick={() => actions.setStatutProblematique(e.id, p.id, "Validée")}>Valider</Button>
-                        <Button size="sm" variant="primary" icon={Star} disabled={p.statut === "Retenue"} onClick={() => { actions.setStatutProblematique(e.id, p.id, "Retenue"); toast("Problématique retenue pour la Partie 3"); }}>Retenir</Button>
+                        <Button size="sm" variant="primary" icon={Star} disabled={p.statut === "Retenue"} onClick={() => { actions.setStatutProblematique(e.id, p.id, "Retenue"); toast("Piste retenue : l'élève peut compléter sa fiche « Thème et problématique »"); }}>Retenir comme sujet</Button>
+                        <Button size="sm" variant="valider" icon={CheckCircle2} disabled={p.statut === "Validée"} onClick={() => actions.setStatutProblematique(e.id, p.id, "Validée")}>Recevable</Button>
                         <Button size="sm" variant="revoir" icon={RotateCcw} onClick={() => { const c = window.prompt("Commentaire de reformulation :", p.commentaire ?? ""); if (c !== null) actions.setStatutProblematique(e.id, p.id, "À revoir", c); }}>À revoir</Button>
                       </div>
                     </li>
@@ -108,9 +126,12 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
                   <div className="mt-3"><ValidationPlanProblematique e={e} /></div>
                 </details>
               )}
+              {!figees && pisteChoisie(e) && !e.ficheProblematique?.plan?.length && <p className="mt-3 text-xs text-slate-500">En attente : l&apos;élève complète sa fiche « Thème et problématique » et dépose son plan.</p>}
             </Card>
-          ))}
-        </div>
+            );
+          })}
+          </div>
+        </>
       )}
 
       {dcg3 && tab === "conformite" && (

@@ -40,7 +40,7 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
 
   return (
     <Card id="fiche-problematique" className="scroll-mt-20" title="Thème et problématique" icon={Lightbulb}
-      subtitle="Préparer la Partie 3 : du constat de terrain au plan validé par l'équipe"
+      subtitle="Étape 2 : de la piste retenue au plan de la Partie 3 validé par l'équipe"
       actions={<div className="flex items-center gap-1.5"><BadgeStatutPlan f={enregistree} /><Badge tone={av.remplis === av.total ? "emerald" : av.vide ? "slate" : "amber"}>{av.remplis} / {av.total}</Badge></div>}>
       {enregistree?.statutPlan === "À revoir" && (
         <Callout tone="amber" title="Plan à revoir">{enregistree.commentairePlan || "Votre tuteur pédagogique demande de retravailler le plan."}</Callout>

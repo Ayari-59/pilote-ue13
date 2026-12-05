@@ -34,7 +34,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   const mig = M.migrerGuidesFiche(ancien);
   const n2 = mig.guides.find((g) => g.id === 'DCG2'); const n3 = mig.guides.find((g) => g.id === 'DCG3');
   ok('migration : guide DCG 2 mis à jour (1er temps)', n2.dates.find((d) => d.id === 'd2-3').libelle.includes('1er temps') && n2.sections.find((s) => s.id === 'g2-a').contenu.some((t) => t.startsWith('En deux temps')));
-  ok('migration : échéance « 2e temps » ajoutée au guide DCG 3', n3.dates[0].id === 'd3-0' && mig.modifies.includes('DCG2') && mig.modifies.includes('DCG3'));
+  ok('migration : échéances « Partie 1, 2e temps » et « plan P3 validé » ajoutées au guide DCG 3', n3.dates[0].id === 'd3-0' && n3.dates[1].id === 'd3-p' && mig.modifies.includes('DCG2') && mig.modifies.includes('DCG3'));
   const perso = JSON.parse(JSON.stringify(ancien)); perso.find((g) => g.id === 'DCG2').dates.find((d) => d.id === 'd2-3').libelle = 'Partie 1 (date du lycée)';
   perso.find((g) => g.id === 'DCG3').dates[0].date = '2026-12-11';
   const mp = M.migrerGuidesFiche(perso);

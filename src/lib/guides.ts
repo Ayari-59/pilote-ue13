@@ -114,6 +114,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     sousTitre: "Troisième année : rédiger la Partie 3, vérifier la conformité du dossier avant inscription SIEC / Cyclades et préparer la soutenance.",
     dates: [
       { id: "d3-0", libelle: "Partie 1, 2e temps : organisation du stage de DCG 2 ajoutée (≤ 6 p. au total)", date: "2026-09-25" },
+      { id: "d3-p", libelle: "Plan de la Partie 3 validé par l'équipe (fiche « Thème et problématique »)", date: "2026-09-30" },
       { id: "d3-1", libelle: "Justification des 8 semaines de stage", date: "2026-12-18" },
       { id: "d3-2", libelle: "Dépôt V1 du rapport complet", date: "2026-10-16" },
       { id: "d3-3", libelle: "Dépôt V2", date: "2026-11-20" },

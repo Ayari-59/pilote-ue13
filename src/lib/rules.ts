@@ -497,9 +497,36 @@ export function controlePagination(p1: number, p2: number, p3: number) {
   return erreurs;
 }
 
-export const problematiqueRetenue = (e: Etudiant) =>
+/** Piste retenue par l'équipe (à défaut, une piste jugée recevable) */
+export const pisteRetenue = (e: Etudiant) =>
   e.rapport.problematiques.find((p) => p.statut === "Retenue") ??
   e.rapport.problematiques.find((p) => p.statut === "Validée");
+
+/** Sujet du rapport : la question et l'UE de la fiche « Thème et problématique » dès que le plan est déposé, sinon la piste retenue */
+export function problematiqueRetenue(e: Etudiant) {
+  const p = pisteRetenue(e);
+  const f = e.ficheProblematique;
+  if (f?.statutPlan && f.question?.trim() && f.uePrincipale)
+    return { ...(p ?? { id: "fiche", statut: "Retenue" as const }), intitule: f.question.trim(), ue: f.uePrincipale };
+  return p;
+}
+
+/** Une seule progression pour la problématique : des pistes au plan de la Partie 3 validé */
+export const ETAPES_PROBLEMATIQUE = ["Pistes à proposer", "Pistes proposées", "Piste retenue", "Plan déposé", "Plan à revoir", "Plan validé"] as const;
+export type EtapeProblematique = (typeof ETAPES_PROBLEMATIQUE)[number];
+export function etapeProblematique(e: Etudiant): EtapeProblematique {
+  const sp = e.ficheProblematique?.statutPlan;
+  if (sp === "Validé") return "Plan validé";
+  if (sp === "À revoir") return "Plan à revoir";
+  if (sp === "Déposé") return "Plan déposé";
+  if (pisteRetenue(e)) return "Piste retenue";
+  return e.rapport.problematiques.length ? "Pistes proposées" : "Pistes à proposer";
+}
+/** Piste retenue (ou plan déposé) : les pistes sont figées */
+export const pisteChoisie = (e: Etudiant) => ETAPES_PROBLEMATIQUE.indexOf(etapeProblematique(e)) >= 2;
+/** Sujet validé : plan de la Partie 3 validé par l'équipe ; dossiers antérieurs sans plan : piste retenue */
+export const sujetValide = (e: Etudiant) =>
+  (e.ficheProblematique?.plan?.length ? e.ficheProblematique.statutPlan === "Validé" : !!pisteRetenue(e));
 
 export const ficheRequise = (e: Etudiant) => e.statutInscription === "Inscrit cursus complet";
 
@@ -521,7 +548,7 @@ export function conformiteSIEC(s: AppState, e: Etudiant) {
     { id: "tot", libelle: `Développement ≤ ${REGLES.pagesMaxTotal} p., introduction et conclusion comprises (choix de l'établissement), hors annexes (${pag.total} p.)`, ok: pag.total > 0 && pag.okTotal },
     { id: "ia", libelle: "Annexe n° 1 « Usage de l'IA » (modèle SIEC, signée) au début du rapport", ok: e.rapport.annexeCharteIA },
     { id: "ano", libelle: "Anonymisation de l'établissement de formation", ok: e.rapport.anonymisation },
-    { id: "pb", libelle: "Problématique reliée à une UE validée", ok: !!problematiqueRetenue(e) },
+    { id: "pb", libelle: "Problématique reliée à une UE, plan de la Partie 3 validé par l'équipe", ok: sujetValide(e) },
     { id: "def", libelle: "Version définitive déposée", ok: derniere?.label === "Définitive" },
   ];
   return { points, pret: points.every((p) => p.ok), score: points.filter((p) => p.ok).length };
@@ -699,7 +726,7 @@ export type Gravite = "bloquant" | "attention";
 export interface Alerte {
   id: string;
   etudiantId: string;
-  type: "convention" | "attestation" | "entretien" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation" | "lieu" | "gratification";
+  type: "convention" | "attestation" | "entretien" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation" | "lieu" | "gratification" | "problematique";
   gravite: Gravite;
   message: string;
 }
@@ -766,6 +793,8 @@ export function calculerAlertes(s: AppState): Alerte[] {
       if (!pag.okTotal) depass.push(`Total ${pag.total}/${REGLES.pagesMaxTotal} p.`);
       if (depass.length) alertes.push({ id: `pag-${e.id}`, etudiantId: e.id, type: "pagination", gravite: "bloquant", message: `${nom} : non-conformité de pagination (${depass.join(", ")})` });
     }
+    if (e.ficheProblematique?.statutPlan === "Déposé")
+      alertes.push({ id: `plan-${e.id}`, etudiantId: e.id, type: "problematique", gravite: "attention", message: `${nom} : plan de la Partie 3 déposé le ${formatDate(e.ficheProblematique.deposeLe)}, à valider` });
     if (e.promo === "DCG3") {
       if (e.rapport.versions.length > 0 && !e.rapport.annexeCharteIA) {
         alertes.push({ id: `ia-${e.id}`, etudiantId: e.id, type: "charteIA", gravite: "bloquant", message: `${nom} : annexe n° 1 « Usage de l'IA » (modèle SIEC) absente du début du rapport` });

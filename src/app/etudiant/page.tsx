@@ -9,7 +9,7 @@ import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, preremplirFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
-  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente } from "@/lib/rules";
+  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, etapeProblematique, pisteChoisie, problematiqueRetenue } from "@/lib/rules";
 import type { AppState, Stage, Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -153,7 +153,6 @@ export default function PortailEtudiant() {
 function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: number): EtapeParcours[] {
   const conv = stages.some((st) => etatConvention(st) === "Signée");
   const fini = stages.some((st) => st.niveau === e.promo && stageTermine(st));
-  const pbOk = e.rapport.problematiques.some((x) => x.statut === "Validée" || x.statut === "Retenue");
   if (e.promo === "DCG1") return [
     { libelle: "CV et lettre", detail: "validés par l'équipe", fait: e.cv.statut === "Validé" && e.lm.statut === "Validé" },
     { libelle: "Candidatures", detail: `${nbCand} sur ${REGLES.candidaturesMinDCG1} minimum`, fait: nbCand >= REGLES.candidaturesMinDCG1 },
@@ -164,7 +163,7 @@ function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: numbe
   if (e.promo === "DCG2") return [
     { libelle: "Convention", detail: "signée par tous", fait: conv },
     { libelle: "Partie 1", detail: "du rapport validée", fait: e.rapport.partie1.statut === "Validé" },
-    { libelle: "Problématique", detail: "validée par l'équipe", fait: pbOk },
+    { libelle: "Problématique", detail: "piste retenue par l'équipe", fait: pisteChoisie(e) },
     { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG2} semaines`, fait: fini },
     { libelle: "Partie 2", detail: "du rapport validée", fait: e.rapport.partie2.statut === "Validé" },
   ];
@@ -352,19 +351,33 @@ function Problematiques({ e }: { e: Etudiant }) {
   const ues = uesProblematique(useAppState());
   const [f, setF] = useState<{ intitule: string; ue: UE }>({ intitule: "", ue: "UE 11" });
   const pbs = e.rapport.problematiques;
+  const etape = etapeProblematique(e);
+  const figees = !!e.ficheProblematique?.statutPlan;
+  const choisie = pisteChoisie(e);
+  const sujet = problematiqueRetenue(e);
+  const versFiche = (ev: React.MouseEvent) => { ev.preventDefault(); document.getElementById("fiche-problematique")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   return (
-    <Card title="Mes pistes de problématique" icon={Lightbulb} subtitle="3 pistes reliées à au moins une UE du DCG" actions={<Badge tone={pbs.length >= 3 ? "emerald" : "amber"}>{pbs.length} / 3</Badge>}>
+    <Card title="Mes pistes de problématique" icon={Lightbulb} subtitle="Étape 1 : 3 pistes reliées à au moins une UE du DCG ; l'équipe en retient une"
+      actions={<Badge tone={etape === "Plan validé" ? "emerald" : choisie ? "indigo" : pbs.length >= 3 ? "emerald" : "amber"}>{choisie ? etape : `${pbs.length} / 3`}</Badge>}>
+      {figees ? (
+        <div className="space-y-2 text-sm">
+          <p className="text-slate-700"><span className="font-medium">Sujet :</span> {sujet?.intitule} <span className="text-xs text-slate-500">({sujet?.ue})</span></p>
+          <p className="text-xs text-slate-500">Vos pistes sont figées depuis le dépôt de votre plan : la suite se passe dans la fiche « Thème et problématique ».</p>
+          <a href="#fiche-problematique" onClick={versFiche} className="inline-block text-sm font-medium text-indigo-700 hover:underline">Voir ma fiche et mon plan</a>
+        </div>
+      ) : <>
+      {choisie && <div className="mb-3"><Callout tone="emerald" title="Piste retenue">L&apos;équipe a retenu votre sujet. Étape 2 : complétez la fiche « Thème et problématique » et déposez votre plan. <a href="#fiche-problematique" onClick={versFiche} className="font-medium underline">Aller à la fiche</a></Callout></div>}
       <ul className="space-y-2">
         {pbs.map((p) => (
           <li key={p.id} className={cx("rounded-lg border p-2.5 text-sm", p.statut === "Retenue" ? "border-indigo-300 bg-indigo-50/60" : "border-slate-200")}>
             <div className="flex items-start justify-between gap-2"><span className="font-medium text-slate-800">{p.intitule}</span><StatutBadge statut={p.statut} /></div>
             <p className="mt-1 text-xs text-slate-500">{p.ue} — {libelleUE(p.ue)}</p>
             {p.commentaire && <p className="mt-1 text-xs italic text-amber-700">{p.commentaire}</p>}
-            {p.statut === "Proposée" && <button type="button" className="mt-1 text-xs text-rose-600 hover:underline" onClick={() => actions.supprimerProblematique(e.id, p.id)}>Retirer</button>}
+            {p.statut === "Proposée" && !choisie && <button type="button" className="mt-1 text-xs text-rose-600 hover:underline" onClick={() => actions.supprimerProblematique(e.id, p.id)}>Retirer</button>}
           </li>
         ))}
       </ul>
-      {pbs.length < 3 && (
+      {pbs.length < 3 && !choisie && (
         <form className="mt-3 space-y-2 rounded-lg bg-slate-50 p-3" onSubmit={(ev) => { ev.preventDefault(); if (f.intitule.trim()) { actions.ajouterProblematique(e.id, { intitule: f.intitule.trim(), ue: f.ue }); setF({ ...f, intitule: "" }); toast("Piste proposée"); } }}>
           <Field label="Intitulé de la problématique"><Input value={f.intitule} onChange={(ev) => setF({ ...f, intitule: ev.target.value })} placeholder="Comment… ? En quoi… ?" /></Field>
           <div className="flex gap-2">
@@ -373,6 +386,7 @@ function Problematiques({ e }: { e: Etudiant }) {
           </div>
         </form>
       )}
+      </>}
     </Card>
   );
 }

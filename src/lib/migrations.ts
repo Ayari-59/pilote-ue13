@@ -145,7 +145,7 @@ function migrerPartie1(g: Guide): Guide | null {
     return change ? { ...g, dates, sections } : null;
   }
   if (g.id === "DCG3" && !g.dates.some((d) => d.id === "d3-0") && memes(g.dates, PARTIE1_AVANT.datesDCG3))
-    return { ...g, dates: [structuredClone(neuf.dates.find((d) => d.id === "d3-0")!), ...g.dates] };
+    return { ...g, dates: [...neuf.dates.filter((d) => d.id === "d3-0" || d.id === "d3-p").map((d) => structuredClone(d)), ...g.dates] };
   return null;
 }
 
