@@ -57,7 +57,10 @@ export interface EvaluationStage {
   appreciationGlobale: number;
   commentaire: string;
   date: string;
+  ue13?: Record<string, number>; // compétences UE 13 observées (0 = non observé, 1 à 4 = niveaux décrits) — audit P5
 }
+/** Auto-positionnement de l'élève sur les compétences UE 13, en fin d'année (audit P9) */
+export interface AutoPositionnement { niveaux: Record<string, number>; commentaire?: string; date: string }
 
 export type RoleSignataire = "etudiant" | "tuteur" | "etablissement";
 
@@ -335,10 +338,13 @@ export interface Rapport {
   anonymisation: boolean; // établissement de formation anonymisé
 }
 
+export type EtiquetteJournal = "partie1" | "communication" | "problematique";
 export interface EntreeJournal {
   id: string;
   date: string;
   texte: string;
+  etiquette?: EtiquetteJournal; // audit P8
+  envoyeLe?: string; // date d'envoi vers la fiche correspondante
 }
 
 /** Sous-partie du plan de la Partie 3 proposé par l'appli puis adapté par l'élève */
@@ -346,6 +352,7 @@ export interface SousPartiePlan {
   id: string;
   titre: string;
   contenu: string; // ce que l'élève compte y montrer (idées, données, sources)
+  exemple?: string; // titre d'exemple proposé par SupStage : à reformuler avant dépôt (audit P3)
 }
 
 /** Fiche « Thème et problématique » : préparation de la Partie 3 (DCG 2 → DCG 3), plan validé par l'équipe */
@@ -388,6 +395,7 @@ export interface Etudiant {
   ficheObservation: FicheObservation;
   rapport: Rapport;
   journal: EntreeJournal[];
+  autoPositionnement?: Partial<Record<Promo, AutoPositionnement>>;
   checklistGuide: Record<string, boolean>;
   suiviCours?: {
     vues: string[];
@@ -589,7 +597,7 @@ export interface TextesEtablissement {
   accueilEtudiant?: string; accueilTuteur?: string;
 }
 
-export type ModuleOptionnel = "cours" | "alternance" | "visites" | "soutenances" | "statistiques";
+export type ModuleOptionnel = "cours" | "alternance" | "visites" | "soutenances" | "statistiques" | "autopositionnement";
 export interface IdentiteEtablissement {
   nom?: string; adresse?: string; codePostal?: string; ville?: string; uai?: string;
   telephone?: string; email?: string; siteWeb?: string;
@@ -608,6 +616,7 @@ export interface ListesEtablissement {
   problematique?: ListeEtablissement<{ key: string; titre: string; aide: string }>; // fiche « Thème et problématique »
   criteres?: ListeEtablissement<{ key: string; libelle: string; bloc: string; max: number }>;
   objetsEntretien?: ListeEtablissement<string>;
+  competencesUE13?: ListeEtablissement<{ key: string; libelle: string; observable: string }>; // évaluation du tuteur et auto-positionnement
 }
 export type NomListe = keyof ListesEtablissement;
 

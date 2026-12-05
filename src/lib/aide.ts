@@ -135,7 +135,7 @@ export const AIDES: Record<string, Aide> = {
       "« Valider » ou « À revoir » sur le CV et la lettre : votre commentaire apparaît chez l'élève.",
       "« Voir les candidatures » ouvre le suivi des démarches de l'élève.",
       "« Enregistrer un stage » crée le stage DCG 1 ; la convention se prépare ensuite dans « Conventions de stage ».",
-      "« Consulter » la fiche d'observation, puis validez-la.",
+      "« Consulter » la fiche d'observation pour suivre son avancement : l'élève la commence pendant le stage et la dépose à la rentrée de DCG 2 (validation depuis « Parcours DCG 2 »).",
     ],
     fenetres: [
       { nom: "Suivi des candidatures", texte: "Liste des entreprises contactées, canal, date et statut. L'objectif minimum est rappelé en haut." },
@@ -169,8 +169,10 @@ export const AIDES: Record<string, Aide> = {
     objectif: "Suivre la deuxième année du rapport de stage : rédaction des Parties 1 et 2 et choix de la problématique de la Partie 3.",
     etapes: [
       "« Suivi Parties 1 et 2 » : repérez l'état de chaque élève et le nombre de pages déclaré (en rouge hors limites).",
+      "Colonne « Fiche (stage DCG 1) » : la fiche d'observation du stage de DCG 1 est déposée à la rentrée (début octobre). Cliquez sur son statut pour la lire, puis « Valider » ou « À revoir » : elle sert de base à la Partie 2.",
       "Ouvrez une partie pour lire la version déposée, puis « Valider » ou « À revoir » avec un commentaire.",
       "« Pistes de problématiques » : « Retenir » celle qui sera travaillée en DCG 3, ou « À revoir » avec un commentaire. Sous les pistes, la fiche « Thème et problématique » de l'élève : « Valider le plan » ou « Plan à revoir » avec un commentaire.",
+      "Le plan de la Partie 3 suit l'une des trois structures proposées à l'élève (ou la sienne) ; un plan dont les titres d'exemple n'ont pas été reformulés ne peut pas être déposé.",
     ],
     astuces: ["Les versions déposées (fichiers) se retrouvent aussi dans « Rapports & plan › Rapports reçus »."],
   },
@@ -322,10 +324,11 @@ export const AIDES: Record<string, Aide> = {
     etapes: [
       "Regardez d'abord les « Prochaines échéances » et la « Progression réglementaire » (8 semaines de stage minimum sur le cursus).",
       "Déposez votre CV et votre lettre de motivation ; lisez le retour de l'équipe s'il y en a un.",
-      "DCG 1 : enregistrez chaque candidature (5 minimum), puis remplissez votre fiche d'observation.",
+      "DCG 1 : enregistrez chaque candidature (5 minimum), puis commencez votre fiche d'observation pendant le stage (décrire avec le QQOQCCP). Vous la finissez et la déposez à la rentrée de DCG 2.",
       "Convention : lisez-la, cochez le consentement, recopiez votre nom, puis « Signer électroniquement ». Votre tuteur signe ensuite, puis l'établissement.",
       "Pendant le stage : tenez votre journal de bord et complétez « Mon organisation et mes missions » (chiffres, organigramme, missions), la matière de la Partie 1 du rapport.",
-      "DCG 2 et 3 : proposez vos pistes de problématique, puis remplissez la fiche « Thème et problématique » (constat, question, faisabilité) et déposez le plan proposé pour qu'il soit validé ; déposez ensuite les versions de chaque partie du rapport.",
+      "DCG 2 et 3 : proposez vos pistes de problématique, puis remplissez la fiche « Thème et problématique » (constat, question, faisabilité) et déposez le plan pour qu'il soit validé ; déposez ensuite les versions de chaque partie du rapport.",
+      "Plan de la Partie 3 : choisissez une structure (diagnostic puis propositions, étude comparative ou évaluation d'un dispositif) ; SupStage propose des titres d'exemple construits à partir de vos réponses. Ce n'est pas un usage d'IA générative, mais chaque titre doit être reformulé avec vos mots avant le dépôt.",
     ],
     astuces: ["Un badge vert signifie validé, orange « à revoir » : lisez le commentaire de l'équipe.", "Les fichiers de plus de 5 Mo se déposent par un lien de partage (Drive, OneDrive…).", "Les boutons « Choisir dans Google Drive » et « Choisir dans OneDrive » remplissent le lien de partage automatiquement. Avec Google Drive, vérifiez ensuite que le fichier est bien partagé avec l'équipe."],
     faq: [

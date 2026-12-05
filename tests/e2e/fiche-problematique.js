@@ -26,8 +26,11 @@ const CLE = 'ue13-suivi-dcg-v5';
   ok('plan proposé : reprend UE, constat, enjeu et question', plan[0].titre.includes('Finance d') && plan[0].titre.includes('Contrôle de gestion')
     && plan[1].titre.includes('le délai client moyen') && plan[2].titre.includes('la trésorerie') && plan[3].contenu.includes(fiche.question));
   ok('fiche vide : 0 / 11', F.avancementFicheProblematique(undefined).remplis === 0 && F.avancementFicheProblematique(undefined).total === 11);
-  ok('fiche complète avec plan : 11 / 11 et plan déposable', F.avancementFicheProblematique({ ...fiche, plan }).remplis === 11 && F.planDeposable({ ...fiche, plan }));
-  ok('sans UE principale : plan non déposable', !F.planDeposable({ ...fiche, uePrincipale: undefined, plan }));
+  // Audit P3 : les titres proposés sont des exemples à reformuler avant dépôt
+  const reformule = plan.map((x, i) => ({ ...x, titre: `3.${i + 1} Titre reformulé par l'élève` }));
+  ok('fiche complète avec plan proposé tel quel : 11 / 11 mais non déposable (titres d\'exemple)', F.avancementFicheProblematique({ ...fiche, plan }).remplis === 11 && !F.planDeposable({ ...fiche, plan }) && F.titresNonReformules({ ...fiche, plan }).length === 4);
+  ok('titres reformulés : plan déposable', F.planDeposable({ ...fiche, plan: reformule }));
+  ok('sans UE principale : plan non déposable', !F.planDeposable({ ...fiche, uePrincipale: undefined, plan: reformule }));
   const e = { rapport: { problematiques: [{ id: 'a', intitule: 'Le tableau de bord', ue: 'UE 11', statut: 'Validée' }, { id: 'b', intitule: 'Comment fiabiliser la clôture mensuelle ?', ue: 'UE 10', statut: 'Retenue' }] } };
   ok('pré-remplissage depuis la piste retenue (question + UE)', F.ficheProblematiqueVide(e).question === 'Comment fiabiliser la clôture mensuelle ?' && F.ficheProblematiqueVide(e).uePrincipale === 'UE 10');
 
@@ -72,7 +75,12 @@ const CLE = 'ue13-suivi-dcg-v5';
   await carte.getByRole('button', { name: 'Proposer un plan' }).click(); await p.waitForTimeout(200);
   const titres = await carte.getByRole('textbox', { name: 'Titre' }).evaluateAll((els) => els.map((x) => x.value));
   ok('plan proposé : 4 sous-parties pré-remplies depuis la fiche', titres.length === 4 && titres[0].includes('Finance d') && titres[1].includes('le délai moyen de paiement') && titres[3].startsWith('3.4'));
+  ok('titres d\'exemple signalés « à reformuler »', await carte.getByTestId('titre-exemple').count() === 4);
+  await carte.getByRole('textbox', { name: 'Titre' }).nth(0).fill('3.1 Les délais de paiement : ce que disent la finance d\'entreprise et la loi LME');
+  await carte.getByRole('textbox', { name: 'Titre' }).nth(1).fill('3.2 Un délai moyen de 72 jours : diagnostic du service crédit client');
   await carte.getByRole('textbox', { name: 'Titre' }).nth(2).fill('3.3 Propositions : une procédure de relance graduée et des acomptes pour les gros clients');
+  ok('dépôt encore bloqué tant qu\'un titre d\'exemple reste', await deposer.isDisabled());
+  await carte.getByRole('textbox', { name: 'Titre' }).nth(3).fill('3.4 Conclusion : peut-on réduire les retards de moitié ?');
   ok('10 / 11 (accord du tuteur attendu) et dépôt possible', (await carte.innerText()).includes('10 / 11') && !(await deposer.isDisabled()));
   await sansCollant();
   await carte.screenshot({ path: SORTIE + '/1-eleve-fiche-problematique.png' });

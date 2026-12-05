@@ -7,7 +7,7 @@ import { actions, useAppState } from "@/lib/store";
 import { UES, promoLabel, libelleUE, listesValides, parametresDe, stagesDe } from "@/lib/rules";
 import {
   sectionsOrganisation, avancementFicheOrganisation, ficheOrganisationVide, missionComplete, CHAMPS_ORGANISATION,
-  deuxTempsPartie1, organisationsDesStages, type ChampOrganisation,
+  deuxTempsPartie1, organisationsDesStages, SECTIONS_DCG2, type ChampOrganisation,
 } from "@/lib/ficheOrganisation";
 import { Badge, Button, Callout, Card, Checkbox, Input, Select, Textarea, cx, toast } from "./ui";
 
@@ -30,13 +30,16 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
   });
   const [ouvert, setOuvert] = useState(false);
   const [vue, setVue] = useState<1 | 2>(1);
+  const [plusTard, setPlusTard] = useState(false);
   const { sections, missions } = useSections();
   const av = avancementFicheOrganisation(f, deux);
   const majMission = (id: string, patch: Partial<MissionFiche>) => setF({ ...f, missions: f.missions.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
   const enregistrer = () => { actions.enregistrerFicheOrganisation(e.id, f); toast("Fiche enregistrée"); };
   const valeur = (k: ChampOrganisation) => (vue === 1 ? f[k] : f.organisation2?.[k]) ?? "";
   const maj = (k: ChampOrganisation, v: string) => setF(vue === 1 ? { ...f, [k]: v } : { ...f, organisation2: { ...f.organisation2, [k]: v } });
-  const sectionsAffichees = vue === 2 && f.memeOrganisation ? sections.filter((x) => x.id === "service") : sections;
+  // DCG 1 : 1.1 et 1.4 seulement ; 1.2 et 1.3 facultatifs, à compléter en DCG 2 (audit P7)
+  const sectionsAffichees = vue === 2 && f.memeOrganisation ? sections.filter((x) => x.id === "service")
+    : !deux && !plusTard ? sections.filter((x) => !SECTIONS_DCG2.includes(x.id)) : sections;
   const libelleStage = (n: 1 | 2) => (n === 1 ? orgs.stage1 : n === 2 && f.memeOrganisation ? orgs.stage1 ?? orgs.stage2 : orgs.stage2);
 
   return (
@@ -47,7 +50,7 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-600">
             {av.vide ? "Notez sur place les chiffres, l'organigramme et vos missions : après le stage, ces informations sont difficiles à retrouver."
-              : deux ? `1er stage : ${av.champs1} / ${CHAMPS_ORGANISATION.length} informations · 2e stage${f.memeOrganisation ? " (même organisation)" : ""} : ${av.champs2} / ${av.total2} · ${f.missions.length} mission${f.missions.length > 1 ? "s" : ""} notée${f.missions.length > 1 ? "s" : ""}.`
+              : deux ? `1er stage : ${av.champs1} / ${av.total1} informations · 2e stage${f.memeOrganisation ? " (même organisation)" : ""} : ${av.champs2} / ${av.total2} · ${f.missions.length} mission${f.missions.length > 1 ? "s" : ""} notée${f.missions.length > 1 ? "s" : ""}.`
               : `${av.champs} information${av.champs > 1 ? "s" : ""} sur l'organisation et ${f.missions.length} mission${f.missions.length > 1 ? "s" : ""} notée${f.missions.length > 1 ? "s" : ""}.`}
           </p>
           <Button variant="secondary" icon={Building2} onClick={() => setOuvert(true)}>{av.vide ? "Remplir la fiche" : "Compléter la fiche"}</Button>
@@ -62,7 +65,7 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
                   <button key={n} type="button" aria-pressed={vue === n} onClick={() => setVue(n)}
                     className={cx("rounded-lg border px-3 py-2 text-left text-sm transition", vue === n ? "border-indigo-600 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")}>
                     <span className="block font-semibold">{n === 1 ? "1er stage (DCG 1)" : "2e stage (DCG 2)"}</span>
-                    <span className="block text-xs text-slate-600">{libelleStage(n) ?? "Organisation à préciser"}{n === 2 && f.memeOrganisation ? " · même organisation" : ""} · {n === 1 ? av.champs1 : av.champs2} / {n === 1 ? CHAMPS_ORGANISATION.length : av.total2}</span>
+                    <span className="block text-xs text-slate-600">{libelleStage(n) ?? "Organisation à préciser"}{n === 2 && f.memeOrganisation ? " · même organisation" : ""} · {n === 1 ? av.champs1 : av.champs2} / {n === 1 ? av.total1 : av.total2}</span>
                   </button>
                 ))}
               </div>
@@ -75,9 +78,15 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
               {f.memeOrganisation && <p className="mt-2 text-xs text-slate-600">L&apos;identité et la structure (1.1 et 1.2) sont déjà décrites au 1er stage : complétez-les si elles ont évolué, et décrivez ici votre service et votre place au 2e stage, en disant ce qui a changé (nouvelles tâches, plus d&apos;autonomie, autre service).</p>}
             </div>
           )}
+          {!deux && (
+            <div data-testid="dcg1-allege" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              <span>En DCG 1, notez l&apos;identité de l&apos;organisation (1.1) et vos missions (1.4). La structure (1.2) et le service (1.3) se complètent en DCG 2.</span>
+              <button type="button" className="font-medium text-indigo-700 hover:underline" aria-expanded={plusTard} onClick={() => setPlusTard(!plusTard)}>{plusTard ? "Masquer 1.2 et 1.3" : "Remplir aussi 1.2 et 1.3 (facultatif)"}</button>
+            </div>
+          )}
           {sectionsAffichees.map((sec) => (
             <section key={`${vue}-${sec.id}`} className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{sec.titre}{deux ? (vue === 1 ? " · 1er stage" : " · 2e stage") : ""}</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{sec.titre}{deux ? (vue === 1 ? " · 1er stage" : " · 2e stage") : SECTIONS_DCG2.includes(sec.id) ? " · facultatif en DCG 1" : ""}</h3>
               {sec.aide && <p className="text-xs text-slate-500">{sec.aide}</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 {sec.champs.map((c) => (

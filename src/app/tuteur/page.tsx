@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock, FileCheck2, Download } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, stagesDe, today, ouvertureFinStage } from "@/lib/rules";
+import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, stagesDe, today, ouvertureFinStage, COMPETENCES_UE13, NIVEAUX_UE13, ue13Complet } from "@/lib/rules";
 import type { Stage } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -84,7 +84,7 @@ function AFaire({ stages, choisir }: { stages: Stage[]; choisir: (stageId: strin
     if (!st.contrat && st.conventionDoc && !st.conventionDoc.signatures.tuteur && !st.conventionManuelle && st.conventionDoc.signatures.etudiant)
       l.push({ id: st.id + "-conv", stageId: st.id, ancre: "tache-convention", titre: `Signer la convention de ${nom}`, detail: `${libelleStage(st)} · début le ${formatDate(st.dateDebut)}`, urgent: true, bouton: "Signer", icone: FileSignature });
     if (ouvertureFinStage(st).evaluation <= t && !st.evaluation)
-      l.push({ id: st.id + "-eval", stageId: st.id, ancre: "tache-evaluation", titre: `Évaluer ${nom}`, detail: `4 critères notés de 1 à 5 · fin le ${formatDate(st.dateFin)}`, urgent: st.dateFin <= t, bouton: "Évaluer", icone: Award });
+      l.push({ id: st.id + "-eval", stageId: st.id, ancre: "tache-evaluation", titre: `Évaluer ${nom}`, detail: `Compétences UE 13 et 4 critères · fin le ${formatDate(st.dateFin)}`, urgent: st.dateFin <= t, bouton: "Évaluer", icone: Award });
     if (st.dateFin <= t && st.attestation.statut === "Manquante")
       l.push({ id: st.id + "-att", stageId: st.id, ancre: "tache-attestation", titre: `Signer l'attestation de ${nom}`, detail: `Indispensable pour créditer ${st.semaines} semaines`, urgent: true, bouton: "Signer", icone: PenLine });
     if (e?.ficheProblematique?.question?.trim() && !e.ficheProblematique.accordTuteur && stagesDe(s, e.id).slice(-1)[0]?.id === st.id)
@@ -124,6 +124,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
     autonomie: stage.evaluation?.autonomie ?? 0,
     appreciationGlobale: stage.evaluation?.appreciationGlobale ?? 0,
     commentaire: stage.evaluation?.commentaire ?? "",
+    ue13: stage.evaluation?.ue13 ?? {},
   });
   const [certif, setCertif] = useState(false);
   if (!e) return null;
@@ -131,7 +132,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
   // Le sujet se discute avec l'organisation du dernier stage de l'élève
   const dernierStage = stagesDe(s, e.id).slice(-1)[0];
   const fp = dernierStage?.id === stage.id ? e.ficheProblematique : undefined;
-  const evalComplete = ev.competencesTechniques && ev.postureCommunication && ev.autonomie && ev.appreciationGlobale;
+  const evalComplete = !!(ev.competencesTechniques && ev.postureCommunication && ev.autonomie && ev.appreciationGlobale) && ue13Complet(ev.ue13);
   const signee = stage.attestation.statut !== "Manquante";
   const ouv = ouvertureFinStage(stage);
   const evalOuverte = !!stage.evaluation || today() >= ouv.evaluation;
@@ -180,6 +181,27 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           {!evalOuverte ? (
             <p data-testid="evaluation-verrouillee" className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />Disponible à partir du {formatDate(ouv.evaluation)} (dernière semaine du stage) : l&apos;évaluation porte sur le stage effectué.</p>
           ) : (<>
+          <section data-testid="eval-ue13" className="mb-4 space-y-3">
+            <div>
+              <h4 className="text-sm font-semibold text-slate-800">Communication professionnelle (UE 13)</h4>
+              <p className="text-xs text-slate-500">Situez le stagiaire sur ce que vous avez observé. Choisissez « Non observé » si la situation ne s&apos;est pas présentée.</p>
+            </div>
+            {COMPETENCES_UE13.map((c) => (
+              <fieldset key={c.key} className="rounded-lg border border-slate-200 p-3">
+                <legend className="px-1 text-sm font-medium text-slate-800">{c.libelle}</legend>
+                <p className="mb-2 text-xs text-slate-500">{c.observable}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {NIVEAUX_UE13.map((n) => (
+                    <label key={n.valeur} title={n.detail} className={cx("cursor-pointer rounded-md px-2.5 py-1 text-xs ring-1 ring-inset", ev.ue13[c.key] === n.valeur ? (n.valeur === 0 ? "bg-slate-600 text-white ring-slate-600" : "bg-indigo-600 text-white ring-indigo-600") : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")}>
+                      <input type="radio" className="sr-only" name={`ue13-${stage.id}-${c.key}`} checked={ev.ue13[c.key] === n.valeur} onChange={() => setEv({ ...ev, ue13: { ...ev.ue13, [c.key]: n.valeur } })} />{n.libelle}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            <p className="text-xs text-slate-500">{NIVEAUX_UE13.filter((n) => n.valeur).map((n) => `${n.libelle} : ${n.detail.toLowerCase()}`).join(" · ")}</p>
+          </section>
+          <h4 className="text-sm font-semibold text-slate-800">Appréciation générale</h4>
           <p className="mb-2 text-xs text-slate-500">1 = insuffisant · 3 = conforme aux attentes · 5 = excellent</p>
           <EvaluationEtoiles label="Compétences techniques (comptabilité, gestion, outils)" value={ev.competencesTechniques} onChange={(n) => setEv({ ...ev, competencesTechniques: n })} />
           <EvaluationEtoiles label="Posture professionnelle & communication" value={ev.postureCommunication} onChange={(n) => setEv({ ...ev, postureCommunication: n })} />
@@ -187,7 +209,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           <EvaluationEtoiles label="Appréciation globale" value={ev.appreciationGlobale} onChange={(n) => setEv({ ...ev, appreciationGlobale: n })} />
           <div className="mt-3"><Field label="Commentaire libre"><Textarea rows={3} value={ev.commentaire} onChange={(x) => setEv({ ...ev, commentaire: x.target.value })} placeholder="Points forts, axes de progrès…" /></Field></div>
           <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
-            {!evalComplete && <span className="text-xs text-slate-500">Notez les 4 critères pour transmettre l&apos;évaluation.</span>}
+            {!evalComplete && <span className="text-xs text-slate-500">Situez chaque compétence UE 13 et notez les 4 critères pour transmettre l&apos;évaluation.</span>}
             <Button icon={Award} disabled={!evalComplete} onClick={() => { actions.enregistrerEvaluation(stage.id, ev); toast("Évaluation transmise au dossier de l'étudiant"); }}>{stage.evaluation ? "Mettre à jour l'évaluation" : "Transmettre l'évaluation"}</Button>
           </div>
           </>)}

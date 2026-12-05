@@ -13,7 +13,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   const R = chargerTs('src/lib/rapport.ts');
   ok('sections 1.1 à 1.3 reliées aux blocs du plan de la Partie 1', F.SECTIONS_FICHE_ORGANISATION.map((s) => s.bloc).join() === 'p1-org,p1-structure,p1-service'
     && F.SECTIONS_FICHE_ORGANISATION.every((s) => R.trameRapportDefaut().parties.find((p) => p.id === 'partie1').blocs.some((b) => b.id === s.bloc)));
-  ok('fiche vide : 0 / 13', F.avancementFicheOrganisation(undefined).remplis === 0 && F.avancementFicheOrganisation(undefined).total === 13 && F.avancementFicheOrganisation(undefined).vide);
+  ok('fiche vide en DCG 1 : 0 / 7 (audit P7 : 1.1 + missions)', F.avancementFicheOrganisation(undefined).remplis === 0 && F.avancementFicheOrganisation(undefined).total === 7 && F.avancementFicheOrganisation(undefined).vide);
   const m = (i, ue) => ({ id: 'm' + i, niveau: 'DCG2', mission: 'Mission ' + i, periode: 'S1', ue, competence: 'Rigueur', difficulte: '' });
   ok('mission sans UE : incomplète', !F.missionComplete(m(1)));
   ok('3 missions complètes : le critère « missions » est atteint', F.avancementFicheOrganisation({ missions: [m(1, 'UE 9'), m(2, 'UE 10'), m(3, 'UE 11')] }).remplis === 1);
@@ -31,10 +31,13 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
 
   // DCG 1 (Léa) : fiche vide, remplissage
   const carte = p.locator('#fiche-organisation');
-  ok('DCG 1 : carte « Mon organisation et mes missions » présente', await carte.count() === 1 && (await carte.innerText()).includes('0 / 13'));
+  ok('DCG 1 : carte « Mon organisation et mes missions » présente', await carte.count() === 1 && (await carte.innerText()).includes('0 / 7'));
   await carte.getByRole('button', { name: 'Remplir la fiche' }).click(); await p.waitForTimeout(300);
   const t = await carte.innerText();
-  ok('sections 1.1 à 1.4 affichées', ['1.1 L\'organisation', '1.2 Structure', '1.3 Le service', '1.4 Missions'].every((x) => t.toLowerCase().includes(x.toLowerCase())));
+  ok('DCG 1 : sections 1.1 et 1.4 affichées, 1.2 et 1.3 en facultatif', ['1.1 L\'organisation', '1.4 Missions'].every((x) => t.toLowerCase().includes(x.toLowerCase())) && !t.toLowerCase().includes('1.2 structure'));
+  await carte.getByRole('button', { name: /Remplir aussi 1\.2 et 1\.3/ }).click(); await p.waitForTimeout(200);
+  const t2 = (await carte.innerText()).toLowerCase();
+  ok('sections 1.1 à 1.4 affichées après « Remplir aussi »', ['1.1 L\'organisation', '1.2 Structure', '1.3 Le service', '1.4 Missions'].every((x) => t2.includes(x.toLowerCase())));
   await carte.getByLabel('Forme juridique').fill('SAS');
   await carte.getByLabel('Effectif').fill('25 salariés');
   await carte.getByLabel('Sources').fill('Entretien avec la tutrice, 4 juin');
@@ -54,7 +57,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   const lea = s.etudiants.find((e) => e.id === s.session.etudiantId);
   ok('enregistrée : 3 champs + 3 missions (stage DCG 1 par défaut)', lea.ficheOrganisation.formeJuridique === 'SAS' && lea.ficheOrganisation.missions.length === 3
     && lea.ficheOrganisation.missions.every((x) => x.niveau === 'DCG1' && x.ue === 'UE 9') && !!lea.ficheOrganisation.majLe);
-  ok('compteur : 4 / 13 (3 informations + missions)', (await carte.innerText()).includes('4 / 13'));
+  ok('compteur : 4 / 7 (3 informations + missions)', (await carte.innerText()).includes('4 / 7'));
   // suppression d'une mission
   await carte.getByRole('button', { name: 'Supprimer la mission 3' }).click();
   await carte.getByRole('button', { name: 'Enregistrer' }).click(); await p.waitForTimeout(300);

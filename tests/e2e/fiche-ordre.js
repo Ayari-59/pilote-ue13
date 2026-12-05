@@ -31,8 +31,8 @@ const croissant = (t) => t.every((x) => x >= 0) && t.every((x, i) => i === 0 || 
   ok('DCG 1 : « Mon organisation » avant la fiche d\'observation', croissant(await positions(['#fiche-organisation', '#fiche'])));
   // DCG 2 (Manon) : organisation, observation, thème et problématique
   await session('e7'); await p.reload(); await p.waitForTimeout(1200);
-  const obs = await p.evaluate(() => { const h = [...document.querySelectorAll('main h2, main h3, main p')].find((x) => /ma fiche d'observation com\. pro/i.test(x.textContent)); return h ? h.getBoundingClientRect().top + window.scrollY : -1; });
-  const [o, pb] = await positions(['#fiche-organisation', '#fiche-problematique']);
+  // En DCG 2, la fiche d'observation du stage DCG 1 est le formulaire #fiche (dépôt à la rentrée de DCG 2)
+  const [o, obs, pb] = await positions(['#fiche-organisation', '#fiche', '#fiche-problematique']);
   ok('DCG 2 : organisation, observation, thème et problématique', croissant([o, obs, pb]));
   await p.addStyleTag({ content: '.sticky{position:static!important}' });
   await p.screenshot({ path: SORTIE + '/1-parcours-dcg2-ordre.png', clip: { x: 0, y: o - 20, width: 1440, height: Math.min(pb - o + 260, 3000) }, fullPage: true }).catch((e) => console.log(e.message));

@@ -149,11 +149,52 @@ function migrerPartie1(g: Guide): Guide | null {
   return null;
 }
 
+/** Fiche d'observation du stage DCG 1 déposée à la rentrée de DCG 2 (05/12/2026) : textes livrés auparavant */
+export const DEPOT_FICHE_AVANT = {
+  d15: "Dépôt attestation employeur + fiche d'observation Com. Pro",
+  c16: "J'ai déposé ma fiche d'observation Com. Pro (décrire, analyser, préconiser)",
+  g1dApres: "Ces trois temps correspondent aux trois sections de la Partie 2 du rapport en DCG 2 (présentation, analyse, préconisations).",
+} as const;
+
+function migrerDepotFiche(g: Guide): Guide | null {
+  const neuf = GUIDES_INITIAUX.find((x) => x.id === g.id);
+  if (!neuf) return null;
+  if (g.id === "DCG1") {
+    let change = false;
+    const d15 = neuf.dates.find((x) => x.id === "d1-5")!.libelle;
+    const c16 = neuf.checklist.find((x) => x.id === "c1-6")!.libelle;
+    const calendrier = neuf.sections.find((x) => x.id === "g1-d")!.contenu.find((t) => t.startsWith("Calendrier :"))!;
+    const dates = g.dates.map((d) => (d.id === "d1-5" && d.libelle === DEPOT_FICHE_AVANT.d15 ? (change = true, { ...d, libelle: d15 }) : d));
+    const checklist = g.checklist.map((c) => (c.id === "c1-6" && c.libelle === DEPOT_FICHE_AVANT.c16 ? (change = true, { ...c, libelle: c16 }) : c));
+    const sections = g.sections.map((s) => {
+      if (s.id !== "g1-d" || s.contenu.includes(calendrier)) return s;
+      const i = s.contenu.indexOf(DEPOT_FICHE_AVANT.g1dApres);
+      if (i < 0) return s;
+      change = true;
+      return { ...s, contenu: [...s.contenu.slice(0, i + 1), calendrier, ...s.contenu.slice(i + 1)] };
+    });
+    return change ? { ...g, dates, checklist, sections } : null;
+  }
+  if (g.id === "DCG2") {
+    const d20 = neuf.dates.find((x) => x.id === "d2-0")!;
+    const c20 = neuf.checklist.find((x) => x.id === "c2-0")!;
+    const ajD = !g.dates.some((d) => d.id === "d2-0");
+    const ajC = !g.checklist.some((c) => c.id === "c2-0");
+    if (!ajD && !ajC) return null;
+    return { ...g,
+      dates: ajD ? [{ ...d20 }, ...g.dates] : g.dates,
+      checklist: ajC ? [{ ...c20 }, ...g.checklist] : g.checklist };
+  }
+  return null;
+}
+
 /** Guides : renvoie les guides mis à jour et la liste des identifiants modifiés */
 export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies: string[] } {
   const n = actuel(); const modifies: string[] = [];
-  const res = guides.map((g) => {
-    if (g.id === "DCG2" || g.id === "DCG3") { const m = migrerPartie1(g); if (m) modifies.push(g.id); return m ?? g; }
+  const res = guides.map((g0) => {
+    const g = migrerDepotFiche(g0) ?? g0;
+    const depot = g !== g0;
+    if (g.id === "DCG2" || g.id === "DCG3") { const m = migrerPartie1(g); if (m || depot) modifies.push(g.id); return m ?? g; }
     if (g.id !== "DCG1") return g;
     let change = false;
     const sections = g.sections.map((s) => {
@@ -163,7 +204,7 @@ export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies:
       return { ...s2, contenu };
     });
     const checklist = g.checklist.map((c) => (c.id === "c1-6" && ANCIENNES_VERSIONS.some((v) => v.c16 === c.libelle) ? (change = true, { ...c, libelle: n.c16 }) : c));
-    if (!change) return g;
+    if (!change) { if (depot) modifies.push(g.id); return g; }
     modifies.push(g.id);
     return { ...g, sections, checklist };
   });

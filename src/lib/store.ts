@@ -13,7 +13,7 @@ import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
 import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites, partiesAttendues, ouvertureFinStage } from "./rules";
 import { accordTuteurAModifier } from "./ficheProblematique";
-import type { ListesEtablissement, NomListe, TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, DossierDevoir, SuiviPartie, TrameRapport } from "./types";
+import type { AutoPositionnement, EtiquetteJournal, ListesEtablissement, NomListe, TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, DossierDevoir, SuiviPartie, TrameRapport } from "./types";
 
 const STORAGE_KEY = "ue13-suivi-dcg-v5";
 const ANCIENNE_CLE = "ue13-suivi-dcg-v4";
@@ -439,7 +439,41 @@ export const actions = {
   }),
 
   // Journal
-  ajouterJournal: (etudiantId: string, texte: string) => update((d) => { findEtu(d, etudiantId).journal.unshift({ id: uid("j"), date: today(), texte }); }),
+  ajouterJournal: (etudiantId: string, texte: string, etiquette?: EtiquetteJournal) => update((d) => { findEtu(d, etudiantId).journal.unshift({ id: uid("j"), date: today(), texte, ...(etiquette ? { etiquette } : {}) }); }),
+  enregistrerAutoPositionnement: (etudiantId: string, promo: Promo, a: Omit<AutoPositionnement, "date">) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    (e.autoPositionnement ??= {})[promo] = { ...a, date: today() };
+  }),
+  etiqueterJournal: (etudiantId: string, id: string, etiquette?: EtiquetteJournal) => update((d) => {
+    const j = findEtu(d, etudiantId).journal.find((x) => x.id === id);
+    if (j) j.etiquette = etiquette;
+  }),
+  /** Envoie une entrée étiquetée vers la fiche correspondante (audit P8) : mission (Partie 1), notes de la Partie 2, constat (Partie 3) */
+  envoyerJournal: (etudiantId: string, id: string) => update((d) => {
+    const e = findEtu(d, etudiantId);
+    const j = e.journal.find((x) => x.id === id);
+    if (!j?.etiquette || j.envoyeLe) return;
+    const date = j.date.split("-").reverse().join("/");
+    if (j.etiquette === "partie1") {
+      const f = (e.ficheOrganisation ??= { missions: [] });
+      // Mission rattachée au stage de l'entrée : celui en cours à cette date, sinon le dernier terminé (l'après-stage DCG 1 se fait en DCG 2)
+      const stages = d.stages.filter((st) => st.etudiantId === e.id).sort((a, b) => a.dateDebut.localeCompare(b.dateDebut));
+      const st = stages.find((x) => x.dateDebut <= j.date && j.date <= x.dateFin) ?? stages.filter((x) => x.dateFin <= j.date).slice(-1)[0];
+      f.missions.push({ id: uid("m"), niveau: st?.niveau ?? e.promo, mission: j.texte, periode: date, competence: "", difficulte: "" });
+      f.majLe = today();
+    } else if (j.etiquette === "communication") {
+      const suivi = (e.suiviRapport ??= {});
+      const sp = suivi.partie2 ?? { etat: "a-faire", verifs: {} };
+      sp.notes = [sp.notes?.trim(), `${date} : ${j.texte}`].filter(Boolean).join("\n");
+      sp.majLe = now();
+      suivi.partie2 = sp;
+    } else {
+      const f = (e.ficheProblematique ??= { plan: [] });
+      f.constat = [f.constat?.trim(), `${date} : ${j.texte}`].filter(Boolean).join("\n");
+      f.majLe = today();
+    }
+    j.envoyeLe = today();
+  }),
   supprimerJournal: (etudiantId: string, id: string) => update((d) => { const e = findEtu(d, etudiantId); e.journal = e.journal.filter((j) => j.id !== id); }),
 
   // Rapport
