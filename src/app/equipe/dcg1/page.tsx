@@ -6,9 +6,10 @@ import { actions, useAppState } from "@/lib/store";
 import { REGLES, stagesDe, formatDate, stageTermine, avancementFiche } from "@/lib/rules";
 import type { Etudiant, StatutValidation, StatutCandidature } from "@/lib/types";
 import { Badge, Button, Card, FilterChips, PageHeader, SearchInput, StatutBadge, Tabs, Modal, EmptyState, toast, Field, Input, Select, Callout } from "@/components/ui";
-import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSemaines } from "@/components/shared";
+import { DossierEtudiantModal, ValidationControl, JaugeSemaines } from "@/components/shared";
 import { VerificationAttestation } from "@/components/Attestation";
 import { StageFormModal } from "@/components/StageFormModal";
+import { FicheObservationModal } from "@/components/FicheObservationModal";
 import { BadgeConvention } from "@/components/Convention";
 import Link from "next/link";
 import { BadgeAlternant } from "@/components/Alternance";
@@ -184,27 +185,11 @@ export default function ParcoursDCG1() {
         </Card>
       )}
 
-      <FicheModal etudiantId={fiche} onClose={() => setFiche(null)} />
+      <FicheObservationModal etudiantId={fiche} onClose={() => setFiche(null)} />
       <CrmModal etudiantId={crm} onClose={() => setCrm(null)} />
       <StageFormModal etudiantId={stageForm} niveau="DCG1" onClose={() => setStageForm(null)} />
       <DossierEtudiantModal s={s} etudiantId={dossier} onClose={() => setDossier(null)} />
     </div>
-  );
-}
-
-function FicheModal({ etudiantId, onClose }: { etudiantId: string | null; onClose: () => void }) {
-  const s = useAppState();
-  const e = s.etudiants.find((x) => x.id === etudiantId);
-  if (!e) return null;
-  return (
-    <Modal open onClose={onClose} size="lg" title={`Fiche d'observation Com. Pro — ${e.prenom} ${e.nom}`}>
-      <Callout title="Passerelle vers la Partie 2">Une fois validée, cette fiche est rappelée à l&apos;étudiant en DCG 2 comme base de la Partie 2 du rapport (≤ 4 pages).</Callout>
-      <div className="mt-4"><FicheObservationView fiche={e.ficheObservation} /></div>
-      <div className="mt-4 border-t border-slate-100 pt-4">
-        <ValidationControl statut={e.ficheObservation.statut} commentaire={e.ficheObservation.commentaire}
-          onValidate={(st, c) => { actions.validerFiche(e.id, st, c); toast(`Fiche : ${st}`); if (st === "Validé") onClose(); }} />
-      </div>
-    </Modal>
   );
 }
 

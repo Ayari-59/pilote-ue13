@@ -40,7 +40,7 @@ export default function PortailEtudiant() {
         { l: "Fiche Com. Pro", st: e.ficheObservation.statut, a: "fiche" },
       ]
     : [
-        ...(ficheRequise(e) ? [{ l: "Fiche Com. Pro DCG 1", st: e.ficheObservation.statut }] : []),
+        ...(ficheRequise(e) ? [{ l: "Fiche Com. Pro (stage DCG 1)", st: e.ficheObservation.statut, ...(e.promo === "DCG2" ? { a: "fiche" } : {}) }] : []),
         { l: `Partie 1 (${pag.p1} p.)`, st: e.rapport.partie1.statut },
         { l: `Partie 2 (${pag.p2} p.)`, st: e.rapport.partie2.statut },
         ...(e.promo === "DCG3" ? [{ l: `Partie 3 (${pag.p3} p.)`, st: e.rapport.partie3.statut }] : []),
@@ -129,9 +129,10 @@ export default function PortailEtudiant() {
       ) : (
         <div className="mt-5 space-y-5">
           <FicheOrganisationForm key={`orga-${e.id}-${envoyes(e, "partie1")}`} e={e} />
-          {ficheRequise(e) && (
+          {ficheRequise(e) && e.promo === "DCG2" && <FicheForm key={`fiche-${e.id}-${e.ficheObservation.statut}`} e={e} />}
+          {ficheRequise(e) && e.promo !== "DCG2" && (
             <Card title="Ma fiche d'observation Com. Pro (DCG 1)" subtitle="Base de travail pour la Partie 2 du rapport" icon={MessagesSquare} actions={<StatutBadge statut={e.ficheObservation.statut} />}>
-              {e.ficheObservation.statut === "Non déposé" ? <Callout tone="amber">Fiche non déposée en DCG 1 : rapprochez-vous de votre tuteur pédagogique.</Callout> : <FicheObservationView fiche={e.ficheObservation} />}
+              {e.ficheObservation.statut === "Non déposé" ? <Callout tone="amber">Fiche non déposée en DCG 2 : rapprochez-vous de votre tuteur pédagogique.</Callout> : <FicheObservationView fiche={e.ficheObservation} />}
             </Card>
           )}
           {!ficheRequise(e) && <Callout tone="amber" title={e.statutInscription}>{e.statutInscription === "Dispensé BTS CG" ? "Vous êtes dispensé(e) de la fiche d'observation DCG 1. Votre Partie 2 s'appuie sur une situation observée lors de vos stages." : "Rattrapage P1/P2 : la Partie 2 s'appuie sur une situation observée pendant votre stage de mise à niveau."}</Callout>}
@@ -161,9 +162,10 @@ function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: numbe
     { libelle: "Candidatures", detail: `${nbCand} sur ${REGLES.candidaturesMinDCG1} minimum`, fait: nbCand >= REGLES.candidaturesMinDCG1 },
     { libelle: "Convention", detail: "signée par tous", fait: conv },
     { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG1} semaines en juin`, fait: fini },
-    { libelle: "Fiche Com. Pro", detail: "à déposer après le stage", fait: e.ficheObservation.statut === "Validé" || e.ficheObservation.statut === "Déposé" },
+    { libelle: "Fiche Com. Pro", detail: "commencée pendant le stage, déposée en DCG 2", fait: e.ficheObservation.statut !== "Non déposé" || avancementFiche(e.ficheObservation, true).remplies > 0 },
   ];
   if (e.promo === "DCG2") return [
+    ...(ficheRequise(e) ? [{ libelle: "Fiche Com. Pro", detail: "du stage de DCG 1, déposée début octobre", fait: e.ficheObservation.statut === "Validé" || e.ficheObservation.statut === "Déposé" }] : []),
     { libelle: "Convention", detail: "signée par tous", fait: conv },
     { libelle: "Partie 1", detail: "du rapport validée", fait: e.rapport.partie1.statut === "Validé" },
     { libelle: "Problématique", detail: "piste retenue par l'équipe", fait: pisteChoisie(e) },
@@ -252,6 +254,7 @@ function MesCandidatures({ e }: { e: Etudiant }) {
 
 function FicheForm({ e }: { e: Etudiant }) {
   const fo = e.ficheObservation;
+  const enDCG1 = e.promo === "DCG1";
   const verrouInitial = fo.statut === "Validé" || fo.statut === "Déposé";
   // Ancienne fiche à reprendre : son contenu est recopié dans les rubriques actuelles correspondantes
   const [reprise] = useState(() => (verrouInitial ? { contenu: contenuFiche(fo), repris: [] as RubriqueKey[] } : preremplirFiche(fo)));
@@ -279,16 +282,16 @@ function FicheForm({ e }: { e: Etudiant }) {
   );
   return (
     <Card id="fiche" className="scroll-mt-20" title="Fiche d'observation d'une situation de communication professionnelle" icon={MessagesSquare}
-      subtitle="Décrire (QQOQCCP), analyser, préconiser : la trame de la Partie 2 du rapport en DCG 2" actions={<StatutBadge statut={fo.statut} />}>
+      subtitle={enDCG1 ? "Commencée pendant le stage (décrire avec le QQOQCCP), finie et déposée à la rentrée de DCG 2 : la trame de la Partie 2" : "Situation observée pendant le stage de DCG 1 : analyser, préconiser, puis déposer début octobre. C'est la trame de la Partie 2"} actions={<StatutBadge statut={fo.statut} />}>
       {!ouvert ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-600">{verrou ? (fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${av.remplies} rubrique${av.remplies > 1 ? "s" : ""} complétée${av.remplies > 1 ? "s" : ""} sur ${av.total}.`} À rédiger après une situation observée pendant le stage.</p>
+          <p className="text-sm text-slate-600">{verrou ? (fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${av.remplies} rubrique${av.remplies > 1 ? "s" : ""} complétée${av.remplies > 1 ? "s" : ""} sur ${av.total}.`} {enDCG1 ? "Pendant le stage, notez la situation et décrivez-la (QQOQCCP) ; l'analyse et les préconisations se finissent à la rentrée de DCG 2." : "Finissez l'analyse et les préconisations, puis déposez la fiche : l'équipe la valide avant la rédaction de la Partie 2."}</p>
           <Button variant="secondary" icon={MessagesSquare} onClick={() => setOuvert(true)}>{verrou ? "Voir la fiche" : av.remplies ? "Reprendre la fiche" : "Remplir la fiche"}</Button>
         </div>
       ) : <>
       {fo.commentaire && <div className="mb-3"><Callout tone={fo.statut === "Validé" ? "emerald" : "amber"} title="Retour de l'équipe">{fo.commentaire}</Callout></div>}
       {verrou ? <>
-        <div className="mb-3"><Callout icon={Lock}>{fo.statut === "Validé" ? "Fiche validée : elle sera rappelée en DCG 2 pour la Partie 2." : "Fiche déposée, en attente de validation par l'équipe."}</Callout></div>
+        <div className="mb-3"><Callout icon={Lock}>{fo.statut === "Validé" ? "Fiche validée : elle sert de base à la Partie 2 du rapport." : "Fiche déposée, en attente de validation par l'équipe."}</Callout></div>
         <FicheObservationView fiche={fo} />
       </> : <>
         {anciennes.length > 0 && (

@@ -844,13 +844,18 @@ export function calculerAlertes(s: AppState): Alerte[] {
       if (n < REGLES.candidaturesMinDCG1 && !aStage) {
         alertes.push({ id: `cand-${e.id}`, etudiantId: e.id, type: "candidatures", gravite: "attention", message: `${nom} : seulement ${n} candidature(s) enregistrée(s) (minimum ${REGLES.candidaturesMinDCG1})` });
       }
-      const st1 = stagesDe(s, e.id).find((st) => st.niveau === "DCG1");
-      if (st1 && stageTermine(st1) && e.ficheObservation.statut !== "Validé") {
-        alertes.push({ id: `fiche-${e.id}`, etudiantId: e.id, type: "fiche", gravite: "bloquant", message: `${nom} : fiche d'observation Com. Pro DCG 1 non validée après le stage` });
-      }
+      // La fiche d'observation du stage DCG 1 se finit et se dépose à la rentrée de DCG 2 : pas d'alerte en DCG 1
     }
-    if ((e.promo === "DCG2" || e.promo === "DCG3") && ficheRequise(e) && e.ficheObservation.statut !== "Validé") {
-      alertes.push({ id: `fiche-${e.id}`, etudiantId: e.id, type: "fiche", gravite: "bloquant", message: `${nom} : fiche Com. Pro DCG 1 manquante ou non validée (passerelle Partie 2)` });
+    if (e.promo === "DCG2" && ficheRequise(e) && e.ficheObservation.statut !== "Validé") {
+      const lim = echeanceFicheObservation(s);
+      const depose = e.ficheObservation.statut === "Déposé";
+      const retard = !!lim && today() > lim.date && !depose;
+      alertes.push({ id: `fiche-${e.id}`, etudiantId: e.id, type: "fiche", gravite: retard ? "bloquant" : "attention",
+        message: depose ? `${nom} : fiche d'observation du stage DCG 1 déposée, à valider (base de la Partie 2)`
+          : `${nom} : fiche d'observation du stage DCG 1 à déposer${lim ? ` avant le ${formatDate(lim.date)}` : " à la rentrée de DCG 2"}${retard ? " (en retard)" : ""}` });
+    }
+    if (e.promo === "DCG3" && ficheRequise(e) && e.ficheObservation.statut !== "Validé") {
+      alertes.push({ id: `fiche-${e.id}`, etudiantId: e.id, type: "fiche", gravite: "bloquant", message: `${nom} : fiche d'observation du stage DCG 1 manquante ou non validée (passerelle Partie 2)` });
     }
     if (e.promo === "DCG2" || e.promo === "DCG3") {
       const pag = pagination(e);
@@ -1088,6 +1093,11 @@ const MOTIF_VERSION: Record<VersionRapport["label"], RegExp> = {
 export function echeanceVersion(s: AppState, e: Etudiant, label: VersionRapport["label"]): { date: string; libelle: string } | undefined {
   const g = s.guides.find((x) => x.id === e.promo);
   const d = g?.dates.find((x) => x.date && /d[ée]p[ôo]t/i.test(x.libelle) && MOTIF_VERSION[label].test(x.libelle));
+  return d ? { date: d.date, libelle: d.libelle } : undefined;
+}
+/** Date limite de dépôt de la fiche d'observation du stage DCG 1, lue dans le guide DCG 2 (« Dépôt de la fiche d'observation… ») */
+export function echeanceFicheObservation(s: AppState): { date: string; libelle: string } | undefined {
+  const d = s.guides.find((x) => x.id === "DCG2")?.dates.find((x) => x.date && /d[ée]p[ôo]t/i.test(x.libelle) && /fiche d.observation/i.test(x.libelle));
   return d ? { date: d.date, libelle: d.libelle } : undefined;
 }
 /** Une version déposée après sa date limite */

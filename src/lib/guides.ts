@@ -24,7 +24,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "d1-2", libelle: "5 candidatures minimum enregistrées dans « Mes candidatures »", date: "2026-12-18" },
       { id: "d1-3", libelle: "Dépôt de la convention de stage signée", date: "2027-03-26" },
       { id: "d1-4", libelle: "Stage DCG 1 (3 semaines, à partir du premier lundi de juin)", date: "2027-06-07" },
-      { id: "d1-5", libelle: "Dépôt attestation employeur + fiche d'observation Com. Pro", date: "2027-07-02" },
+      { id: "d1-5", libelle: "Dépôt de l'attestation employeur (la fiche d'observation, commencée pendant le stage, se dépose à la rentrée de DCG 2)", date: "2027-07-02" },
     ],
     sections: [
       { id: "g1-a", titre: "Objectifs de la période", contenu: [
@@ -49,6 +49,7 @@ export const GUIDES_INITIAUX: Guide[] = [
         "B. Analyser avec le schéma de la communication : 1. les acteurs (rôles, relations, intérêts) ; 2. le message (contenu, forme, compréhension) ; 3. le canal (adapté ou non) ; 4. les freins et bruits (techniques, sémantiques, psychologiques, culturels) ; 5. les résultats obtenus.",
         "C. Préconiser : ce qu'il faudrait améliorer et comment, chaque préconisation étant reliée à un frein identifié et à une notion du cours.",
         "Ces trois temps correspondent aux trois sections de la Partie 2 du rapport en DCG 2 (présentation, analyse, préconisations).",
+        "Calendrier : la description se fait pendant le stage ; l'analyse et les préconisations relèvent de l'après-stage, mené à la rentrée de DCG 2, où la fiche est déposée et validée.",
         "Respect du secret professionnel : anonymisez les personnes et, si besoin, l'organisation.",
       ] },
     ],
@@ -59,7 +60,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "c1-3", libelle: "Ma convention de stage est signée par les trois parties" },
       { id: "c1-4", libelle: "J'ai transmis la fiche signalétique de stage" },
       { id: "c1-5", libelle: "J'ai remis l'attestation de stage signée par l'employeur" },
-      { id: "c1-6", libelle: "J'ai déposé ma fiche d'observation Com. Pro (décrire, analyser, préconiser)" },
+      { id: "c1-6", libelle: "J'ai commencé ma fiche d'observation Com. Pro pendant le stage (décrire avec le QQOQCCP)" },
     ],
     trames: ["cv-lm", "fiche-signaletique", "grille-observation", "attestation"],
     diffusions: [{ date: "2026-09-14T09:30:00.000Z", cible: "Étudiants DCG 1", auteur: "Claire Morel" }],
@@ -69,6 +70,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     titre: "Guide DCG 2 — Stage n°2, Parties 1 & 2 et choix de la problématique",
     sousTitre: "Deuxième année : compléter le quota de stage, rédiger les Parties 1 et 2 et proposer trois pistes de problématique.",
     dates: [
+      { id: "d2-0", libelle: "Dépôt de la fiche d'observation Com. Pro du stage de DCG 1 (décrire, analyser, préconiser)", date: "2026-10-09" },
       { id: "d2-1", libelle: "Stage DCG 2 (5 semaines, à partir du premier lundi de juin)", date: "2027-06-07" },
       { id: "d2-2", libelle: "Dépôt des 3 pistes de problématique", date: "2027-03-12" },
       { id: "d2-3", libelle: "Dépôt Partie 1, 1er temps : organisation du stage de DCG 1 (≤ 6 p.)", date: "2027-04-09" },
@@ -98,6 +100,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     ],
     consignesLocales: [],
     checklist: [
+      { id: "c2-0", libelle: "Fiche d'observation du stage de DCG 1 déposée (base de la Partie 2)" },
       { id: "c2-1", libelle: "Convention du stage n°2 signée" },
       { id: "c2-2", libelle: "Journal de bord tenu pendant le stage" },
       { id: "c2-3", libelle: "Attestation du stage n°2 signée par l'employeur et remise" },
