@@ -15,7 +15,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   // 1. Règles pures
   const F = chargerTs('src/lib/ficheOrganisation.ts');
   const plein = Object.fromEntries(F.CHAMPS_ORGANISATION.map((c) => [c.key, 'x']));
-  ok('DCG 1 : une seule organisation (13 éléments)', F.avancementFicheOrganisation({ missions: [] }, false).total === 13);
+  ok('DCG 1 : une seule organisation, allégée (7 éléments, audit P7)', F.avancementFicheOrganisation({ missions: [] }, false).total === 7);
   ok('DCG 2, autre organisation : 12 + 12 + missions = 25', F.avancementFicheOrganisation({ missions: [] }, true).total === 25);
   ok('DCG 2, même organisation : seul le 1.3 est repris (12 + 4 + 1 = 17)', F.avancementFicheOrganisation({ missions: [], memeOrganisation: true }, true).total === 17);
   ok('1er stage complet, 2e vide : 12 / 25', F.avancementFicheOrganisation({ ...plein, missions: [] }, true).remplis === 12);
@@ -57,7 +57,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   await session('e1'); await p.reload(); await p.waitForTimeout(1500);
   let carte = p.locator('#fiche-organisation');
   await carte.getByRole('button', { name: 'Remplir la fiche' }).click(); await p.waitForTimeout(300);
-  ok('DCG 1 (Léa) : pas de choix 1er / 2e stage, compteur sur 13', await carte.getByRole('button', { name: /2e stage/ }).count() === 0 && (await carte.innerText()).includes('0 / 13'));
+  ok('DCG 1 (Léa) : pas de choix 1er / 2e stage, compteur sur 7', await carte.getByRole('button', { name: /2e stage/ }).count() === 0 && (await carte.innerText()).includes('0 / 7'));
 
   // DCG 2, deux organisations différentes (Manon)
   await session('e7'); await p.reload(); await p.waitForTimeout(1500);

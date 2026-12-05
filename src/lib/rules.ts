@@ -135,6 +135,7 @@ export function listesValides(l?: ListesEtablissement) {
   const criteres = (l?.criteres?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 160), bloc: texte(x?.bloc, 60) || "Entretien", max: Math.round(Number(x?.max)) }))
     .filter((x) => x.key && x.libelle && x.max >= 1 && x.max <= 100);
   const objets = (l?.objetsEntretien?.valeurs ?? []).map((x) => texte(x, 80)).filter(Boolean);
+  const competences = (l?.competencesUE13?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 120), observable: texte(x?.observable, 300) })).filter((x) => x.key && x.libelle);
   return {
     lieux: lieux.length ? lieux : TYPES_ORGANISME_DEFAUT,
     mentions: mentions.length ? mentions : MENTIONS_ATTESTATION_DEFAUT,
@@ -143,6 +144,7 @@ export function listesValides(l?: ListesEtablissement) {
     problematique,
     criteres: criteres.length ? criteres : CRITERES_SOUTENANCE_DEFAUT,
     objetsEntretien: objets.length ? [...new Set(objets)] : OBJETS_ENTRETIEN_DEFAUT,
+    competencesUE13: competences.length ? competences : COMPETENCES_UE13_DEFAUT,
   };
 }
 
@@ -157,6 +159,7 @@ export function synchroniserRegles(p?: Pick<Parametres, "derogations" | "listes"
   remplir(RUBRIQUES_FICHE, l.rubriques);
   remplir(CRITERES_SOUTENANCE, l.criteres);
   remplir(OBJETS_ENTRETIEN, l.objetsEntretien);
+  remplir(COMPETENCES_UE13, l.competencesUE13);
   NOTE_MAX_SOUTENANCE = CRITERES_SOUTENANCE.reduce((s, c) => s + c.max, 0);
 }
 
@@ -168,6 +171,7 @@ export const MODULES: { id: ModuleOptionnel; libelle: string; detail: string; ch
   { id: "alternance", libelle: "Suivi des alternants", detail: "Page Alternants, entretiens de suivi et alertes d'entretien en retard. Les contrats restent enregistrés et comptés.", chemins: ["/equipe/alternance"] },
   { id: "visites", libelle: "Visites de stage", detail: "Répartition des visites entre professeurs, consignes et comptes rendus.", chemins: ["/equipe/visites"] },
   { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'entraînement de l'établissement.", chemins: ["/equipe/soutenances"] },
+  { id: "autopositionnement", libelle: "Auto-positionnement des élèves", detail: "En fin d'année, l'élève se situe sur les compétences UE 13 et compare avec le regard de son tuteur.", chemins: [] },
   { id: "statistiques", libelle: "Statistiques", detail: "Tableaux et graphiques de pilotage de l'équipe.", chemins: ["/equipe/statistiques"] },
 ];
 export const moduleActif = (s: AppState, m: ModuleOptionnel) => parametresDe(s).modules?.[m] !== false;
@@ -208,7 +212,7 @@ export function remplirModele(t: string, v: { site: string; etablissement?: stri
 export const LIBELLE_LISTE: Record<NomListe, string> = {
   lieux: "Lieux de stage recevables", mentions: "Mentions de l'attestation", organisation: "Fiche « Mon organisation et mes missions » (Partie 1)",
   rubriques: "Fiche d'observation (Partie 2)", problematique: "Fiche « Thème et problématique » (Partie 3)",
-  criteres: "Grille de soutenance", objetsEntretien: "Objets des entretiens d'alternance",
+  criteres: "Grille de soutenance", objetsEntretien: "Objets des entretiens d'alternance", competencesUE13: "Compétences UE 13 observées en stage",
 };
 export function listesModifiees(l?: ListesEtablissement): NomListe[] {
   const v = listesValides(l);
@@ -656,6 +660,36 @@ export const ALTERNANCE_DEFAUT = { premierEntretienJours: 60, intervalleEntretie
 export const OBJETS_ENTRETIEN_DEFAUT: string[] = ["Entretien de démarrage", "Point d'étape", "Bilan de fin d'année"];
 /** Objets des entretiens de suivi des alternants (mutable : voir synchroniserRegles) */
 export const OBJETS_ENTRETIEN: string[] = [...OBJETS_ENTRETIEN_DEFAUT];
+
+/**
+ * Compétences de communication professionnelle (UE 13) observables en stage (audit P5) : le tuteur les situe
+ * sur des niveaux décrits, l'élève s'y positionne en fin d'année (P9). Liste réglable par l'établissement.
+ */
+export interface CompetenceUE13 { key: string; libelle: string; observable: string }
+export const COMPETENCES_UE13_DEFAUT: CompetenceUE13[] = [
+  { key: "oral", libelle: "S'exprimer à l'oral", observable: "Échanger avec un client, un fournisseur ou un collègue : clarté, registre adapté, écoute." },
+  { key: "ecrit", libelle: "Rédiger un écrit professionnel", observable: "Courriel, note ou compte rendu : objet clair, structure, orthographe, ton adapté au destinataire." },
+  { key: "information", libelle: "Rechercher une information fiable", observable: "Trouver l'information utile (logiciel, dossier, interlocuteur, source externe), vérifier sa fiabilité et la restituer." },
+  { key: "equipe", libelle: "S'intégrer et coopérer", observable: "Trouver sa place dans l'équipe, demander de l'aide à bon escient, rendre compte de son travail." },
+  { key: "confidentialite", libelle: "Respecter la confidentialité", observable: "Secret professionnel, discrétion sur les données des clients et de l'organisation." },
+];
+export const COMPETENCES_UE13: CompetenceUE13[] = COMPETENCES_UE13_DEFAUT.map((x) => ({ ...x }));
+/** Niveaux décrits (0 = non observé pendant le stage) */
+export const NIVEAUX_UE13: { valeur: number; libelle: string; detail: string }[] = [
+  { valeur: 1, libelle: "À travailler", detail: "Ne le fait pas encore seul(e), ou avec des erreurs importantes." },
+  { valeur: 2, libelle: "En progrès", detail: "Le fait avec de l'aide ou des reprises." },
+  { valeur: 3, libelle: "Acquis", detail: "Le fait seul(e), de façon fiable, dans les situations courantes." },
+  { valeur: 4, libelle: "Maîtrisé", detail: "Le fait seul(e) aussi dans des situations nouvelles ou délicates." },
+  { valeur: 0, libelle: "Non observé", detail: "La situation ne s'est pas présentée pendant le stage." },
+];
+export const libelleNiveauUE13 = (v?: number) => NIVEAUX_UE13.find((n) => n.valeur === v)?.libelle ?? "—";
+/** Évaluation UE 13 complète : un niveau (ou « non observé ») pour chaque compétence */
+export const ue13Complet = (n?: Record<string, number>) => COMPETENCES_UE13.every((c) => typeof n?.[c.key] === "number");
+/** Regard du tuteur le plus récent (évaluation UE 13) pour un élève */
+export function regardTuteurUE13(s: Pick<AppState, "stages">, etudiantId: string) {
+  return s.stages.filter((st) => st.etudiantId === etudiantId && st.evaluation?.ue13)
+    .sort((a, b) => (a.evaluation!.date).localeCompare(b.evaluation!.date)).slice(-1)[0];
+}
 
 /** Prochain entretien attendu pour un contrat (null : contrat terminé ou pas encore commencé) */
 export function prochainEntretien(s: AppState, st: Stage): { date: string; jours: number; retard: boolean } | null {

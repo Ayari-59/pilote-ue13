@@ -6,7 +6,7 @@ import type { Etudiant, FicheProblematique, SousPartiePlan, UE } from "@/lib/typ
 import { actions, useAppState } from "@/lib/store";
 import { libelleUE, uesProblematique, formatDate, listesValides, parametresDe } from "@/lib/rules";
 import {
-  sectionsProblematique, avancementFicheProblematique, accordTuteurAModifier, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan,
+  sectionsProblematique, avancementFicheProblematique, accordTuteurAModifier, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan, STRUCTURES_PLAN, titresNonReformules, type StructurePlan,
 } from "@/lib/ficheProblematique";
 import { Badge, Button, Callout, Card, Checkbox, Input, Select, StatutBadge, Textarea, cx, toast } from "./ui";
 
@@ -24,6 +24,8 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
   const { sections, plan: sectionPlan } = useSections();
   const [f, setF] = useState<FicheProblematique>(() => structuredClone(e.ficheProblematique ?? ficheProblematiqueVide(e)));
   const [ouvert, setOuvert] = useState(false);
+  const [structure, setStructure] = useState<StructurePlan>("diagnostic");
+  const aReformuler = titresNonReformules(f);
   const enregistree = e.ficheProblematique;
   const av = avancementFicheProblematique(f);
   const ctrl = controleQuestion(f.question);
@@ -35,7 +37,7 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
   const deposer = () => { actions.enregistrerFicheProblematique(e.id, f); actions.deposerPlanProblematique(e.id); toast("Plan déposé : votre tuteur pédagogique va le relire"); };
   const proposer = () => {
     if (f.plan.length && !window.confirm("Remplacer le plan actuel par une nouvelle proposition ?")) return;
-    setF({ ...f, plan: proposerPlan(f, libelleUE) });
+    setF({ ...f, plan: proposerPlan(f, libelleUE, structure) });
   };
 
   return (
@@ -116,8 +118,9 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
             {sectionPlan.aide && <p className="text-xs text-slate-500">{sectionPlan.aide}</p>}
             {planModifie && <Callout tone="amber">Vous avez modifié un plan déjà {enregistree?.statutPlan === "Validé" ? "validé" : "déposé"} : après enregistrement, il faudra le déposer à nouveau.</Callout>}
             {f.plan.length === 0 ? (
-              <Callout icon={ListTree}>Aucun plan pour l&apos;instant. Remplissez les parties A et B, puis cliquez sur « Proposer un plan ».</Callout>
-            ) : (
+              <Callout icon={ListTree}>Aucun plan pour l&apos;instant. Remplissez les parties A et B, choisissez une structure, puis cliquez sur « Proposer un plan ». Vous pouvez aussi écrire votre plan vous-même avec « Ajouter une sous-partie ».</Callout>
+            ) : (<>
+              {aReformuler.length > 0 && <Callout tone="amber" title="Des titres d'exemple restent à reformuler">Les titres proposés par SupStage sont des exemples. Reformulez-les avec vos mots et votre terrain avant de déposer le plan ({aReformuler.length} restant{aReformuler.length > 1 ? "s" : ""}).</Callout>}
               <ol className="space-y-3">
                 {f.plan.map((p, i) => (
                   <li key={p.id} className="rounded-lg border border-slate-200 p-3">
@@ -127,12 +130,27 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
                     </div>
                     <label className="block"><span className="text-xs font-medium text-slate-600">Titre</span>
                       <Input value={p.titre} onChange={(ev) => majPlan(p.id, { titre: ev.target.value })} /></label>
+                    {p.exemple && (p.titre.trim() === p.exemple.trim()
+                      ? <p data-testid="titre-exemple" className="mt-1 text-xs font-medium text-amber-700">Exemple à reformuler : réécrivez ce titre avec vos mots.</p>
+                      : <p className="mt-1 text-xs text-emerald-700">Titre reformulé.</p>)}
                     <label className="mt-2 block"><span className="text-xs font-medium text-slate-600">Ce que je compte y montrer</span>
                       <Textarea rows={2} value={p.contenu} onChange={(ev) => majPlan(p.id, { contenu: ev.target.value })} /></label>
                   </li>
                 ))}
               </ol>
-            )}
+            </>)}
+            <fieldset className="rounded-lg border border-slate-200 p-3">
+              <legend className="px-1 text-xs font-semibold text-slate-700">Structure du plan proposé</legend>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {STRUCTURES_PLAN.map((st) => (
+                  <label key={st.id} className={cx("flex cursor-pointer gap-2 rounded-md border p-2 text-sm", structure === st.id ? "border-indigo-300 bg-indigo-50" : "border-slate-200 hover:bg-slate-50")}>
+                    <input type="radio" name="structure-plan" value={st.id} checked={structure === st.id} onChange={() => setStructure(st.id)} className="mt-0.5" />
+                    <span><span className="block font-medium text-slate-800">{st.libelle}</span><span className="block text-xs text-slate-500">{st.aide}</span></span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-slate-500">SupStage propose des titres d&apos;exemple construits à partir de vos réponses : ils servent d&apos;échafaudage et doivent être reformulés. Ce n&apos;est pas un usage d&apos;IA générative, mais le plan déposé doit être le vôtre.</p>
+            </fieldset>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" icon={Sparkles} onClick={proposer}>{f.plan.length ? "Proposer à nouveau" : "Proposer un plan"}</Button>
               <Button variant="secondary" size="sm" icon={Plus} onClick={() => setF({ ...f, plan: [...f.plan, { id: nouvelId(), titre: "", contenu: "" }] })}>Ajouter une sous-partie</Button>
@@ -141,7 +159,7 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
             <span className="text-xs text-slate-500">
-              {planDeposable(f) ? "Fiche prête : vous pouvez déposer le plan." : "Pour déposer le plan : question ouverte et précise, UE principale, 4 sous-parties titrées."}
+              {planDeposable(f) ? "Fiche prête : vous pouvez déposer le plan." : "Pour déposer le plan : question ouverte et précise, UE principale, 4 sous-parties titrées et reformulées."}
             </span>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => setOuvert(false)}>Replier</Button>

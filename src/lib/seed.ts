@@ -183,7 +183,11 @@ const etudiants: Etudiant[] = [
       pb("pb7b", "Le tableau de bord comme outil de dialogue de gestion", "UE 11"),
       pb("pb7c", "Optimiser le BFR par la relance client", "UE 6", "À revoir", "Trop large : cibler un segment client."),
     ] },
-    journal: [{ id: "j7a", date: "2026-06-05", texte: "Première semaine : découverte du logiciel de production et des dossiers clients." }],
+    journal: [
+      { id: "j7b", date: "2026-06-16", texte: "Appel d'un client mécontent d'une relance : la collaboratrice a reformulé sa demande avant de répondre.", etiquette: "communication" },
+      { id: "j7a", date: "2026-06-05", texte: "Première semaine : découverte du logiciel de production et des dossiers clients.", etiquette: "partie1" },
+    ],
+    autoPositionnement: { DCG1: { niveaux: { oral: 2, ecrit: 2, information: 3, equipe: 3, confidentialite: 4 }, commentaire: "J'ose davantage poser des questions ; mes courriels restent trop longs.", date: "2026-06-26" } },
   }),
   etu("e8", "Lucas", "Faure", "DCG2", {
     tuteurPedagogiqueId: "t4",
@@ -307,7 +311,7 @@ const stages: Stage[] = [
   st("s3", "e3", "DCG1", "Audit Conseil Lyon", "Lyon", "Audit / Expertise comptable", "ty4", "2027-06-07", "2027-06-25", "Manquante", { pointMiParcours: { fait: false }, missions: "Découverte de la mission d'audit légal : circularisations, tests de procédures, préparation des dossiers de travail." }),
   st("s4", "e4", "DCG1", "Fiduciaire Marchand", "Villefranche-sur-Saône", "Expertise comptable", "ty7", "2027-06-07", "2027-06-25", "Manquante", { visaConfidentialite: false }),
   // DCG 2 : stages DCG 1 de l'an passé + stage DCG 2
-  st("s7a", "e7", "DCG1", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-06-01", "2026-06-19", "Validée équipe", { evaluation: { competencesTechniques: 4, postureCommunication: 4, autonomie: 3, appreciationGlobale: 4, commentaire: "Stagiaire sérieuse et impliquée.", date: "2026-06-19" } }),
+  st("s7a", "e7", "DCG1", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-06-01", "2026-06-19", "Validée équipe", { evaluation: { competencesTechniques: 4, postureCommunication: 4, autonomie: 3, appreciationGlobale: 4, commentaire: "Stagiaire sérieuse et impliquée.", date: "2026-06-19", ue13: { oral: 3, ecrit: 2, information: 3, equipe: 3, confidentialite: 4 } } }),
   st("s7b", "e7", "DCG2", "Industries Mécaniques du Centre", "Clermont-Ferrand", "Industrie", "ty3", "2027-06-07", "2027-07-09", "Manquante", { pointMiParcours: { fait: false }, convention: "Déposé", ficheSignaletique: "Non déposé", conventionDoc: conv("s7b", "e7", "ty3", "2027-01-11", ["etudiant"]) }),
   st("s11b", "e11", "DCG2", "Mairie de Villeurbanne – Service RH", "Villeurbanne", "Secteur public", "ty6", "2027-06-07", "2027-07-09", "Manquante", { pointMiParcours: { fait: false }, convention: "Déposé", ficheSignaletique: "Validé", conventionDoc: conv("s11b", "e11", "ty6", "2026-12-07", ["etudiant", "tuteur"]), missions: "Préparation de la paie de décembre, contrôle des éléments variables, appui à la clôture budgétaire." }),
   st("s1", "e1", "DCG1", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2027-06-07", "2027-06-25", "Manquante", { pointMiParcours: { fait: false }, convention: "Non déposé", ficheSignaletique: "Non déposé", conventionDoc: undefined }),

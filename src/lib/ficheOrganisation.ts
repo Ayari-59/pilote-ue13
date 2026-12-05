@@ -83,15 +83,24 @@ export function organisationsDesStages(stages: Pick<Stage, "niveau" | "entrepris
   return { stage1, stage2, identiques: !!stage1 && !!stage2 && normaliser(stage1) === normaliser(stage2) };
 }
 
+/** Champs du 1.1 (identité) : seuls attendus en DCG 1 avec les missions (audit P7) ; 1.2 et 1.3 se complètent en DCG 2 */
+export const CHAMPS_IDENTITE = SECTIONS_FICHE_ORGANISATION.find((x) => x.id === "identite")!.champs.map((c) => c.key);
+/** Champs attendus pour l'organisation du 1er stage : 1.1 seul en DCG 1, 1.1 à 1.3 à partir du DCG 2 */
+export const champsOrganisation1 = (deuxStages: boolean): ChampOrganisation[] => (deuxStages ? CHAMPS_ORGANISATION.map((c) => c.key) : CHAMPS_IDENTITE);
+/** Sections facultatives en DCG 1 (à compléter en DCG 2) */
+export const SECTIONS_DCG2 = ["structure", "service"];
+
 /** Avancement : champs renseignés (1.1 à 1.3, pour chaque organisation si deuxStages) + au moins 3 missions complètes */
 export function avancementFicheOrganisation(f?: FicheOrganisation, deuxStages = false) {
-  const champs1 = CHAMPS_ORGANISATION.filter((c) => (f?.[c.key] ?? "").trim()).length;
+  const attendus1 = champsOrganisation1(deuxStages);
+  const champs1 = attendus1.filter((k) => (f?.[k] ?? "").trim()).length;
   const attendus2 = deuxStages ? champsOrganisation2(f) : [];
   const champs2 = attendus2.filter((k) => (f?.organisation2?.[k] ?? "").trim()).length;
   const missions = (f?.missions ?? []).filter(missionComplete).length;
-  const total = CHAMPS_ORGANISATION.length + attendus2.length + 1;
+  const total = attendus1.length + attendus2.length + 1;
   const champs = champs1 + champs2;
   const rempli2 = CHAMPS_ORGANISATION.some((c) => (f?.organisation2?.[c.key] ?? "").trim());
   return { champs, champs1, champs2, total2: attendus2.length, missions, remplis: champs + (missions >= 3 ? 1 : 0), total,
-    vide: !champs1 && !rempli2 && !(f?.missions ?? []).length };
+    total1: attendus1.length,
+    vide: !CHAMPS_ORGANISATION.some((c) => (f?.[c.key] ?? "").trim()) && !rempli2 && !(f?.missions ?? []).length };
 }

@@ -3,7 +3,7 @@
 // et repris dans les pages métier (Calendrier & échéances…). Chaque bloc écrit dans parametres.
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen, Lightbulb } from "lucide-react";
+import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen, Lightbulb, Compass } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, echeances, formatDate, formatDateHeure, incoherencesRegles,
@@ -381,6 +381,18 @@ export function ListesReference() {
             <Input aria-label={`Critère ${i + 1}`} value={x.libelle} placeholder="Critère" onChange={(e) => maj({ ...x, libelle: e.target.value })} />
             <Input aria-label={`Bloc du critère ${i + 1}`} value={x.bloc} placeholder="Bloc (Exposé…)" onChange={(e) => maj({ ...x, bloc: e.target.value })} />
             <div className="flex items-center gap-1.5"><Input aria-label={`Points du critère ${i + 1}`} type="number" min={1} max={100} value={x.max} onChange={(e) => maj({ ...x, max: Math.round(Number(e.target.value) || 0) })} /><span className="text-xs text-slate-500">pts</span></div>
+          </div>
+        )} />
+
+      <EditeurListe nom="competencesUE13" titre="Compétences UE 13 observées en stage" icon={Compass} enVigueur={l.competencesUE13} reference={ref.competencesUE13}
+        description="Le tuteur situe le stagiaire sur ces compétences (À travailler, En progrès, Acquis, Maîtrisé ou Non observé) dans son évaluation de fin de stage ; l'élève s'y positionne en fin d'année. Quatre à six compétences observables suffisent."
+        nouvel={() => ({ key: cleNouvelle("u"), libelle: "", observable: "" })}
+        verifier={(b) => b.some((x) => !x.libelle.trim()) ? "Chaque compétence doit avoir un libellé." : b.length > 8 ? "Huit compétences au plus." : null}
+        avertissement={<p className="text-xs text-slate-500">Les évaluations déjà transmises gardent leurs niveaux ; une compétence ajoutée sera « — » pour elles.</p>}
+        ligne={(x, maj, i) => (
+          <div className="grid gap-2 md:grid-cols-[14rem_minmax(0,1fr)]">
+            <Input aria-label={`Compétence ${i + 1}`} value={x.libelle} placeholder="Compétence" onChange={(e) => maj({ ...x, libelle: e.target.value })} />
+            <Input aria-label={`Ce qu'on observe pour la compétence ${i + 1}`} value={x.observable} placeholder="Ce que le tuteur peut observer" onChange={(e) => maj({ ...x, observable: e.target.value })} />
           </div>
         )} />
 

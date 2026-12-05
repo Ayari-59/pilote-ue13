@@ -74,8 +74,16 @@ export const ficheProblematiqueVide = (e?: Etudiant): FicheProblematique => {
 const court = (s?: string, n = 90) => { const t = (s ?? "").trim().replace(/\s+/g, " ").replace(/[.;]+$/, ""); return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t; };
 const minuscule = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
-/** Plan proposé à partir de la fiche : les quatre sous-parties du développement (3.1 à 3.4), à adapter par l'élève */
-export function proposerPlan(f: FicheProblematique, libelleUE: (ue: UE) => string = (ue) => ue): SousPartiePlan[] {
+/** Structures de plan proposées (audit P3) : l'élève choisit, puis reformule chaque titre */
+export const STRUCTURES_PLAN = [
+  { id: "diagnostic", libelle: "Diagnostic puis propositions", aide: "Un problème constaté sur le terrain : on l'analyse, puis on propose des solutions." },
+  { id: "comparative", libelle: "Étude comparative", aide: "Deux pratiques, deux périodes ou deux organisations comparées selon des critères." },
+  { id: "evaluation", libelle: "Évaluation d'un dispositif existant", aide: "Un outil, une procédure ou un dispositif déjà en place : atteint-il ses objectifs ?" },
+] as const;
+export type StructurePlan = (typeof STRUCTURES_PLAN)[number]["id"];
+
+/** Plan proposé à partir de la fiche : quatre sous-parties (3.1 à 3.4) données comme exemples, à reformuler par l'élève */
+export function proposerPlan(f: FicheProblematique, libelleUE: (ue: UE) => string = (ue) => ue, structure: StructurePlan = "diagnostic"): SousPartiePlan[] {
   const ue = f.uePrincipale ? libelleUE(f.uePrincipale) : "l'UE mobilisée";
   const ue2 = f.ueSecondaire ? ` et de ${libelleUE(f.ueSecondaire)}` : "";
   const theme = court(f.theme, 70) || "le sujet";
@@ -83,17 +91,41 @@ export function proposerPlan(f: FicheProblematique, libelleUE: (ue: UE) => strin
   const perimetre = court(f.perimetre, 60);
   const enjeu = court(f.enjeu, 70);
   const question = (f.question ?? "").trim();
-  return [
+  const sources = f.sources?.trim() ? ` (${court(f.sources, 120)})` : "";
+  const donnees = `Données : ${court(f.donnees, 120) || "à préciser"}. Méthode : ${court(f.methode, 120) || "à préciser"}.`;
+  const conclusion = { id: "p3-conclusion", titre: "3.4 Conclusion : réponse à la problématique",
+    contenu: question ? `Répondre clairement à « ${question} », puis limites et ouverture.` : "Répondre clairement à la question, puis limites et ouverture." };
+  const parties: SousPartiePlan[] = structure === "comparative" ? [
+    { id: "p3-cadre", titre: `3.1 Cadre et critères de comparaison : ${minuscule(theme)} au regard de ${ue}${ue2}`,
+      contenu: `Définir les notions et fixer 3 ou 4 critères de comparaison tirés des sources${sources}.` },
+    { id: "p3-comparaison", titre: `3.2 Deux pratiques comparées${perimetre ? ` (${minuscule(perimetre)})` : ""}`,
+      contenu: `${donnees} Présenter les deux pratiques (deux services, deux périodes, deux organisations) critère par critère.` },
+    { id: "p3-enseignements", titre: `3.3 Enseignements et recommandations${enjeu ? ` pour ${minuscule(enjeu)}` : ""}`,
+      contenu: "Ce que la comparaison apprend, ce qui est transposable et à quelles conditions ; limites de la comparaison." },
+    conclusion,
+  ] : structure === "evaluation" ? [
+    { id: "p3-dispositif", titre: `3.1 Le dispositif et ses objectifs, éclairés par ${ue}${ue2}`,
+      contenu: `Présenter le dispositif (outil, procédure…), ses objectifs et le cadre théorique qui permet de l'évaluer${sources}.` },
+    { id: "p3-evaluation", titre: `3.2 Évaluation : résultats obtenus et écarts${perimetre ? ` (${minuscule(perimetre)})` : ""}`,
+      contenu: `${donnees} Mesurer ce que le dispositif produit, comparer aux objectifs, expliquer les écarts.` },
+    { id: "p3-amelioration", titre: `3.3 Pistes d'amélioration${enjeu ? ` pour ${minuscule(enjeu)}` : ""}`,
+      contenu: "Améliorations hiérarchisées, avec leur coût, leurs conditions de mise en œuvre et leurs limites." },
+    conclusion,
+  ] : [
     { id: "p3-cadre", titre: `3.1 Cadre conceptuel : les notions de ${ue}${ue2} pour comprendre ${minuscule(theme)}`,
-      contenu: `Définir les notions clés et présenter ce qu'en disent les sources${f.sources?.trim() ? ` (${court(f.sources, 120)})` : ""}. Chaque emprunt est cité.` },
+      contenu: `Définir les notions clés et présenter ce qu'en disent les sources${sources}. Chaque emprunt est cité.` },
     { id: "p3-diagnostic", titre: `3.2 Diagnostic : ${constat ? minuscule(constat) : "état des lieux sur le terrain"}${perimetre ? ` (${minuscule(perimetre)})` : ""}`,
-      contenu: `Données : ${court(f.donnees, 120) || "à préciser"}. Méthode : ${court(f.methode, 120) || "à préciser"}. Analyser ce qui fonctionne, ce qui pose problème et pourquoi.` },
+      contenu: `${donnees} Analyser ce qui fonctionne, ce qui pose problème et pourquoi.` },
     { id: "p3-propositions", titre: `3.3 Propositions${enjeu ? ` pour ${minuscule(enjeu)}` : " et discussion"}`,
       contenu: "Propositions hiérarchisées, chiffrées si possible, avec leurs conditions de mise en œuvre et leurs limites ; confrontation au cadre conceptuel." },
-    { id: "p3-conclusion", titre: "3.4 Conclusion : réponse à la problématique",
-      contenu: question ? `Répondre clairement à « ${question} », puis limites et ouverture.` : "Répondre clairement à la question, puis limites et ouverture." },
+    conclusion,
   ];
+  return parties.map((p) => ({ ...p, exemple: p.titre }));
 }
+
+/** Sous-parties dont le titre est encore l'exemple proposé par SupStage (à reformuler avant dépôt) */
+export const titresNonReformules = (f?: FicheProblematique) =>
+  (f?.plan ?? []).filter((p) => p.exemple && p.titre.trim() === p.exemple.trim());
 
 /** Avancement : 5 champs A + UE principale + 3 champs B + accord du tuteur + plan (4 sous-parties titrées) = 11 */
 export function avancementFicheProblematique(f?: FicheProblematique) {
@@ -110,4 +142,4 @@ export const accordTuteurAModifier = (avant?: FicheProblematique, apres?: FicheP
 
 /** Le plan peut être déposé à l'équipe : question correcte, UE choisie, plan complet */
 export const planDeposable = (f?: FicheProblematique) =>
-  !!f && controleQuestion(f.question).ok && !!f.uePrincipale && avancementFicheProblematique(f).plan;
+  !!f && controleQuestion(f.question).ok && !!f.uePrincipale && avancementFicheProblematique(f).plan && titresNonReformules(f).length === 0;

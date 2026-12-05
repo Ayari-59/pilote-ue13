@@ -2,17 +2,18 @@
 import { LienDocument } from "./Depot";
 import { FicheOrganisationView } from "./FicheOrganisation";
 import { FicheProblematiqueView } from "./FicheProblematique";
+import { TableauUE13 } from "./CompetencesUE13";
 import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 import { avancementFicheOrganisation, organisationsDesStages } from "@/lib/ficheOrganisation";
 import { useState, type ReactNode } from "react";
 import {
   CheckCircle2, RotateCcw, Award, Building2, Lightbulb, MessagesSquare, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
-  MessageSquareText, Target, Mail, AlertTriangle, UserRound, FolderOpen, Briefcase, History,
+  MessageSquareText, Target, Mail, AlertTriangle, UserRound, FolderOpen, Briefcase, History, Compass,
 } from "lucide-react";
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, contenuFiche, ficheAncienFormat, anciennesRubriques, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
-  problematiqueRetenue, libelleVersion, libelleUE, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
+  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
 } from "@/lib/rules";
 import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
 import type { GuideId } from "@/lib/types";
@@ -170,6 +171,7 @@ export function StageResume({ s, st, equipe = false }: { s: AppState; st: Stage;
         <div className="mt-2 rounded-md bg-indigo-50/60 p-2 text-xs text-slate-700">
           <p className="font-semibold text-indigo-800"><Award className="mr-1 inline h-3.5 w-3.5" />Évaluation tuteur ({formatDate(st.evaluation.date)})</p>
           <p className="mt-1">Technique {st.evaluation.competencesTechniques}/5 · Posture/com. {st.evaluation.postureCommunication}/5 · Autonomie {st.evaluation.autonomie}/5 · Globale {st.evaluation.appreciationGlobale}/5</p>
+          {st.evaluation.ue13 && <p className="mt-1">UE 13 : {COMPETENCES_UE13.map((c) => `${c.libelle} ${libelleNiveauUE13(st.evaluation!.ue13![c.key]).toLowerCase()}`).join(" · ")}</p>}
           {st.evaluation.commentaire && <p className="mt-1 italic">« {st.evaluation.commentaire} »</p>}
         </div>
       )}
@@ -284,6 +286,16 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
                   ))}
                 </div>
                 {pb && <p className="mt-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" /><span className="font-medium">Problématique :</span> {pb.intitule} <Badge tone="indigo">{pb.ue} · {libelleUE(pb.ue)}</Badge></p>}
+              </SectionFiche>
+            )}
+            {(e.autoPositionnement && Object.keys(e.autoPositionnement).length > 0) && (
+              <SectionFiche titre="Compétences UE 13 : auto-positionnement et regard du tuteur" icone={Compass}>
+                {(["DCG1", "DCG2", "DCG3"] as const).filter((p) => e.autoPositionnement?.[p]).map((p) => (
+                  <div key={p} className="mb-3">
+                    <p className="mb-1 text-xs font-semibold text-slate-600">Fin de {promoLabel(p)} · {formatDate(e.autoPositionnement![p]!.date)}{e.autoPositionnement![p]!.commentaire ? ` · « ${e.autoPositionnement![p]!.commentaire} »` : ""}</p>
+                    <TableauUE13 eleve={e.autoPositionnement![p]!.niveaux} tuteur={regardTuteurUE13(s, e.id)?.evaluation?.ue13} />
+                  </div>
+                ))}
               </SectionFiche>
             )}
             {e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (

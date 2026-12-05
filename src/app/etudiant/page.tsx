@@ -10,13 +10,14 @@ import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, preremplirFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
   etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, problematiqueRetenue } from "@/lib/rules";
-import type { AppState, Stage, Etudiant, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
+import type { AppState, Stage, Etudiant, EtiquetteJournal, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
 import { BoutonDepot, LienDocument } from "@/components/Depot";
 import { supprimerFichier } from "@/lib/documents";
 import { FicheOrganisationForm } from "@/components/FicheOrganisation";
 import { FicheProblematiqueForm } from "@/components/FicheProblematique";
+import { AutoPositionnementCard } from "@/components/CompetencesUE13";
 import { FicheObservationView, LettreRubrique, BlocFiche, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
@@ -123,10 +124,11 @@ export default function PortailEtudiant() {
           <MesCandidatures key={`cand-${e.id}`} e={e} />
           <FicheOrganisationForm key={`orga-${e.id}`} e={e} />
           <FicheForm key={`fiche-${e.id}-${e.ficheObservation.statut}`} e={e} />
+          <AutoPositionnementCard key={`ap-${e.id}`} e={e} />
         </div>
       ) : (
         <div className="mt-5 space-y-5">
-          <FicheOrganisationForm key={`orga-${e.id}`} e={e} />
+          <FicheOrganisationForm key={`orga-${e.id}-${envoyes(e, "partie1")}`} e={e} />
           {ficheRequise(e) && (
             <Card title="Ma fiche d'observation Com. Pro (DCG 1)" subtitle="Base de travail pour la Partie 2 du rapport" icon={MessagesSquare} actions={<StatutBadge statut={e.ficheObservation.statut} />}>
               {e.ficheObservation.statut === "Non déposé" ? <Callout tone="amber">Fiche non déposée en DCG 1 : rapprochez-vous de votre tuteur pédagogique.</Callout> : <FicheObservationView fiche={e.ficheObservation} />}
@@ -137,7 +139,8 @@ export default function PortailEtudiant() {
             <Journal key={`j-${e.id}`} e={e} />
             <Problematiques key={`pb-${e.id}`} e={e} />
           </div>
-          <FicheProblematiqueForm key={`fpb-${e.id}-${e.ficheProblematique?.statutPlan ?? ""}`} e={e} />
+          <AutoPositionnementCard key={`ap-${e.id}`} e={e} />
+          <FicheProblematiqueForm key={`fpb-${e.id}-${e.ficheProblematique?.statutPlan ?? ""}-${envoyes(e, "problematique")}`} e={e} />
           <Card title="Dépôt du rapport" icon={FileStack} subtitle="V1, V2 et version définitive">
             <p className="text-sm text-slate-700">{e.rapport.versions.length ? <>Dernière version déposée : <b>{e.rapport.versions[e.rapport.versions.length - 1].label}</b> le {formatDate(e.rapport.versions[e.rapport.versions.length - 1].date)}.</> : "Aucune version déposée pour l'instant."}</p>
             <Link href="/etudiant/rapport#depot-rapport" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"><FileUp className="h-4 w-4" />Déposer mon rapport (page « Mon rapport de stage »)</Link>
@@ -326,22 +329,65 @@ function FicheForm({ e }: { e: Etudiant }) {
 
 // ------------------------------------------------------------------------------- DCG 2 / 3
 
+/** Entrées du journal déjà envoyées vers une fiche : sert à recharger le formulaire de la fiche après un envoi */
+const envoyes = (e: Etudiant, et: EtiquetteJournal) => e.journal.filter((j) => j.etiquette === et && j.envoyeLe).length;
+
+const ETIQUETTES_JOURNAL: { id: EtiquetteJournal; libelle: string; vers: string; ancre: string }[] = [
+  { id: "partie1", libelle: "Partie 1 · mission", vers: "Ajouter aux missions (fiche organisation)", ancre: "#fiche-organisation" },
+  { id: "communication", libelle: "Situation de communication", vers: "Ajouter aux notes de la Partie 2", ancre: "/etudiant/rapport" },
+  { id: "problematique", libelle: "Piste de problématique", vers: "Ajouter au constat (fiche problématique)", ancre: "#fiche-problematique" },
+];
+
+/** Journal de bord étiqueté et relié aux fiches (audit P8) */
 function Journal({ e }: { e: Etudiant }) {
   const [t, setT] = useState("");
+  const [et, setEt] = useState<EtiquetteJournal | "">("");
+  const [filtre, setFiltre] = useState<EtiquetteJournal | "">("");
+  const liste = e.journal.filter((j) => !filtre || j.etiquette === filtre);
   return (
-    <Card title="Journal de bord de stage" icon={NotebookPen}>
-      <form className="flex gap-2" onSubmit={(ev) => { ev.preventDefault(); if (t.trim()) { actions.ajouterJournal(e.id, t.trim()); setT(""); toast("Entrée ajoutée"); } }}>
-        <Input value={t} onChange={(ev) => setT(ev.target.value)} placeholder="Mission du jour, situation de communication observée…" />
-        <Button type="submit" icon={Plus}>Ajouter</Button>
+    <Card id="journal" title="Journal de bord de stage" icon={NotebookPen} subtitle="Étiquetez une entrée pour l'envoyer vers la fiche qui la reprendra dans le rapport">
+      <form className="space-y-2" onSubmit={(ev) => { ev.preventDefault(); if (t.trim()) { actions.ajouterJournal(e.id, t.trim(), et || undefined); setT(""); toast("Entrée ajoutée"); } }}>
+        <div className="flex gap-2">
+          <Input aria-label="Nouvelle entrée du journal" value={t} onChange={(ev) => setT(ev.target.value)} placeholder="Mission du jour, situation de communication observée…" />
+          <Button type="submit" icon={Plus}>Ajouter</Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Étiquette de la nouvelle entrée">
+          <span className="text-xs text-slate-500">Étiquette :</span>
+          {ETIQUETTES_JOURNAL.map((x) => (
+            <button key={x.id} type="button" aria-pressed={et === x.id} onClick={() => setEt(et === x.id ? "" : x.id)}
+              className={cx("rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset", et === x.id ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50")}>{x.libelle}</button>
+          ))}
+        </div>
       </form>
-      <ul className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-        {e.journal.length === 0 && <li className="text-sm text-slate-500">Aucune entrée.</li>}
-        {e.journal.map((j) => (
-          <li key={j.id} className="group flex items-start justify-between gap-2 rounded-lg border border-slate-200 p-2.5 text-sm">
-            <div><p className="text-xs text-slate-500">{formatDate(j.date)}</p><p className="text-slate-700">{j.texte}</p></div>
-            <button type="button" onClick={() => actions.supprimerJournal(e.id, j.id)} className="text-slate-300 opacity-0 transition group-hover:opacity-100 hover:text-rose-500" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
+      {e.journal.some((j) => j.etiquette) && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+          <label htmlFor={`filtre-journal-${e.id}`} className="text-slate-500">Afficher :</label>
+          <Select id={`filtre-journal-${e.id}`} className="!h-8 !w-auto !py-0 text-xs" value={filtre} onChange={(ev) => setFiltre(ev.target.value as EtiquetteJournal | "")}>
+            <option value="">Toutes les entrées</option>{ETIQUETTES_JOURNAL.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}
+          </Select>
+        </div>
+      )}
+      <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto">
+        {liste.length === 0 && <li className="text-sm text-slate-500">Aucune entrée.</li>}
+        {liste.map((j) => { const x = ETIQUETTES_JOURNAL.find((y) => y.id === j.etiquette); return (
+          <li key={j.id} data-testid="entree-journal" className="group rounded-lg border border-slate-200 p-2.5 text-sm">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0"><p className="text-xs text-slate-500">{formatDate(j.date)}{x && <Badge tone="indigo" className="ml-1.5 !py-0 text-[11px]">{x.libelle}</Badge>}</p><p className="text-slate-700">{j.texte}</p></div>
+              <button type="button" onClick={() => actions.supprimerJournal(e.id, j.id)} className="text-slate-300 opacity-0 transition group-hover:opacity-100 focus:opacity-100 hover:text-rose-500" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+              {!x ? (
+                <Select aria-label="Étiqueter cette entrée" className="!h-7 !w-auto !py-0 text-xs" value="" onChange={(ev) => actions.etiqueterJournal(e.id, j.id, ev.target.value as EtiquetteJournal)}>
+                  <option value="">Étiqueter…</option>{ETIQUETTES_JOURNAL.map((y) => <option key={y.id} value={y.id}>{y.libelle}</option>)}
+                </Select>
+              ) : j.envoyeLe ? (
+                <span className="text-emerald-700">Envoyée le {formatDate(j.envoyeLe)} · <a className="underline" href={x.ancre}>voir</a></span>
+              ) : (
+                <button type="button" className="font-medium text-indigo-700 hover:underline" onClick={() => { actions.envoyerJournal(e.id, j.id); toast(`${x.vers.replace("Ajouter", "Ajoutée")}`); }}>{x.vers}</button>
+              )}
+            </div>
           </li>
-        ))}
+        ); })}
       </ul>
     </Card>
   );
