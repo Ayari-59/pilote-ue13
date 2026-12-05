@@ -334,6 +334,37 @@ export interface EntreeJournal {
   texte: string;
 }
 
+/** Sous-partie du plan de la Partie 3 proposé par l'appli puis adapté par l'élève */
+export interface SousPartiePlan {
+  id: string;
+  titre: string;
+  contenu: string; // ce que l'élève compte y montrer (idées, données, sources)
+}
+
+/** Fiche « Thème et problématique » : préparation de la Partie 3 (DCG 2 → DCG 3), plan validé par l'équipe */
+export interface FicheProblematique {
+  // A. Du thème à la question
+  theme?: string;
+  constat?: string;
+  enjeu?: string;
+  question?: string;
+  uePrincipale?: UE;
+  ueSecondaire?: UE;
+  perimetre?: string;
+  // B. Faisabilité
+  donnees?: string;
+  methode?: string;
+  sources?: string;
+  accordTuteur?: boolean;
+  // C. Plan proposé (3.1 à 3.4) et validation par l'équipe
+  plan: SousPartiePlan[];
+  statutPlan?: "Déposé" | "Validé" | "À revoir"; // absent = brouillon
+  commentairePlan?: string;
+  deposeLe?: string;
+  valideLe?: string;
+  majLe?: string;
+}
+
 export interface Etudiant {
   id: string;
   prenom: string;
@@ -355,6 +386,7 @@ export interface Etudiant {
     rendus?: Record<string, RenduDevoir>; // clé : id de la séance
   };
   ficheOrganisation?: FicheOrganisation; // préparation de la Partie 1, remplie pendant les stages
+  ficheProblematique?: FicheProblematique; // préparation de la Partie 3 : thème, problématique, plan validé par l'équipe
   suiviRapport?: Record<string, SuiviPartie>; // clé : id de la partie du plan balisé
 }
 

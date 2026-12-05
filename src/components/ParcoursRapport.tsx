@@ -8,6 +8,8 @@ import type { Etudiant, StatutInscription } from "@/lib/types";
 import { Badge, Button, Card, PageHeader, SearchInput, StatutBadge, Tabs, Modal, toast, Callout, Select, EmptyState, cx } from "@/components/ui";
 import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSemaines } from "@/components/shared";
 import { BadgeAlternant } from "@/components/Alternance";
+import { ValidationPlanProblematique } from "@/components/FicheProblematique";
+import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 
 type Onglet = "redaction" | "pb" | "conformite" | "entrants";
 const STATUTS: StatutInscription[] = ["Inscrit cursus complet", "Dispensé BTS CG", "Admis parallèle - Rattrapage P1/P2"];
@@ -80,7 +82,7 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
       {tab === "pb" && (
         <div className="grid gap-4 lg:grid-cols-2">
           {base.map((e) => (
-            <Card key={e.id} title={`${e.prenom} ${e.nom}`} subtitle={`${promoLabel(e.promo)} · ${e.rapport.problematiques.length} / 3 pistes`}>
+            <Card key={e.id} id={`pistes-${e.id}`} title={`${e.prenom} ${e.nom}`} subtitle={`${promoLabel(e.promo)} · ${e.rapport.problematiques.length} / 3 pistes`}>
               {e.rapport.problematiques.length === 0 ? <p className="text-sm text-slate-500">Aucune piste déposée.</p> : (
                 <ul className="space-y-3">
                   {e.rapport.problematiques.map((p) => (
@@ -99,6 +101,12 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
                     </li>
                   ))}
                 </ul>
+              )}
+              {e.ficheProblematique && !avancementFicheProblematique(e.ficheProblematique).vide && (
+                <details className="mt-3 rounded-lg border border-slate-200 p-3" open={e.ficheProblematique.statutPlan === "Déposé"}>
+                  <summary className="cursor-pointer text-sm font-semibold text-slate-800">Fiche « Thème et problématique » et plan {e.ficheProblematique.statutPlan ? `(${e.ficheProblematique.statutPlan.toLowerCase()})` : "(brouillon)"}</summary>
+                  <div className="mt-3"><ValidationPlanProblematique e={e} /></div>
+                </details>
               )}
             </Card>
           ))}

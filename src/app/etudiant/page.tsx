@@ -16,6 +16,7 @@ import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Sel
 import { BoutonDepot, LienDocument } from "@/components/Depot";
 import { supprimerFichier } from "@/lib/documents";
 import { FicheOrganisationForm } from "@/components/FicheOrganisation";
+import { FicheProblematiqueForm } from "@/components/FicheProblematique";
 import { FicheObservationView, LettreRubrique, BlocFiche, StageResume, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
@@ -136,6 +137,7 @@ export default function PortailEtudiant() {
             <Journal key={`j-${e.id}`} e={e} />
             <Problematiques key={`pb-${e.id}`} e={e} />
           </div>
+          <FicheProblematiqueForm key={`fpb-${e.id}-${e.ficheProblematique?.statutPlan ?? ""}`} e={e} />
           <Card title="Dépôt du rapport" icon={FileStack} subtitle="V1, V2 et version définitive">
             <p className="text-sm text-slate-700">{e.rapport.versions.length ? <>Dernière version déposée : <b>{e.rapport.versions[e.rapport.versions.length - 1].label}</b> le {formatDate(e.rapport.versions[e.rapport.versions.length - 1].date)}.</> : "Aucune version déposée pour l'instant."}</p>
             <Link href="/etudiant/rapport#depot-rapport" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"><FileUp className="h-4 w-4" />Déposer mon rapport (page « Mon rapport de stage »)</Link>

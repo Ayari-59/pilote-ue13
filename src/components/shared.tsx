@@ -1,10 +1,12 @@
 "use client";
 import { LienDocument } from "./Depot";
 import { FicheOrganisationView } from "./FicheOrganisation";
+import { FicheProblematiqueView } from "./FicheProblematique";
+import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
 import { useState, type ReactNode } from "react";
 import {
-  CheckCircle2, RotateCcw, Award, Building2, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
+  CheckCircle2, RotateCcw, Award, Building2, Lightbulb, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
   MessageSquareText, Target, Mail, AlertTriangle, UserRound, FolderOpen, Briefcase, History,
 } from "lucide-react";
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
@@ -287,6 +289,11 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
             {e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (
               <SectionFiche titre="Mon organisation et mes missions (préparation de la Partie 1)" icone={Building2}>
                 <FicheOrganisationView fiche={e.ficheOrganisation} />
+              </SectionFiche>
+            )}
+            {e.ficheProblematique && !avancementFicheProblematique(e.ficheProblematique).vide && (
+              <SectionFiche titre="Thème, problématique et plan (préparation de la Partie 3)" icone={Lightbulb}>
+                <FicheProblematiqueView fiche={e.ficheProblematique} />
               </SectionFiche>
             )}
             {e.promo === "DCG3" && (
