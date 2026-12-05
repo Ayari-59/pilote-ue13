@@ -3,7 +3,7 @@
 // et repris dans les pages métier (Calendrier & échéances…). Chaque bloc écrit dans parametres.
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen } from "lucide-react";
+import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen, Lightbulb } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, echeances, formatDate, formatDateHeure, incoherencesRegles,
@@ -307,6 +307,18 @@ const cleNouvelle = (prefixe: string) => `${prefixe}_${Math.random().toString(36
 const doublons = (l: string[]) => l.some((x, i) => x && l.indexOf(x) !== i);
 const LIB_RECEVABILITE = { recevable: "Recevable", service: "Recevable en service comptable et financier", non: "Non recevable" } as const;
 
+/** Ligne d'édition d'un titre et d'une aide de fiche (section ou champ) */
+function LigneLibelleFiche({ x, maj, i, fiche }: { x: { key: string; titre: string; aide: string }; maj: (x: { key: string; titre: string; aide: string }) => void; i: number; fiche: string }) {
+  const section = x.key.startsWith("s:");
+  return (
+    <div className={cx("space-y-2", section && "rounded-md bg-indigo-50/60 p-2")}>
+      <p className={cx("text-xs font-semibold uppercase tracking-wide", section ? "text-indigo-700" : "text-slate-500")}>{section ? "Section" : "Champ"}</p>
+      <Input aria-label={`Titre de l'élément ${i + 1} (fiche ${fiche})`} value={x.titre} onChange={(e) => maj({ ...x, titre: e.target.value })} />
+      <Textarea aria-label={`Aide de l'élément ${i + 1} (fiche ${fiche})`} rows={2} value={x.aide} placeholder="Aide affichée à l'étudiant (facultatif)" onChange={(e) => maj({ ...x, aide: e.target.value })} />
+    </div>
+  );
+}
+
 export function ListesReference() {
   const s = useAppState();
   const l = listesValides(parametresDe(s).listes);
@@ -348,6 +360,16 @@ export function ListesReference() {
             <Textarea aria-label={`Consigne de la rubrique ${i + 1}`} rows={2} value={x.aide} onChange={(e) => maj({ ...x, aide: e.target.value })} />
           </div>
         )} />
+
+      <EditeurListe nom="organisation" titre="Fiche « Mon organisation et mes missions » (Partie 1)" icon={Building2} enVigueur={l.organisation} reference={ref.organisation} fixe
+        description="Les sections et les champs restent les mêmes (1.1 à 1.4, les fiches déjà remplies sont conservées) ; vous adaptez leur titre et l'aide vue par l'étudiant. Une aide vide n'est pas affichée."
+        verifier={(b) => b.some((x) => !x.titre.trim()) ? "Chaque élément doit avoir un titre." : null}
+        ligne={(x, maj, i) => <LigneLibelleFiche x={x} maj={maj} i={i} fiche="organisation" />} />
+
+      <EditeurListe nom="problematique" titre="Fiche « Thème et problématique » (Partie 3)" icon={Lightbulb} enVigueur={l.problematique} reference={ref.problematique} fixe
+        description="Les sections et les champs restent les mêmes (A. du thème à la question, B. faisabilité, C. plan ; les fiches déjà remplies sont conservées) ; vous adaptez leur titre et l'aide vue par l'étudiant. Le contrôle de la question et le plan proposé ne changent pas."
+        verifier={(b) => b.some((x) => !x.titre.trim()) ? "Chaque élément doit avoir un titre." : null}
+        ligne={(x, maj, i) => <LigneLibelleFiche x={x} maj={maj} i={i} fiche="problématique" />} />
 
       <EditeurListe nom="criteres" titre="Grille de soutenance blanche" icon={Award} enVigueur={l.criteres} reference={ref.criteres}
         description={<>Critères, blocs et points. Total actuel de la grille : <b>{l.criteres.reduce((a, c) => a + c.max, 0)} points</b>. Aucune grille nationale n&apos;est publiée : cette grille est celle de l&apos;établissement.</>}

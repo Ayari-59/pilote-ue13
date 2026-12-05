@@ -1,8 +1,8 @@
 // Fiche « Thème et problématique » : préparation de la Partie 3 du rapport (DCG 2 → DCG 3).
 // A. du thème à la question, B. faisabilité, C. plan proposé (3.1 à 3.4) validé par l'équipe.
 // Le plan proposé reprend les blocs du plan balisé de la Partie 3 (src/lib/rapport.ts).
-import type { Etudiant, FicheProblematique, SousPartiePlan } from "./types";
-import { libelleUE } from "./rules";
+import type { Etudiant, FicheProblematique, SousPartiePlan, UE } from "./types";
+import type { LibelleFiche } from "./ficheOrganisation";
 
 export type ChampProblematique = "theme" | "constat" | "enjeu" | "question" | "perimetre" | "donnees" | "methode" | "sources";
 
@@ -28,6 +28,29 @@ export const SECTIONS_FICHE_PROBLEMATIQUE: {
 
 export const CHAMPS_PROBLEMATIQUE = SECTIONS_FICHE_PROBLEMATIQUE.flatMap((s) => s.champs);
 
+export const SECTION_PLAN_DEFAUT = {
+  titre: "C. Plan proposé pour la Partie 3",
+  aide: "L'appli propose un plan à partir de votre fiche ; adaptez chaque titre à votre sujet. Le plan est ensuite déposé à votre tuteur pédagogique, qui le valide ou le renvoie à revoir.",
+};
+
+/** Éléments réglables (structure fixe) : titres et aides des sections (clé « s:… ») et des champs */
+export const LIBELLES_PROBLEMATIQUE_DEFAUT: LibelleFiche[] = [
+  ...SECTIONS_FICHE_PROBLEMATIQUE.flatMap((s) => [{ key: `s:${s.id}`, titre: s.titre, aide: s.aide }, ...s.champs.map((c) => ({ key: c.key, titre: c.libelle, aide: c.aide }))]),
+  { key: "s:C", ...SECTION_PLAN_DEFAUT },
+];
+
+/** Sections de la fiche avec les titres et aides de l'établissement */
+export function sectionsProblematique(libelles: LibelleFiche[] = LIBELLES_PROBLEMATIQUE_DEFAUT) {
+  const l = (key: string) => libelles.find((x) => x.key === key);
+  return {
+    sections: SECTIONS_FICHE_PROBLEMATIQUE.map((s) => ({
+      ...s, titre: l(`s:${s.id}`)?.titre || s.titre, aide: l(`s:${s.id}`)?.aide ?? s.aide,
+      champs: s.champs.map((c) => ({ ...c, libelle: l(c.key)?.titre || c.libelle, aide: l(c.key)?.aide ?? c.aide })),
+    })),
+    plan: { titre: l("s:C")?.titre || SECTION_PLAN_DEFAUT.titre, aide: l("s:C")?.aide ?? SECTION_PLAN_DEFAUT.aide },
+  };
+}
+
 const DEBUTS_OUVERTS = /^(comment|en quoi|dans quelle mesure|de quelle(s)? mani[eè]re|quel(le)?s? |pourquoi|à quelles? conditions|jusqu'où)/i;
 const DEBUTS_FERMES = /^(est-ce que|faut-il|peut-on|doit-on)/i;
 
@@ -52,7 +75,7 @@ const court = (s?: string, n = 90) => { const t = (s ?? "").trim().replace(/\s+/
 const minuscule = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 /** Plan proposé à partir de la fiche : les quatre sous-parties du développement (3.1 à 3.4), à adapter par l'élève */
-export function proposerPlan(f: FicheProblematique): SousPartiePlan[] {
+export function proposerPlan(f: FicheProblematique, libelleUE: (ue: UE) => string = (ue) => ue): SousPartiePlan[] {
   const ue = f.uePrincipale ? libelleUE(f.uePrincipale) : "l'UE mobilisée";
   const ue2 = f.ueSecondaire ? ` et de ${libelleUE(f.ueSecondaire)}` : "";
   const theme = court(f.theme, 70) || "le sujet";

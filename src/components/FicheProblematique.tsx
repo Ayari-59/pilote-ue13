@@ -4,12 +4,14 @@ import { useState } from "react";
 import { CheckCircle2, Circle, Lightbulb, ListTree, Plus, RotateCcw, Save, Send, Sparkles, Trash2 } from "lucide-react";
 import type { Etudiant, FicheProblematique, SousPartiePlan, UE } from "@/lib/types";
 import { actions, useAppState } from "@/lib/store";
-import { libelleUE, uesProblematique, formatDate } from "@/lib/rules";
+import { libelleUE, uesProblematique, formatDate, listesValides, parametresDe } from "@/lib/rules";
 import {
-  SECTIONS_FICHE_PROBLEMATIQUE, avancementFicheProblematique, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan,
+  sectionsProblematique, avancementFicheProblematique, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan,
 } from "@/lib/ficheProblematique";
 import { Badge, Button, Callout, Card, Checkbox, Input, Select, StatutBadge, Textarea, cx, toast } from "./ui";
 
+/** Sections avec les titres et aides de l'établissement (Réglages) */
+const useSections = () => sectionsProblematique(listesValides(parametresDe(useAppState()).listes).problematique);
 const nouvelId = () => `sp_${Math.random().toString(36).slice(2, 9)}`;
 
 function BadgeStatutPlan({ f }: { f?: FicheProblematique }) {
@@ -19,6 +21,7 @@ function BadgeStatutPlan({ f }: { f?: FicheProblematique }) {
 /** Formulaire côté élève (replié par défaut) */
 export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
   const ues = uesProblematique(useAppState());
+  const { sections, plan: sectionPlan } = useSections();
   const [f, setF] = useState<FicheProblematique>(() => structuredClone(e.ficheProblematique ?? ficheProblematiqueVide(e)));
   const [ouvert, setOuvert] = useState(false);
   const enregistree = e.ficheProblematique;
@@ -32,7 +35,7 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
   const deposer = () => { actions.enregistrerFicheProblematique(e.id, f); actions.deposerPlanProblematique(e.id); toast("Plan déposé : votre tuteur pédagogique va le relire"); };
   const proposer = () => {
     if (f.plan.length && !window.confirm("Remplacer le plan actuel par une nouvelle proposition ?")) return;
-    setF({ ...f, plan: proposerPlan(f) });
+    setF({ ...f, plan: proposerPlan(f, libelleUE) });
   };
 
   return (
@@ -55,15 +58,15 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
         </div>
       ) : (
         <div className="mt-1 space-y-5">
-          {SECTIONS_FICHE_PROBLEMATIQUE.map((s) => (
+          {sections.map((s) => (
             <section key={s.id} className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{s.titre}</h3>
-              <p className="text-xs text-slate-500">{s.aide}</p>
+              {s.aide && <p className="text-xs text-slate-500">{s.aide}</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 {s.champs.map((c) => (
                   <label key={c.key} className={cx("block rounded-lg border border-slate-200 p-3", c.long && "sm:col-span-2")}>
                     <span className="text-sm font-semibold text-slate-800">{c.libelle}</span>
-                    <span className="mb-2 mt-0.5 block text-xs text-slate-500">{c.aide}</span>
+                    {c.aide ? <span className="mb-2 mt-0.5 block text-xs text-slate-500">{c.aide}</span> : <span className="mb-2 block" />}
                     {c.long
                       ? <Textarea rows={2} value={f[c.key] ?? ""} placeholder={c.exemple ? `Ex. : ${c.exemple}` : undefined} onChange={(ev) => setF({ ...f, [c.key]: ev.target.value })} />
                       : <Input value={f[c.key] ?? ""} placeholder={c.exemple ? `Ex. : ${c.exemple}` : undefined} onChange={(ev) => setF({ ...f, [c.key]: ev.target.value })} />}
@@ -103,8 +106,8 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
           ))}
 
           <section className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">C. Plan proposé pour la Partie 3</h3>
-            <p className="text-xs text-slate-500">L&apos;appli propose un plan à partir de votre fiche ; adaptez chaque titre à votre sujet. Le plan est ensuite déposé à votre tuteur pédagogique, qui le valide ou le renvoie à revoir.</p>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{sectionPlan.titre}</h3>
+            {sectionPlan.aide && <p className="text-xs text-slate-500">{sectionPlan.aide}</p>}
             {planModifie && <Callout tone="amber">Vous avez modifié un plan déjà {enregistree?.statutPlan === "Validé" ? "validé" : "déposé"} : après enregistrement, il faudra le déposer à nouveau.</Callout>}
             {f.plan.length === 0 ? (
               <Callout icon={ListTree}>Aucun plan pour l&apos;instant. Remplissez les parties A et B, puis cliquez sur « Proposer un plan ».</Callout>
@@ -148,10 +151,11 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
 
 /** Lecture seule : rappel dans « Mon rapport » (Partie 3), dossier étudiant et validation côté équipe */
 export function FicheProblematiqueView({ fiche, statut = true }: { fiche?: FicheProblematique; statut?: boolean }) {
+  const { sections, plan: sectionPlan } = useSections();
   if (!fiche || avancementFicheProblematique(fiche).vide) return <p className="text-sm italic text-slate-500">Fiche non remplie.</p>;
   return (
     <div className="space-y-4">
-      {SECTIONS_FICHE_PROBLEMATIQUE.map((s) => (
+      {sections.map((s) => (
         <div key={s.id}>
           <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{s.titre}</p>
           <dl className="mt-1 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
@@ -178,7 +182,7 @@ export function FicheProblematiqueView({ fiche, statut = true }: { fiche?: Fiche
       ))}
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">C. Plan proposé pour la Partie 3</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{sectionPlan.titre}</p>
           {statut && <BadgeStatutPlan f={fiche} />}
           {statut && fiche.deposeLe && <span className="text-xs text-slate-500">déposé le {formatDate(fiche.deposeLe)}</span>}
         </div>
