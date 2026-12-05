@@ -53,7 +53,7 @@ export default function Conventions() {
 
   return (
     <div>
-      <PageHeader icon={FileSignature} eyebrow="Conventions" title="Conventions de stage & contrats d'alternance"
+      <PageHeader icon={FileSignature} eyebrow="Gestion administrative" title="Conventions de stage & contrats d'alternance"
         subtitle="Préparez la convention à partir des données du stage, puis suivez le circuit de signature : étudiant, tuteur entreprise, établissement. Les conventions signées à la main et les contrats d'alternance se valident aussi ici. Chaque validation est horodatée."
         actions={<Button icon={Plus} onClick={() => { setEtuStage(""); setNouveau(true); }}>Enregistrer un stage</Button>} />
 

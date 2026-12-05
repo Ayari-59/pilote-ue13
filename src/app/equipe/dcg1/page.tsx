@@ -43,7 +43,7 @@ export default function ParcoursDCG1() {
 
   return (
     <div>
-      <PageHeader eyebrow="Étudiants" icon={Briefcase} title="Parcours DCG 1"
+      <PageHeader eyebrow="Parcours étudiants" icon={Briefcase} title="Parcours DCG 1"
         subtitle="Employabilité, immersion et observation : validation des outils de candidature, suivi de la prospection, pièces du stage n°1 et fiche d'observation d'une situation de communication professionnelle (passerelle vers la Partie 2)." />
       <Tabs active={tab} onChange={setTab} tabs={[
         { id: "cv", label: "CV & lettres de motivation", icon: FileUser },

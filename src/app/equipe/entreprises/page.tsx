@@ -80,7 +80,7 @@ export default function Entreprises() {
 
   return (
     <div>
-      <PageHeader icon={Building} eyebrow="Entreprises" title="Entreprises d'accueil"
+      <PageHeader icon={Building} eyebrow="Relations entreprises" title="Entreprises d'accueil"
         subtitle="Organisations qui accueillent ou ont accueilli vos étudiants, reconstituées à partir des stages, des tuteurs et des candidatures enregistrés. Cliquez sur une ligne pour ouvrir la fiche."
         actions={<Link href="/equipe/tuteurs"><Button variant="secondary" icon={Building2}>Tuteurs entreprise</Button></Link>} />
 

@@ -36,7 +36,7 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
 
   return (
     <div>
-      <PageHeader eyebrow="Étudiants" icon={FileText} title={`Parcours ${promoLabel(promo)}`}
+      <PageHeader eyebrow="Parcours étudiants" icon={FileText} title={`Parcours ${promoLabel(promo)}`}
         subtitle={`${dcg3 ? "Partie 3, assemblage du rapport, contrôle avant inscription SIEC / Cyclades et statuts des entrants directs." : "Parties 1 et 2 du rapport et choix de la problématique de la Partie 3."} Rapport de ${REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie : Partie 1 ≤ ${REGLES.pagesMaxP1} p., Partie 2 ≤ ${REGLES.pagesMaxP2} p., Partie 3 de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.`} />
       <Tabs active={tab} onChange={setTab} tabs={dcg3 ? [
         { id: "redaction", label: "Suivi Parties 1 / 2 / 3", icon: FileText },

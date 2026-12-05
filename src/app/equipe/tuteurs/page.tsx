@@ -31,7 +31,7 @@ export default function Tuteurs() {
 
   return (
     <div>
-      <PageHeader eyebrow="Entreprises" icon={Building2} title="Tuteurs d'entreprise (maîtres de stage)"
+      <PageHeader eyebrow="Relations entreprises" icon={Building2} title="Tuteurs d'entreprise (maîtres de stage)"
         subtitle="Annuaire des tuteurs reliés aux stages DCG 1 et DCG 2, suivi du point mi-parcours, statut de l'évaluation de fin de stage et accès externe par Magic Link." />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <FilterChips value={f} onChange={setF} options={[{ value: "tous", label: "Tous", count: s.tuteurs.length }, { value: "mi", label: "Mi-parcours à faire" }, { value: "eval", label: "Évaluation en attente" }]} />
