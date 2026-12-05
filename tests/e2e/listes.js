@@ -71,7 +71,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   ok('mention retirée (6 restantes)', (await etat()).parametres.listes.mentions.valeurs.length === 6);
 
   // rubriques : titre modifié, visible dans l'espace étudiant (fiche DCG 1)
-  const rub = carte("Rubriques de la fiche d'observation (DCG 1)");
+  const rub = carte("Fiche d'observation Com. Pro (Partie 2, DCG 1)");
   await rub.getByLabel('Titre de la rubrique 1', { exact: true }).fill('1. Contexte et acteurs');
   await rub.getByRole('button', { name: 'Enregistrer' }).click(); await p.waitForTimeout(300);
   ok('rubrique renommée', (await etat()).parametres.listes.rubriques.valeurs[0].titre === '1. Contexte et acteurs');

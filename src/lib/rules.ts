@@ -206,8 +206,8 @@ export function remplirModele(t: string, v: { site: string; etablissement?: stri
 
 /** Listes de l'établissement qui diffèrent de la liste de référence */
 export const LIBELLE_LISTE: Record<NomListe, string> = {
-  lieux: "Lieux de stage recevables", mentions: "Mentions de l'attestation", rubriques: "Rubriques de la fiche d'observation",
-  organisation: "Fiche « Mon organisation et mes missions »", problematique: "Fiche « Thème et problématique »",
+  lieux: "Lieux de stage recevables", mentions: "Mentions de l'attestation", organisation: "Fiche « Mon organisation et mes missions » (Partie 1)",
+  rubriques: "Fiche d'observation (Partie 2)", problematique: "Fiche « Thème et problématique » (Partie 3)",
   criteres: "Grille de soutenance", objetsEntretien: "Objets des entretiens d'alternance",
 };
 export function listesModifiees(l?: ListesEtablissement): NomListe[] {

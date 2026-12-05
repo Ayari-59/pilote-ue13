@@ -352,7 +352,12 @@ export function ListesReference() {
         avertissement={<p className="text-xs text-slate-500">Une attestation déjà validée reste validée ; une mention ajoutée sera demandée pour les prochaines vérifications.</p>}
         ligne={(x, maj, i) => <Input aria-label={`Mention ${i + 1}`} value={x.libelle} onChange={(e) => maj({ ...x, libelle: e.target.value })} />} />
 
-      <EditeurListe nom="rubriques" titre="Rubriques de la fiche d'observation (DCG 1)" icon={ClipboardList} enVigueur={l.rubriques} reference={ref.rubriques} fixe
+      <EditeurListe nom="organisation" titre="Fiche « Mon organisation et mes missions » (Partie 1)" icon={Building2} enVigueur={l.organisation} reference={ref.organisation} fixe
+        description="Les sections et les champs restent les mêmes (1.1 à 1.4, les fiches déjà remplies sont conservées) ; vous adaptez leur titre et l'aide vue par l'étudiant. Une aide vide n'est pas affichée."
+        verifier={(b) => b.some((x) => !x.titre.trim()) ? "Chaque élément doit avoir un titre." : null}
+        ligne={(x, maj, i) => <LigneLibelleFiche x={x} maj={maj} i={i} fiche="organisation" />} />
+
+      <EditeurListe nom="rubriques" titre="Fiche d'observation Com. Pro (Partie 2, DCG 1)" icon={ClipboardList} enVigueur={l.rubriques} reference={ref.rubriques} fixe
         description="Les rubriques restent les mêmes (7 questions QQOQCCP pour décrire, 5 rubriques pour analyser, 1 pour préconiser ; les fiches déjà rédigées sont conservées) ; vous adaptez leur titre et la consigne vue par l'étudiant."
         ligne={(x, maj, i) => (
           <div className="space-y-2">
@@ -360,11 +365,6 @@ export function ListesReference() {
             <Textarea aria-label={`Consigne de la rubrique ${i + 1}`} rows={2} value={x.aide} onChange={(e) => maj({ ...x, aide: e.target.value })} />
           </div>
         )} />
-
-      <EditeurListe nom="organisation" titre="Fiche « Mon organisation et mes missions » (Partie 1)" icon={Building2} enVigueur={l.organisation} reference={ref.organisation} fixe
-        description="Les sections et les champs restent les mêmes (1.1 à 1.4, les fiches déjà remplies sont conservées) ; vous adaptez leur titre et l'aide vue par l'étudiant. Une aide vide n'est pas affichée."
-        verifier={(b) => b.some((x) => !x.titre.trim()) ? "Chaque élément doit avoir un titre." : null}
-        ligne={(x, maj, i) => <LigneLibelleFiche x={x} maj={maj} i={i} fiche="organisation" />} />
 
       <EditeurListe nom="problematique" titre="Fiche « Thème et problématique » (Partie 3)" icon={Lightbulb} enVigueur={l.problematique} reference={ref.problematique} fixe
         description="Les sections et les champs restent les mêmes (A. du thème à la question, B. faisabilité, C. plan ; les fiches déjà remplies sont conservées) ; vous adaptez leur titre et l'aide vue par l'étudiant. Le contrôle de la question et le plan proposé ne changent pas."
