@@ -6,7 +6,7 @@ import type { Etudiant, FicheProblematique, SousPartiePlan, UE } from "@/lib/typ
 import { actions, useAppState } from "@/lib/store";
 import { libelleUE, uesProblematique, formatDate, listesValides, parametresDe } from "@/lib/rules";
 import {
-  sectionsProblematique, avancementFicheProblematique, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan,
+  sectionsProblematique, avancementFicheProblematique, accordTuteurAModifier, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan,
 } from "@/lib/ficheProblematique";
 import { Badge, Button, Callout, Card, Checkbox, Input, Select, StatutBadge, Textarea, cx, toast } from "./ui";
 
@@ -40,7 +40,7 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
 
   return (
     <Card id="fiche-problematique" className="scroll-mt-20" title="Thème et problématique" icon={Lightbulb}
-      subtitle="Préparer la Partie 3 : du constat de terrain au plan validé par l'équipe"
+      subtitle="Étape 2 : de la piste retenue au plan de la Partie 3 validé par l'équipe"
       actions={<div className="flex items-center gap-1.5"><BadgeStatutPlan f={enregistree} /><Badge tone={av.remplis === av.total ? "emerald" : av.vide ? "slate" : "amber"}>{av.remplis} / {av.total}</Badge></div>}>
       {enregistree?.statutPlan === "À revoir" && (
         <Callout tone="amber" title="Plan à revoir">{enregistree.commentairePlan || "Votre tuteur pédagogique demande de retravailler le plan."}</Callout>
@@ -98,7 +98,13 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
                 )}
                 {s.id === "B" && (
                   <div className="rounded-lg border border-slate-200 p-3 sm:col-span-2">
-                    <Checkbox checked={!!f.accordTuteur} onChange={(v) => setF({ ...f, accordTuteur: v })} label="Mon tuteur en entreprise est d'accord sur le sujet et l'accès aux données (confidentialité)" />
+                    <p className="text-sm font-semibold text-slate-800">Accord du tuteur en entreprise</p>
+                    {e.ficheProblematique?.accordTuteur && !accordTuteurAModifier(e.ficheProblematique, f)
+                      ? <p data-testid="accord-tuteur" className="mt-1 text-sm text-emerald-700">Donné par {e.ficheProblematique.accordTuteurPar ?? "votre tuteur"}{e.ficheProblematique.accordTuteurLe ? ` le ${formatDate(e.ficheProblematique.accordTuteurLe.slice(0, 10))}` : ""} sur la question, le périmètre et les données.</p>
+                      : e.ficheProblematique?.accordTuteur
+                        ? <p data-testid="accord-tuteur" className="mt-1 text-sm text-amber-700">Vous avez modifié la question, le périmètre, les données ou l&apos;UE : à l&apos;enregistrement, votre tuteur devra redonner son accord.</p>
+                        : <p data-testid="accord-tuteur" className="mt-1 text-sm text-amber-700">En attente. Votre tuteur donne son accord lui-même dans son espace SupStage, après avoir lu la question, le périmètre et les données. Enregistrez la fiche pour qu&apos;il la voie.</p>}
+
                   </div>
                 )}
               </div>
@@ -174,7 +180,7 @@ export function FicheProblematiqueView({ fiche, statut = true }: { fiche?: Fiche
             {s.id === "B" && (
               <div className="contents">
                 <dt className="text-slate-500">Accord du tuteur</dt>
-                <dd className={fiche.accordTuteur ? "text-emerald-700" : "text-amber-700"}>{fiche.accordTuteur ? "Oui" : "Pas encore"}</dd>
+                <dd className={fiche.accordTuteur ? "text-emerald-700" : "text-amber-700"}>{fiche.accordTuteur ? `Oui${fiche.accordTuteurPar ? `, ${fiche.accordTuteurPar}` : ""}${fiche.accordTuteurLe ? ` le ${formatDate(fiche.accordTuteurLe.slice(0, 10))}` : ""}` : "Pas encore (donné par le tuteur dans son espace)"}</dd>
               </div>
             )}
           </dl>

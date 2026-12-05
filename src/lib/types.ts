@@ -251,7 +251,13 @@ export interface FicheOrganisation {
   // 1.4 Missions
   missions: MissionFiche[];
   majLe?: string;
+  // Partie 1 en deux temps : organisation du 2e stage (DCG 2). Les champs ci-dessus décrivent celle du 1er stage.
+  memeOrganisation?: boolean; // 2e stage dans la même organisation : seul le 1.3 (service et place) est repris
+  organisation2?: Partial<Record<ChampFicheOrganisation, string>>;
 }
+export type ChampFicheOrganisation =
+  | "formeJuridique" | "secteur" | "effectif" | "chiffreAffaires" | "clientele" | "sources"
+  | "organigramme" | "environnement" | "service" | "interlocuteurs" | "outils" | "autonomie";
 
 export interface FicheObservation {
   statut: StatutValidation;
@@ -305,6 +311,7 @@ export interface VersionRapport {
   pagesAnnexes: number;
   checklist: { attestations: boolean; anonymisation: boolean; charteIA: boolean };
   echeance?: string; // date limite de cette version au moment du dépôt (calendrier du guide de la promo)
+  annee?: Promo; // année du dépôt (DCG 2 : V1 = Partie 1, V2 = Partie 2 ; DCG 3 : rapport complet). Absent : dépôt antérieur au 05/12/2026
   retour?: RetourVersion; // retour de l'enseignant sur cette version
 }
 
@@ -355,7 +362,9 @@ export interface FicheProblematique {
   donnees?: string;
   methode?: string;
   sources?: string;
-  accordTuteur?: boolean;
+  accordTuteur?: boolean; // donné par le tuteur en entreprise dans son espace (audit P4)
+  accordTuteurPar?: string;
+  accordTuteurLe?: string;
   // C. Plan proposé (3.1 à 3.4) et validation par l'équipe
   plan: SousPartiePlan[];
   statutPlan?: "Déposé" | "Validé" | "À revoir"; // absent = brouillon

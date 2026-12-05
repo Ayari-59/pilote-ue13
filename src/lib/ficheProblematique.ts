@@ -103,6 +103,11 @@ export function avancementFicheProblematique(f?: FicheProblematique) {
   return { champs, plan, remplis: champs + (plan ? 1 : 0), total, vide: !champs && !(f?.plan ?? []).length };
 }
 
+/** Champs sur lesquels porte l'accord du tuteur : s'ils changent, l'accord tombe */
+export const CHAMPS_ACCORD_TUTEUR = ["question", "perimetre", "donnees", "uePrincipale"] as const;
+export const accordTuteurAModifier = (avant?: FicheProblematique, apres?: FicheProblematique) =>
+  !!avant && CHAMPS_ACCORD_TUTEUR.some((k) => (avant[k] ?? "").toString().trim() !== (apres?.[k] ?? "").toString().trim());
+
 /** Le plan peut être déposé à l'équipe : question correcte, UE choisie, plan complet */
 export const planDeposable = (f?: FicheProblematique) =>
   !!f && controleQuestion(f.question).ok && !!f.uePrincipale && avancementFicheProblematique(f).plan;

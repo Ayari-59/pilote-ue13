@@ -4,11 +4,12 @@ import { useState } from "react";
 import { Building2, Plus, Save, Trash2 } from "lucide-react";
 import type { Etudiant, FicheOrganisation, MissionFiche, Promo, UE } from "@/lib/types";
 import { actions, useAppState } from "@/lib/store";
-import { UES, promoLabel, libelleUE, listesValides, parametresDe } from "@/lib/rules";
+import { UES, promoLabel, libelleUE, listesValides, parametresDe, stagesDe } from "@/lib/rules";
 import {
-  sectionsOrganisation, avancementFicheOrganisation, ficheOrganisationVide, missionComplete,
+  sectionsOrganisation, avancementFicheOrganisation, ficheOrganisationVide, missionComplete, CHAMPS_ORGANISATION,
+  deuxTempsPartie1, organisationsDesStages, type ChampOrganisation,
 } from "@/lib/ficheOrganisation";
-import { Badge, Button, Callout, Card, Input, Select, Textarea, cx, toast } from "./ui";
+import { Badge, Button, Callout, Card, Checkbox, Input, Select, Textarea, cx, toast } from "./ui";
 
 const nouvelId = () => `mi_${Math.random().toString(36).slice(2, 9)}`;
 const missionVide = (niveau: Promo): MissionFiche => ({ id: nouvelId(), niveau, mission: "", periode: "", competence: "", difficulte: "" });
@@ -16,41 +17,76 @@ const PROMOS: Promo[] = ["DCG1", "DCG2", "DCG3"];
 /** Sections avec les titres et aides de l'établissement (Réglages) */
 const useSections = () => sectionsOrganisation(listesValides(parametresDe(useAppState()).listes).organisation);
 
-/** Formulaire côté élève (replié par défaut) */
+/** Formulaire côté élève (replié par défaut). À partir du DCG 2, la Partie 1 se prépare en deux temps :
+ *  l'organisation du 1er stage, puis celle du 2e stage (ou la même organisation, dont seul le 1.3 est repris). */
 export function FicheOrganisationForm({ e }: { e: Etudiant }) {
-  const [f, setF] = useState<FicheOrganisation>(() => structuredClone(e.ficheOrganisation ?? ficheOrganisationVide()));
+  const s = useAppState();
+  const orgs = organisationsDesStages(stagesDe(s, e.id));
+  const deux = deuxTempsPartie1(e.promo);
+  const [f, setF] = useState<FicheOrganisation>(() => {
+    const x = structuredClone(e.ficheOrganisation ?? ficheOrganisationVide());
+    if (deux && x.memeOrganisation === undefined && orgs.identiques) x.memeOrganisation = true;
+    return x;
+  });
   const [ouvert, setOuvert] = useState(false);
+  const [vue, setVue] = useState<1 | 2>(1);
   const { sections, missions } = useSections();
-  const av = avancementFicheOrganisation(f);
+  const av = avancementFicheOrganisation(f, deux);
   const majMission = (id: string, patch: Partial<MissionFiche>) => setF({ ...f, missions: f.missions.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
   const enregistrer = () => { actions.enregistrerFicheOrganisation(e.id, f); toast("Fiche enregistrée"); };
+  const valeur = (k: ChampOrganisation) => (vue === 1 ? f[k] : f.organisation2?.[k]) ?? "";
+  const maj = (k: ChampOrganisation, v: string) => setF(vue === 1 ? { ...f, [k]: v } : { ...f, organisation2: { ...f.organisation2, [k]: v } });
+  const sectionsAffichees = vue === 2 && f.memeOrganisation ? sections.filter((x) => x.id === "service") : sections;
+  const libelleStage = (n: 1 | 2) => (n === 1 ? orgs.stage1 : n === 2 && f.memeOrganisation ? orgs.stage1 ?? orgs.stage2 : orgs.stage2);
 
   return (
     <Card id="fiche-organisation" className="scroll-mt-20" title="Mon organisation et mes missions" icon={Building2}
-      subtitle="À compléter pendant le stage : c'est la matière de la Partie 1 du rapport (1.1 à 1.4)"
+      subtitle={deux ? "La matière de la Partie 1 (1.1 à 1.4), en deux temps : l'organisation du 1er stage, puis celle du 2e stage" : "À compléter pendant le stage : c'est la matière de la Partie 1 du rapport (1.1 à 1.4)"}
       actions={<Badge tone={av.remplis === av.total ? "emerald" : av.vide ? "slate" : "amber"}>{av.remplis} / {av.total}</Badge>}>
       {!ouvert ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-600">
             {av.vide ? "Notez sur place les chiffres, l'organigramme et vos missions : après le stage, ces informations sont difficiles à retrouver."
+              : deux ? `1er stage : ${av.champs1} / ${CHAMPS_ORGANISATION.length} informations · 2e stage${f.memeOrganisation ? " (même organisation)" : ""} : ${av.champs2} / ${av.total2} · ${f.missions.length} mission${f.missions.length > 1 ? "s" : ""} notée${f.missions.length > 1 ? "s" : ""}.`
               : `${av.champs} information${av.champs > 1 ? "s" : ""} sur l'organisation et ${f.missions.length} mission${f.missions.length > 1 ? "s" : ""} notée${f.missions.length > 1 ? "s" : ""}.`}
           </p>
           <Button variant="secondary" icon={Building2} onClick={() => setOuvert(true)}>{av.vide ? "Remplir la fiche" : "Compléter la fiche"}</Button>
         </div>
       ) : (
         <div className="space-y-5">
-          {sections.map((s) => (
-            <section key={s.id} className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{s.titre}</h3>
-              {s.aide && <p className="text-xs text-slate-500">{s.aide}</p>}
+          {deux && (
+            <div className="space-y-2">
+              <p className="text-xs text-slate-500">La Partie 1 présente l&apos;organisation de chacun de vos stages. Si le 2e stage a lieu dans la même organisation, seul le service d&apos;accueil et votre place (1.3) sont à reprendre.</p>
+              <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Organisation décrite">
+                {([1, 2] as const).map((n) => (
+                  <button key={n} type="button" aria-pressed={vue === n} onClick={() => setVue(n)}
+                    className={cx("rounded-lg border px-3 py-2 text-left text-sm transition", vue === n ? "border-indigo-600 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")}>
+                    <span className="block font-semibold">{n === 1 ? "1er stage (DCG 1)" : "2e stage (DCG 2)"}</span>
+                    <span className="block text-xs text-slate-600">{libelleStage(n) ?? "Organisation à préciser"}{n === 2 && f.memeOrganisation ? " · même organisation" : ""} · {n === 1 ? av.champs1 : av.champs2} / {n === 1 ? CHAMPS_ORGANISATION.length : av.total2}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {deux && vue === 2 && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <Checkbox checked={!!f.memeOrganisation} onChange={(v) => setF({ ...f, memeOrganisation: v })}
+                label={<>Mon 2e stage se déroule dans la même organisation qu&apos;au 1er stage{orgs.identiques ? <span className="text-slate-500"> (c&apos;est ce qu&apos;indiquent vos stages enregistrés)</span> : null}</>} />
+              {f.memeOrganisation && <p className="mt-2 text-xs text-slate-600">L&apos;identité et la structure (1.1 et 1.2) sont déjà décrites au 1er stage : complétez-les si elles ont évolué, et décrivez ici votre service et votre place au 2e stage, en disant ce qui a changé (nouvelles tâches, plus d&apos;autonomie, autre service).</p>}
+            </div>
+          )}
+          {sectionsAffichees.map((sec) => (
+            <section key={`${vue}-${sec.id}`} className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{sec.titre}{deux ? (vue === 1 ? " · 1er stage" : " · 2e stage") : ""}</h3>
+              {sec.aide && <p className="text-xs text-slate-500">{sec.aide}</p>}
               <div className="grid gap-3 sm:grid-cols-2">
-                {s.champs.map((c) => (
+                {sec.champs.map((c) => (
                   <label key={c.key} className={cx("block rounded-lg border border-slate-200 p-3", c.long && "sm:col-span-2")}>
                     <span className="text-sm font-semibold text-slate-800">{c.libelle}</span>
                     {c.aide ? <span className="mb-2 mt-0.5 block text-xs text-slate-500">{c.aide}</span> : <span className="mb-2 block" />}
                     {c.long
-                      ? <Textarea rows={2} value={f[c.key] ?? ""} onChange={(ev) => setF({ ...f, [c.key]: ev.target.value })} />
-                      : <Input value={f[c.key] ?? ""} onChange={(ev) => setF({ ...f, [c.key]: ev.target.value })} />}
+                      ? <Textarea rows={2} value={valeur(c.key)} onChange={(ev) => maj(c.key, ev.target.value)} />
+                      : <Input value={valeur(c.key)} onChange={(ev) => maj(c.key, ev.target.value)} />}
                   </label>
                 ))}
               </div>
@@ -103,25 +139,33 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
   );
 }
 
-/** Lecture seule : rappel dans « Mon rapport » (Partie 1) et dossier étudiant côté équipe */
-export function FicheOrganisationView({ fiche }: { fiche?: FicheOrganisation }) {
+/** Lecture seule : rappel dans « Mon rapport » (Partie 1) et dossier étudiant côté équipe.
+ *  `noms` : organisations des stages de DCG 1 et de DCG 2, pour titrer les deux temps. */
+export function FicheOrganisationView({ fiche, noms }: { fiche?: FicheOrganisation; noms?: { stage1?: string; stage2?: string } }) {
   const { sections, missions } = useSections();
   if (!fiche || avancementFicheOrganisation(fiche).vide) return <p className="text-sm italic text-slate-500">Fiche non remplie.</p>;
+  const deuxieme = !!fiche.memeOrganisation || CHAMPS_ORGANISATION.some((c) => (fiche.organisation2?.[c.key] ?? "").trim());
+  const bloc = (valeurs: Partial<Record<ChampOrganisation, string>>, secs: typeof sections) => secs.map((sec) => (
+    <div key={sec.id}>
+      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{sec.titre}</p>
+      <dl className="mt-1 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
+        {sec.champs.map((c) => (
+          <div key={c.key} className="contents">
+            <dt className="text-slate-500">{c.libelle}</dt>
+            <dd className={cx("whitespace-pre-line", valeurs[c.key]?.trim() ? "text-slate-800" : "italic text-slate-400")}>{valeurs[c.key]?.trim() || "Non renseigné"}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  ));
   return (
     <div className="space-y-4">
-      {sections.map((s) => (
-        <div key={s.id}>
-          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{s.titre}</p>
-          <dl className="mt-1 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
-            {s.champs.map((c) => (
-              <div key={c.key} className="contents">
-                <dt className="text-slate-500">{c.libelle}</dt>
-                <dd className={cx("whitespace-pre-line", fiche[c.key]?.trim() ? "text-slate-800" : "italic text-slate-400")}>{fiche[c.key]?.trim() || "Non renseigné"}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      ))}
+      {deuxieme && <p className="text-sm font-semibold text-slate-800">1er stage (DCG 1){noms?.stage1 ? ` · ${noms.stage1}` : ""}</p>}
+      {bloc(fiche, sections)}
+      {deuxieme && <>
+        <p className="border-t border-slate-100 pt-3 text-sm font-semibold text-slate-800">2e stage (DCG 2){fiche.memeOrganisation ? " · même organisation qu'au 1er stage" : noms?.stage2 ? ` · ${noms.stage2}` : ""}</p>
+        {bloc(fiche.organisation2 ?? {}, fiche.memeOrganisation ? sections.filter((x) => x.id === "service") : sections)}
+      </>}
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{missions.titre}</p>
         {fiche.missions.length === 0 ? <p className="mt-1 text-sm italic text-slate-400">Aucune mission notée.</p> : (

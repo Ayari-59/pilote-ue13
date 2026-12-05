@@ -8,7 +8,7 @@ import {
 import { useAppState } from "@/lib/store";
 import {
   calculerAlertes, semainesValidees, REGLES, stagesDe, stageTermine, conformiteSIEC, promoLabel, formatDate, etatConvention, today,
-  type Alerte,
+  type Alerte, pisteChoisie, versionsAnnee,
 } from "@/lib/rules";
 import { Badge, Button, Card, FilterChips, SearchInput, EmptyState, Tabs, cx } from "@/components/ui";
 import { DossierEtudiantModal, ProchainesEcheances } from "@/components/shared";
@@ -31,6 +31,7 @@ const TYPES: { value: Alerte["type"] | "tous"; label: string }[] = [
   { value: "charteIA", label: "Annexe IA" },
   { value: "semaines", get label() { return `Quota ${REGLES.semainesMinimum} sem.`; } },
   { value: "anonymisation", label: "Anonymisation" },
+  { value: "problematique", label: "Plan Partie 3" },
 ];
 
 /** Où traiter chaque type d'alerte */
@@ -46,6 +47,7 @@ const ACTION_ALERTE: Record<Alerte["type"], { titre: string; href: string; bouto
   charteIA: { titre: "Annexes n° 1 « Usage de l'IA » manquantes", href: "/equipe/dcg3", bouton: "Rapports" },
   semaines: { get titre() { return `Quota de ${REGLES.semainesMinimum} semaines non atteint`; }, href: "/equipe/etudiants", bouton: "Étudiants" },
   anonymisation: { titre: "Rapports à anonymiser", href: "/equipe/dcg3", bouton: "Rapports" },
+  problematique: { titre: "Plans de la Partie 3 à valider", href: "/equipe/dcg2?onglet=pb", bouton: "Plans" },
 };
 
 
@@ -93,7 +95,8 @@ export default function VueEnsemble() {
   // Rapports : page DCG 2 si tous les élèves concernés sont en DCG 2, sinon page DCG 3
   const promoDe = (id: string) => s.etudiants.find((e) => e.id === id)?.promo;
   const hrefAlerte = (type: Alerte["type"], l: Alerte[]) =>
-    ACTION_ALERTE[type].href === "/equipe/dcg3" && l.length > 0 && l.every((a) => promoDe(a.etudiantId) === "DCG2") ? "/equipe/dcg2" : ACTION_ALERTE[type].href;
+    type === "problematique" ? (l.length > 0 && l.every((a) => promoDe(a.etudiantId) === "DCG3") ? "/equipe/dcg3?onglet=pb" : "/equipe/dcg2?onglet=pb")
+    : ACTION_ALERTE[type].href === "/equipe/dcg3" && l.length > 0 && l.every((a) => promoDe(a.etudiantId) === "DCG2") ? "/equipe/dcg2" : ACTION_ALERTE[type].href;
   const groupes = (Object.keys(ACTION_ALERTE) as Alerte["type"][])
     .map((type) => { const l = alertes.filter((a) => a.type === type); return { type, n: l.length, bloquant: l.some((a) => a.gravite === "bloquant"), href: hrefAlerte(type, l) }; })
     .filter((g) => g.n > 0)
@@ -249,11 +252,11 @@ export default function VueEnsemble() {
               ? [
                   { libelle: `≥ ${REGLES.semainesParStage.DCG1} sem. validées`, valeur: list.filter((e) => semainesValidees(s, e) >= REGLES.semainesParStage.DCG1).length },
                   { libelle: "Partie 1 validée", valeur: list.filter((e) => e.rapport.partie1.statut === "Validé").length },
-                  { libelle: "Problématique validée", valeur: list.filter((e) => e.rapport.problematiques.some((x) => x.statut === "Validée" || x.statut === "Retenue")).length },
+                  { libelle: "Piste de problématique retenue", valeur: list.filter((e) => pisteChoisie(e)).length },
                 ]
               : [
                   { libelle: `${REGLES.semainesMinimum} semaines validées`, valeur: conformes8 },
-                  { libelle: "Version déposée", valeur: list.filter((e) => e.rapport.versions.length > 0).length },
+                  { libelle: "Version déposée", valeur: list.filter((e) => versionsAnnee(e).length > 0).length },
                   { libelle: "Prêts SIEC / Cyclades", valeur: prets },
                 ];
             const teinte = p === "DCG1" ? COULEURS.bleu : p === "DCG2" ? COULEURS.jalon : COULEURS.violet;

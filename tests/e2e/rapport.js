@@ -24,7 +24,9 @@ const SHOTS = process.env.SHOTS; // dossier facultatif pour les captures
   const cb = p.getByLabel('Chaque information chiffrée a une source');
   await cb.check(); await p.waitForTimeout(200);
   ok('case cochée', await cb.isChecked());
-  ok('état passé à En cours', (await p.locator('select[id^=etat-]').inputValue()) === 'en-cours');
+  // Audit U2 : si l'équipe a validé la partie, son statut remplace le sélecteur « Où j'en suis »
+  if (await p.getByTestId('partie-validee').count()) ok('Partie 1 validée par l\'équipe : statut affiché à la place du sélecteur', await p.locator('select[id^=etat-]').count() === 0);
+  else ok('état passé à En cours', (await p.locator('select[id^=etat-]').inputValue()) === 'en-cours');
   await p.locator('textarea[id^=notes-]').fill('Demander le CA 2026 au tuteur');
   await p.getByRole('heading', { name: 'Mon rapport de stage' }).click(); await p.waitForTimeout(300);
   // Partie 2

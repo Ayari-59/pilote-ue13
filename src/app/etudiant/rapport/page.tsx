@@ -3,8 +3,8 @@ import { useState } from "react";
 import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb, Building2 } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
-import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche } from "@/lib/rules";
-import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
+import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche, stagesDe, problematiqueRetenue, etapeProblematique } from "@/lib/rules";
+import { avancementFicheOrganisation, organisationsDesStages } from "@/lib/ficheOrganisation";
 import { FicheProblematiqueView } from "@/components/FicheProblematique";
 import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 import { FicheOrganisationView } from "@/components/FicheOrganisation";
@@ -32,7 +32,8 @@ export default function RapportEtudiant() {
   const partie = trame.parties.find((p) => p.id === actif) ?? trame.parties[0];
   const av = avancement(e, annee);
   const pag = pagination(e);
-  const retenue = e.rapport.problematiques.find((p) => p.statut === "Retenue") ?? e.rapport.problematiques.find((p) => p.statut === "Validée");
+  const retenue = problematiqueRetenue(e);
+  const etapePb = etapeProblematique(e);
   const profil = profilAlternance(s, e.id);
   const contrat = contratDe(s, e.id);
   const ficheRemplie = avancementFiche(e.ficheObservation).remplies > 0;
@@ -59,7 +60,7 @@ export default function RapportEtudiant() {
         <Card title="Vos points d'appui" icon={Lightbulb}>
           <ul className="space-y-2 text-sm text-slate-700">
             <li><span className="font-medium">Fiche d&apos;observation :</span> {ficheRemplie ? "remplie, elle nourrit la Partie 2." : "à compléter dans « Mon parcours »."}</li>
-            <li><span className="font-medium">Problématique :</span> {retenue ? `« ${retenue.intitule} » (${libelleUE(retenue.ue)})` : e.promo === "DCG1" ? "à proposer en DCG 2." : "pas encore validée."}</li>
+            <li><span className="font-medium">Problématique :</span> {retenue ? `« ${retenue.intitule} » (${libelleUE(retenue.ue)}) · ${etapePb.toLowerCase()}` : e.promo === "DCG1" ? "à proposer en DCG 2." : "pas encore retenue."}</li>
             {e.promo !== "DCG1" && <li><a href="#depot-rapport" className="font-medium text-indigo-700 hover:underline">Déposer une version du rapport</a></li>}
           </ul>
         </Card>
@@ -73,7 +74,7 @@ export default function RapportEtudiant() {
           {partie ? <PartieDetail key={`${e.id}-${partie.id}`} partie={partie} etudiant={e} alternant={!!profil} /> : <Callout icon={Info}>Aucun plan n&apos;est défini pour le moment.</Callout>}
           {partie?.id === "partie1" && e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (
             <Card id="rappel-organisation" title="Rappel : mon organisation et mes missions" icon={Building2} subtitle="Notes prises pendant vos stages">
-              <FicheOrganisationView fiche={e.ficheOrganisation} />
+              <FicheOrganisationView fiche={e.ficheOrganisation} noms={organisationsDesStages(stagesDe(s, e.id))} />
             </Card>
           )}
           {partie?.id === "partie1" && (!e.ficheOrganisation || avancementFicheOrganisation(e.ficheOrganisation).vide) && (
@@ -90,7 +91,7 @@ export default function RapportEtudiant() {
             </Card>
           ) : partie?.id === "partie3" && (
             <>
-              {retenue && <Callout icon={Lightbulb} title="Ma problématique">« {retenue.intitule} » — {libelleUE(retenue.ue)} ({retenue.statut.toLowerCase()})</Callout>}
+              {retenue && <Callout icon={Lightbulb} title="Ma problématique">« {retenue.intitule} » — {libelleUE(retenue.ue)} ({etapePb.toLowerCase()})</Callout>}
               <Callout icon={Info} title="Préparez cette partie avec la fiche « Thème et problématique »">Dans votre espace (Mon parcours) : constat de terrain, question, faisabilité, puis un plan proposé que votre tuteur pédagogique valide.</Callout>
             </>
           )}

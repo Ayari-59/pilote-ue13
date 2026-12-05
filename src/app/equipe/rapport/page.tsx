@@ -4,7 +4,7 @@ import { FileText, Users, Pencil, Eye, Save, RotateCcw, Plus, Trash2, ArrowUp, A
 import { actions, useAppState } from "@/lib/store";
 import { useStatutCloud } from "@/lib/cloud";
 import { trameRapportDefaut, avancement, consignesAlternance, libellePages, partiesDeLAnnee, suiviDe, trameDe, trameWord } from "@/lib/rapport";
-import { REGLES, echeanceVersion, formatDate, formatDateHeure, promoLabel, today, uid } from "@/lib/rules";
+import { REGLES, echeanceVersion, formatDate, formatDateHeure, promoLabel, today, uid, versionsAnnee, libelleVersion } from "@/lib/rules";
 import { telechargerDoc } from "@/lib/trames";
 import type { BlocTrame, Etudiant, PartieTrame, Promo, TrameRapport, VersionRapport } from "@/lib/types";
 import { BoutonDepot, LienDocument } from "@/components/Depot";
@@ -12,7 +12,7 @@ import { BadgeDelai, RetourEnseignant } from "@/components/DepotRapport";
 import { BandeauStockageDevoirs } from "@/components/DossiersDevoirs";
 import { ACCEPT_RAPPORT, supprimerFichier, type RefDocument } from "@/lib/documents";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, FilterChips, Input, Modal, PageHeader, ProgressBar, SearchInput, Tabs, Textarea, cx, toast } from "@/components/ui";
-import { PartieDetail, SommairePlan, etatInfo, pagesDeposees, pagesHorsLimite } from "@/components/PlanRapport";
+import { PartieDetail, SommairePlan, etatInfo, pagesDeposees, pagesHorsLimite, statutEquipe } from "@/components/PlanRapport";
 
 type Onglet = "recus" | "suivi" | "plan" | "apercu";
 const lignes = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -72,7 +72,9 @@ function Suivi({ onNotes }: { onNotes: (e: Etudiant) => void }) {
                       const pg = pagesDeposees(e, p);
                       return (
                         <td key={p.id} className="px-2 py-2">
-                          <span className={cx("inline-block rounded-md px-2 py-0.5 text-xs font-medium", TON_ETAT[et.tone])} title={et.label}>{et.label}</span>
+                          {statutEquipe(e, p) === "Validé"
+                            ? <span className="inline-block rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800" title={`Validée par l'équipe (élève : ${et.label})`}>Validée (équipe)</span>
+                            : <span className={cx("inline-block rounded-md px-2 py-0.5 text-xs font-medium", TON_ETAT[et.tone])} title={et.label}>{et.label}</span>}
                           <span className="ml-1 text-xs text-slate-500">{faits}/{p.verifications.length}</span>
                           {pg !== undefined && <span className={cx("ml-1 text-xs", pagesHorsLimite(p, pg) ? "font-semibold text-rose-600" : "text-slate-500")}>· {pg} p.</span>}
                         </td>
@@ -243,7 +245,9 @@ function RapportsRecus() {
   const nomEns = (id?: string) => { const t = s.enseignants.find((x) => x.id === id); return t ? `${t.prenom} ${t.nom}` : "—"; };
   const ouvrir = (e: Etudiant, v: VersionRapport) => { setCible({ e, v }); setComm(v.retour?.commentaire ?? ""); setAnnote(v.retour?.fichier || v.retour?.lien ? { fichier: v.retour.fichier ?? "", chemin: v.retour.chemin, lien: v.retour.lien } : null); };
   const ref = s.etudiants.find((e) => e.promo === promo);
-  const deposees = (l: VersionRapport["label"]) => eleves.filter((e) => e.rapport.versions.some((v) => v.label === l)).length;
+  const deposees = (l: VersionRapport["label"]) => eleves.filter((e) => versionsAnnee(e).some((v) => v.label === l)).length;
+  // DCG 2 : V1 = Partie 1, V2 = Partie 2 ; DCG 3 : rapport complet
+  const colonnes = promo === "DCG2" ? LABELS.filter((l) => l !== "Définitive") : LABELS;
 
   return (
     <Card title="Rapports reçus" icon={Inbox} subtitle="Versions déposées par les étudiants, avec leur date limite. Ouvrez une version puis renvoyez un commentaire et, si besoin, le fichier annoté : l'étudiant le voit sous sa version.">
@@ -260,15 +264,15 @@ function RapportsRecus() {
           <table className="min-w-full text-sm">
             <thead><tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
               <th className="py-2 pr-3">Étudiant</th>
-              {LABELS.map((l) => { const ech = ref ? echeanceVersion(s, ref, l) : undefined; return (
-                <th key={l} className="px-2 py-2">{l === "Définitive" ? "Définitive" : l} <span className="font-normal normal-case text-slate-500">({deposees(l)}/{eleves.length}{ech ? ` · limite ${formatDate(ech.date)}` : ""})</span></th>
+              {colonnes.map((l) => { const ech = ref ? echeanceVersion(s, ref, l) : undefined; return (
+                <th key={l} className="px-2 py-2">{libelleVersion(l, promo)} <span className="font-normal normal-case text-slate-500">({deposees(l)}/{eleves.length}{ech ? ` · limite ${formatDate(ech.date)}` : ""})</span></th>
               ); })}
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
               {eleves.map((e) => (
                 <tr key={e.id} className="align-top">
                   <td className="py-2 pr-3"><p className="font-medium text-slate-800">{e.prenom} {e.nom}</p><p className="text-xs text-slate-500">Tuteur péda. : {nomEns(e.tuteurPedagogiqueId)}</p></td>
-                  {LABELS.map((l) => { const v = e.rapport.versions.find((x) => x.label === l); return (
+                  {colonnes.map((l) => { const v = versionsAnnee(e).find((x) => x.label === l); return (
                     <td key={l} className="px-2 py-2"><CelluleVersion e={e} v={v} onRetour={() => v && ouvrir(e, v)} /></td>
                   ); })}
                 </tr>

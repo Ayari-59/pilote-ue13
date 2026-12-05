@@ -3,7 +3,7 @@ import { LienDocument } from "./Depot";
 import { FicheOrganisationView } from "./FicheOrganisation";
 import { FicheProblematiqueView } from "./FicheProblematique";
 import { avancementFicheProblematique } from "@/lib/ficheProblematique";
-import { avancementFicheOrganisation } from "@/lib/ficheOrganisation";
+import { avancementFicheOrganisation, organisationsDesStages } from "@/lib/ficheOrganisation";
 import { useState, type ReactNode } from "react";
 import {
   CheckCircle2, RotateCcw, Award, Building2, Lightbulb, MessagesSquare, CalendarDays, FileCheck2, PenLine, ShieldCheck, Printer,
@@ -12,7 +12,7 @@ import {
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, contenuFiche, ficheAncienFormat, anciennesRubriques, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
-  problematiqueRetenue, libelleUE, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
+  problematiqueRetenue, libelleVersion, libelleUE, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
 } from "@/lib/rules";
 import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
 import type { GuideId } from "@/lib/types";
@@ -194,7 +194,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
     { libelle: "Curriculum vitae", statut: e.cv.statut, date: e.cv.dateDepot, doc: e.cv },
     { libelle: "Lettre de motivation", statut: e.lm.statut, date: e.lm.dateDepot, doc: e.lm },
     ...(ficheRequise(e) ? [{ libelle: "Fiche d'observation Com. Pro", statut: e.ficheObservation.statut, date: e.ficheObservation.dateDepot }] : []),
-    ...e.rapport.versions.map((v) => ({ libelle: `Rapport — version ${v.label}`, statut: "Déposé", date: v.date, doc: v })),
+    ...e.rapport.versions.map((v) => ({ libelle: `Rapport — version ${libelleVersion(v.label, v.annee)}${v.annee ? ` (${promoLabel(v.annee)})` : ""}`, statut: "Déposé", date: v.date, doc: v })),
     ...stages.filter((st) => st.attestation.fichier).map((st) => ({ libelle: `Attestation — ${st.entreprise}`, statut: st.attestation.statut, date: st.attestation.dateSignature, doc: { fichier: st.attestation.fichier } })),
   ];
 
@@ -204,7 +204,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
   ajoute(e.cv.dateDepot, "CV déposé"); ajoute(e.cv.valideLe, "CV validé par l'équipe", "succes");
   ajoute(e.lm.dateDepot, "Lettre de motivation déposée"); ajoute(e.lm.valideLe, "Lettre de motivation validée", "succes");
   ajoute(e.ficheObservation.dateDepot, "Fiche d'observation déposée"); ajoute(e.ficheObservation.valideLe, "Fiche d'observation validée", "succes");
-  for (const v of e.rapport.versions) ajoute(v.date, `Rapport : version ${v.label} déposée`);
+  for (const v of e.rapport.versions) ajoute(v.date, `Rapport : version ${libelleVersion(v.label, v.annee)} déposée`);
   for (const st of stages) {
     ajoute(st.dateDebut, `Début : ${libelleStage(st).toLowerCase()} chez ${st.entreprise}`);
     if (stageTermine(st)) ajoute(st.dateFin, `Fin du stage chez ${st.entreprise}`);
@@ -288,7 +288,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
             )}
             {e.ficheOrganisation && !avancementFicheOrganisation(e.ficheOrganisation).vide && (
               <SectionFiche titre="Mon organisation et mes missions (préparation de la Partie 1)" icone={Building2}>
-                <FicheOrganisationView fiche={e.ficheOrganisation} />
+                <FicheOrganisationView fiche={e.ficheOrganisation} noms={organisationsDesStages(stages)} />
               </SectionFiche>
             )}
             {ficheRequise(e) && e.ficheObservation.statut !== "Non déposé" && (

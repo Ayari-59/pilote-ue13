@@ -193,7 +193,7 @@ export const AIDES: Record<string, Aide> = {
     etapes: [
       "« Planification automatique » : choisissez la date, le premier créneau et la salle, puis « Générer ». Les jurys sont proposés en équilibrant la charge.",
       "Ajustez si besoin avec « Ajouter un créneau », « Modifier » ou « Supprimer ».",
-      "Le jour J, ouvrez la grille d'évaluation de l'élève et notez chaque critère, puis ajoutez l'appréciation du jury.",
+      "Le jour J, ouvrez la grille d'entraînement de l'établissement et notez chaque critère, puis ajoutez l'appréciation du jury.",
       "« Synthèse » produit la fiche à imprimer ou enregistrer en PDF.",
     ],
     astuces: ["Les durées (exposé, entretien, battement) se règlent dans Calendrier & échéances."],

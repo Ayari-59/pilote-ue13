@@ -4,16 +4,21 @@ import { Target, ListChecks, AlertTriangle, Lightbulb, ChevronDown, ChevronRight
 import type { Etudiant, PartieTrame } from "@/lib/types";
 import { ETATS_PARTIE, consignesAlternance, libellePages, suiviDe } from "@/lib/rapport";
 import { actions } from "@/lib/store";
-import { pagination } from "@/lib/rules";
+import { pagination, versionsAnnee } from "@/lib/rules";
 import { Badge, Checkbox, Hypothese, ProgressBar, Select, StatutBadge, Textarea, cx, toast } from "./ui";
 
 export const etatInfo = (id: string) => ETATS_PARTIE.find((x) => x.id === id) ?? ETATS_PARTIE[0];
 
 /** Pages réellement déposées (dernière version) pour les parties 1 à 3 */
 export function pagesDeposees(e: Etudiant, p: PartieTrame): number | undefined {
-  if (!p.rapportKey || e.rapport.versions.length === 0) return undefined;
+  if (!p.rapportKey || versionsAnnee(e).length === 0) return undefined;
   const pag = pagination(e);
   return p.rapportKey === "partie1" ? pag.p1 : p.rapportKey === "partie2" ? pag.p2 : pag.p3;
+}
+
+/** Statut posé par l'équipe sur la partie (Partie 1 à 3) : il prime sur l'état déclaré par l'élève */
+export function statutEquipe(e: Etudiant, p: PartieTrame) {
+  return p.rapportKey ? e.rapport[p.rapportKey]?.statut : undefined;
 }
 
 export function pagesHorsLimite(p: PartieTrame, n?: number) {
@@ -146,11 +151,20 @@ export function PartieDetail({ partie, etudiant, alternant }: { partie: PartieTr
       {etudiant && suivi && (
         <section className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-[220px_1fr]">
           <div>
+            {retourEquipe?.statut === "Validé" ? (
+              <>
+                <p className="mb-1 text-sm font-semibold text-slate-800">Où j&apos;en suis</p>
+                <p data-testid="partie-validee" className="rounded-md bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">Validée par l&apos;équipe</p>
+                <p className="mt-1 text-xs text-slate-500">L&apos;équipe a validé cette partie : son statut remplace votre propre suivi.</p>
+              </>
+            ) : (<>
             <label className="mb-1 block text-sm font-semibold text-slate-800" htmlFor={`etat-${partie.id}`}>Où j&apos;en suis</label>
+            {retourEquipe?.statut === "À revoir" && <p className="mb-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800">L&apos;équipe demande de revoir cette partie.</p>}
             <Select id={`etat-${partie.id}`} value={suivi.etat}
               onChange={(ev) => { const etat = ev.target.value as typeof suivi.etat; actions.majSuiviRapport(etudiant.id, partie.id, (sp) => { sp.etat = etat; }); }}>
               {ETATS_PARTIE.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
             </Select>
+            </>)}
           </div>
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-800" htmlFor={`notes-${partie.id}`}><StickyNote className="h-4 w-4 text-slate-500" />Mes notes et idées pour cette partie</label>
@@ -175,6 +189,8 @@ export function SommairePlan({ parties, actif, onChoisir, etudiant, annee }: {
         const sp = etudiant ? suiviDe(etudiant, p.id) : undefined;
         const faits = sp ? p.verifications.filter((x) => sp.verifs[x.id]).length : 0;
         const et = sp ? etatInfo(sp.etat) : undefined;
+        const st = etudiant ? statutEquipe(etudiant, p) : undefined;
+        const valide = st === "Validé";
         const lib = libellePages(p);
         return (
           <li key={p.id}>
@@ -182,12 +198,12 @@ export function SommairePlan({ parties, actif, onChoisir, etudiant, annee }: {
               className={cx("flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition",
                 actif === p.id ? "bg-indigo-50 ring-1 ring-indigo-200" : "hover:bg-slate-50")}>
               <span className={cx("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                sp?.etat === "relu" ? "bg-emerald-500 text-white" : sp?.etat === "redige" ? "bg-sky-500 text-white" : sp?.etat === "en-cours" ? "bg-amber-400 text-white" : "bg-slate-200 text-slate-600")}>{i + 1}</span>
+                valide || sp?.etat === "relu" ? "bg-emerald-500 text-white" : sp?.etat === "redige" ? "bg-sky-500 text-white" : sp?.etat === "en-cours" ? "bg-amber-400 text-white" : "bg-slate-200 text-slate-600")}>{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium text-slate-800">{p.court}{p.court !== p.titre && <span className="font-normal text-slate-500"> · {p.titre}</span>}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                   {lib && <span>{lib}</span>}
-                  {et && <span>· {et.label}</span>}
+                  {valide ? <span className="font-medium text-emerald-700">· Validée par l&apos;équipe</span> : st === "À revoir" ? <span className="font-medium text-amber-700">· À revoir (équipe)</span> : et && <span>· {et.label}</span>}
                   {sp && p.verifications.length > 0 && <span>· {faits}/{p.verifications.length}</span>}
                   {annee && annee.has(p.id) && <Badge tone="indigo" className="!px-1.5 !py-0 text-[11px]">cette année</Badge>}
                 </span>

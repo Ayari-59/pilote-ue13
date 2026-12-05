@@ -113,10 +113,47 @@ function actuel() {
   };
 }
 
+/** Partie 1 en deux temps (05/12/2026) : textes et dates livrés auparavant dans les guides DCG 2 et DCG 3 */
+export const PARTIE1_AVANT = {
+  d23: "Dépôt Partie 1 (≤ 6 p.)",
+  g2a: [
+    "Présenter l'organisation (activité, structure, environnement, organigramme simplifié) et le service d'accueil.",
+    "Objectif : Partie 1 finalisée à la fin du DCG 2.",
+  ],
+  datesDCG3: [
+    { id: "d3-1", libelle: "Justification des 8 semaines de stage", date: "2026-12-18" },
+    { id: "d3-2", libelle: "Dépôt V1 du rapport complet", date: "2026-10-16" },
+    { id: "d3-3", libelle: "Dépôt V2", date: "2026-11-20" },
+    { id: "d3-4", libelle: "Soutenances blanches", date: "2026-12-08" },
+    { id: "d3-5", libelle: "Dépôt version définitive", date: "2027-01-29" },
+  ],
+} as const;
+
+function migrerPartie1(g: Guide): Guide | null {
+  const neuf = GUIDES_INITIAUX.find((x) => x.id === g.id);
+  if (!neuf) return null;
+  if (g.id === "DCG2") {
+    let change = false;
+    const dates = g.dates.map((d) => (d.id === "d2-3" && d.libelle === PARTIE1_AVANT.d23 ? (change = true, { ...d, libelle: neuf.dates.find((x) => x.id === "d2-3")!.libelle }) : d));
+    const nouvA = neuf.sections.find((x) => x.id === "g2-a")!.contenu;
+    const sections = g.sections.map((s) => (s.id !== "g2-a" ? s : { ...s, contenu: s.contenu.map((t) => {
+      const i = PARTIE1_AVANT.g2a.indexOf(t as (typeof PARTIE1_AVANT.g2a)[number]);
+      if (i < 0) return t;
+      change = true;
+      return i === 0 ? nouvA[0] : nouvA[nouvA.length - 1];
+    }) }));
+    return change ? { ...g, dates, sections } : null;
+  }
+  if (g.id === "DCG3" && !g.dates.some((d) => d.id === "d3-0") && memes(g.dates, PARTIE1_AVANT.datesDCG3))
+    return { ...g, dates: [...neuf.dates.filter((d) => d.id === "d3-0" || d.id === "d3-p").map((d) => structuredClone(d)), ...g.dates] };
+  return null;
+}
+
 /** Guides : renvoie les guides mis à jour et la liste des identifiants modifiés */
 export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies: string[] } {
   const n = actuel(); const modifies: string[] = [];
   const res = guides.map((g) => {
+    if (g.id === "DCG2" || g.id === "DCG3") { const m = migrerPartie1(g); if (m) modifies.push(g.id); return m ?? g; }
     if (g.id !== "DCG1") return g;
     let change = false;
     const sections = g.sections.map((s) => {

@@ -30,11 +30,11 @@ const statutTone: Record<string, Tone> = {
   "Non déposé": "slate", "Déposé": "sky", "À revoir": "amber", "Validé": "emerald",
   "Manquante": "rose", "Signée tuteur": "amber", "Validée équipe": "emerald",
   "Envoyée": "slate", "Relancée": "sky", "Entretien": "indigo", "Refusée": "rose", "Acceptée": "emerald",
-  "Proposée": "sky", "Validée": "emerald", "Retenue": "indigo",
+  "Proposée": "sky", "Validée": "emerald", "Recevable": "emerald", "Retenue": "indigo",
   "Inscrit cursus complet": "slate", "Dispensé BTS CG": "violet", "Admis parallèle - Rattrapage P1/P2": "amber",
 };
 /** Libellés affichés quand le statut stocké ne parle pas de lui-même */
-const statutLibelle: Record<string, string> = { "Signée tuteur": "Fin confirmée, à vérifier", "Validée équipe": "Vérifiée" };
+const statutLibelle: Record<string, string> = { "Signée tuteur": "Fin confirmée, à vérifier", "Validée équipe": "Vérifiée", "Validée": "Recevable" };
 export function StatutBadge({ statut }: { statut: string }) {
   return <Badge tone={statutTone[statut] ?? "slate"}>{statutLibelle[statut] ?? statut}</Badge>;
 }

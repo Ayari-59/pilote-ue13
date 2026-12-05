@@ -11,7 +11,8 @@ import type {
 import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
-import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites } from "./rules";
+import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites, partiesAttendues, ouvertureFinStage } from "./rules";
+import { accordTuteurAModifier } from "./ficheProblematique";
 import type { ListesEtablissement, NomListe, TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, DossierDevoir, SuiviPartie, TrameRapport } from "./types";
 
 const STORAGE_KEY = "ue13-suivi-dcg-v5";
@@ -266,7 +267,17 @@ export const actions = {
     const avant = e.ficheProblematique;
     const planModifie = !!avant && JSON.stringify(avant.plan) !== JSON.stringify(fiche.plan);
     const statutPlan = planModifie ? undefined : avant?.statutPlan;
-    e.ficheProblematique = { ...fiche, statutPlan, commentairePlan: avant?.commentairePlan, deposeLe: statutPlan ? avant?.deposeLe : undefined, valideLe: statutPlan === "Validé" ? avant?.valideLe : undefined, majLe: today() };
+    // L'accord du tuteur n'est jamais posé par l'élève ; il tombe si la question, le périmètre, les données ou l'UE changent
+    const accordGarde = !!avant?.accordTuteur && !accordTuteurAModifier(avant, fiche);
+    e.ficheProblematique = { ...fiche, statutPlan, commentairePlan: avant?.commentairePlan, deposeLe: statutPlan ? avant?.deposeLe : undefined, valideLe: statutPlan === "Validé" ? avant?.valideLe : undefined, majLe: today(),
+      accordTuteur: accordGarde || undefined, accordTuteurPar: accordGarde ? avant?.accordTuteurPar : undefined, accordTuteurLe: accordGarde ? avant?.accordTuteurLe : undefined };
+  }),
+  accordSujetTuteur: (etudiantId: string, accord: boolean, signataire: string) => update((d) => {
+    const f = findEtu(d, etudiantId).ficheProblematique;
+    if (!f) return;
+    f.accordTuteur = accord || undefined;
+    f.accordTuteurPar = accord ? signataire : undefined;
+    f.accordTuteurLe = accord ? now() : undefined;
   }),
   deposerPlanProblematique: (etudiantId: string) => update((d) => {
     const f = findEtu(d, etudiantId).ficheProblematique;
@@ -321,9 +332,14 @@ export const actions = {
   }),
   signerAttestationTuteur: (stageId: string, signataire: string) => update((d) => {
     const s = findStage(d, stageId);
+    if (today() < ouvertureFinStage(s).confirmation) return; // audit U7 : pas de confirmation avant la fin
     s.attestation = { statut: "Signée tuteur", dateSignature: now(), signataire };
   }),
-  enregistrerEvaluation: (stageId: string, ev: Omit<EvaluationStage, "date">) => update((d) => { findStage(d, stageId).evaluation = { ...ev, date: today() }; }),
+  enregistrerEvaluation: (stageId: string, ev: Omit<EvaluationStage, "date">) => update((d) => {
+    const s = findStage(d, stageId);
+    if (!s.evaluation && today() < ouvertureFinStage(s).evaluation) return; // audit U7
+    s.evaluation = { ...ev, date: today() };
+  }),
   setVisaConfidentialite: (stageId: string, visa: boolean) => update((d) => {
     const s = findStage(d, stageId);
     s.visaConfidentialite = visa;
@@ -453,15 +469,19 @@ export const actions = {
   }),
   deposerVersion: (etudiantId: string, v: Omit<VersionRapport, "id" | "date">) => update((d) => {
     const e = findEtu(d, etudiantId);
-    // une seule version par libellé (V1, V2, Définitive) : un nouveau dépôt remplace l'ancien
-    e.rapport.versions = e.rapport.versions.filter((x) => x.label !== v.label);
-    e.rapport.versions.push({ ...v, id: uid("v"), date: today() });
-    const ordre = ["V1", "V2", "Définitive"];
-    e.rapport.versions.sort((a, b) => ordre.indexOf(a.label) - ordre.indexOf(b.label));
-    e.rapport.partie1.pages = v.pagesP1;
-    e.rapport.partie2.pages = v.pagesP2;
-    e.rapport.partie3.pages = v.pagesP3;
-    (["partie1", "partie2", "partie3"] as const).forEach((k) => { if (e.rapport[k].statut === "Non déposé") e.rapport[k].statut = "Déposé"; });
+    // une seule version par libellé ET par année (V1, V2, Définitive) : un nouveau dépôt remplace celui de la même année ;
+    // les dépôts de DCG 2 (Parties 1 et 2) restent quand l'élève dépose son rapport complet en DCG 3
+    const annee = e.promo;
+    e.rapport.versions = e.rapport.versions.filter((x) => !(x.label === v.label && (x.annee ?? annee) === annee));
+    e.rapport.versions.push({ ...v, annee, id: uid("v"), date: today() });
+    const ordre = ["V1", "V2", "Définitive"]; const ans = ["DCG1", "DCG2", "DCG3"];
+    e.rapport.versions.sort((a, b) => ans.indexOf(a.annee ?? annee) - ans.indexOf(b.annee ?? annee) || ordre.indexOf(a.label) - ordre.indexOf(b.label));
+    const pages = { partie1: v.pagesP1, partie2: v.pagesP2, partie3: v.pagesP3 };
+    // seules les parties attendues cette année et réellement rédigées (au moins une page) passent à « Déposé »
+    partiesAttendues(annee).forEach((k) => {
+      e.rapport[k].pages = pages[k];
+      if (e.rapport[k].statut === "Non déposé" && pages[k] > 0) e.rapport[k].statut = "Déposé";
+    });
     e.rapport.annexeCharteIA = v.checklist.charteIA;
     e.rapport.anonymisation = v.checklist.anonymisation;
   }),

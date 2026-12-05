@@ -96,7 +96,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
       pagesMax: REGLES.pagesMaxP1,
       objectif: "Montrer que vous comprenez le fonctionnement de l'organisation d'accueil et la place des missions que vous y avez réalisées.",
       attendus: [
-        "Une présentation analytique de l'organisation (et non une plaquette commerciale) : activité, structure, environnement.",
+        "Une présentation analytique de chaque organisation d'accueil (et non une plaquette commerciale) : activité, structure, environnement. Deux organisations si vos stages ont eu lieu dans deux organisations différentes ; sinon, ce qui a changé au 2e stage.",
         "Le service d'accueil et votre place dans ce service.",
         "Les missions réalisées en DCG 1 et en DCG 2, reliées aux compétences et aux UE du DCG.",
         `${REGLES.pagesMaxP1} pages maximum.`,

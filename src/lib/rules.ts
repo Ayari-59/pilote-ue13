@@ -167,7 +167,7 @@ export const MODULES: { id: ModuleOptionnel; libelle: string; detail: string; ch
   { id: "cours", libelle: "Cours UE 13", detail: "Séquences, séances, QCM et devoirs pour l'équipe et les étudiants.", chemins: ["/equipe/cours", "/etudiant/cours"] },
   { id: "alternance", libelle: "Suivi des alternants", detail: "Page Alternants, entretiens de suivi et alertes d'entretien en retard. Les contrats restent enregistrés et comptés.", chemins: ["/equipe/alternance"] },
   { id: "visites", libelle: "Visites de stage", detail: "Répartition des visites entre professeurs, consignes et comptes rendus.", chemins: ["/equipe/visites"] },
-  { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'évaluation.", chemins: ["/equipe/soutenances"] },
+  { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'entraînement de l'établissement.", chemins: ["/equipe/soutenances"] },
   { id: "statistiques", libelle: "Statistiques", detail: "Tableaux et graphiques de pilotage de l'équipe.", chemins: ["/equipe/statistiques"] },
 ];
 export const moduleActif = (s: AppState, m: ModuleOptionnel) => parametresDe(s).modules?.[m] !== false;
@@ -468,11 +468,22 @@ export const semainesPlanifiees = (s: AppState, e: Etudiant) =>
 
 export const today = () => new Date().toISOString().slice(0, 10);
 
+/**
+ * Ouverture des actions de fin de stage pour le tuteur (audit U7) :
+ * évaluation à partir de la dernière semaine du stage (dès le début pour un contrat d'alternance),
+ * confirmation de fin de stage à partir du dernier jour.
+ */
+export function ouvertureFinStage(st: Pick<Stage, "dateDebut" | "dateFin" | "contrat">) {
+  const d = new Date(st.dateFin + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 6);
+  const evaluation = st.contrat ? st.dateDebut : (d.toISOString().slice(0, 10) < st.dateDebut ? st.dateDebut : d.toISOString().slice(0, 10));
+  return { evaluation, confirmation: st.dateFin };
+}
+
 export const stageTermine = (st: Stage) => st.dateFin <= today();
 
 export function pagination(e: Etudiant) {
   const { partie1, partie2, partie3 } = e.rapport;
-  const derniere = e.rapport.versions[e.rapport.versions.length - 1];
+  const derniere = versionsAnnee(e).slice(-1)[0] ?? e.rapport.versions[e.rapport.versions.length - 1];
   const p1 = derniere ? derniere.pagesP1 : partie1.pages;
   const p2 = derniere ? derniere.pagesP2 : partie2.pages;
   const p3 = derniere ? derniere.pagesP3 : partie3.pages;
@@ -487,19 +498,55 @@ export function pagination(e: Etudiant) {
   };
 }
 
-export function controlePagination(p1: number, p2: number, p3: number) {
+/** Versions du rapport de l'année en cours (les dépôts antérieurs au 05/12/2026, sans année, comptent pour l'année en cours) */
+export const versionsAnnee = (e: Pick<Etudiant, "promo" | "rapport">) => e.rapport.versions.filter((v) => (v.annee ?? e.promo) === e.promo);
+/** Parties du rapport attendues dans l'année : Parties 1 et 2 en DCG 2, les trois en DCG 3 */
+export const partiesAttendues = (promo: Promo): ("partie1" | "partie2" | "partie3")[] => (promo === "DCG2" ? ["partie1", "partie2"] : ["partie1", "partie2", "partie3"]);
+/** Libellé d'une version selon l'année : en DCG 2, V1 = Partie 1 et V2 = Partie 2 */
+export const libelleVersion = (label: VersionRapport["label"], annee?: Promo) =>
+  annee === "DCG2" ? (label === "V1" ? "V1 · Partie 1" : label === "V2" ? "V2 · Partie 2" : label) : label;
+
+/** Contrôle de pagination ; `partiel` (DCG 2) : la Partie 3 n'est pas encore attendue */
+export function controlePagination(p1: number, p2: number, p3: number, partiel = false) {
   const erreurs: string[] = [];
   if (p1 > REGLES.pagesMaxP1) erreurs.push(`Partie 1 : ${p1} p. (maximum ${REGLES.pagesMaxP1} p.)`);
   if (p2 > REGLES.pagesMaxP2) erreurs.push(`Partie 2 : ${p2} p. (maximum ${REGLES.pagesMaxP2} p.)`);
-  if (p3 < REGLES.pagesMinP3) erreurs.push(`Partie 3 : ${p3} p. (attendu : de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.)`);
+  if (p3 < REGLES.pagesMinP3 && !partiel) erreurs.push(`Partie 3 : ${p3} p. (attendu : de ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} p.)`);
   if (p3 > REGLES.pagesMaxP3) erreurs.push(`Partie 3 : ${p3} p. (maximum ${REGLES.pagesMaxP3} p.)`);
   if (p1 + p2 + p3 > REGLES.pagesMaxTotal) erreurs.push(`Total : ${p1 + p2 + p3} p. (maximum ${REGLES.pagesMaxTotal} p. de développement ; l'établissement y inclut introduction et conclusion ; hors annexes et bibliographie)`);
   return erreurs;
 }
 
-export const problematiqueRetenue = (e: Etudiant) =>
+/** Piste retenue par l'équipe (à défaut, une piste jugée recevable) */
+export const pisteRetenue = (e: Etudiant) =>
   e.rapport.problematiques.find((p) => p.statut === "Retenue") ??
   e.rapport.problematiques.find((p) => p.statut === "Validée");
+
+/** Sujet du rapport : la question et l'UE de la fiche « Thème et problématique » dès que le plan est déposé, sinon la piste retenue */
+export function problematiqueRetenue(e: Etudiant) {
+  const p = pisteRetenue(e);
+  const f = e.ficheProblematique;
+  if (f?.statutPlan && f.question?.trim() && f.uePrincipale)
+    return { ...(p ?? { id: "fiche", statut: "Retenue" as const }), intitule: f.question.trim(), ue: f.uePrincipale };
+  return p;
+}
+
+/** Une seule progression pour la problématique : des pistes au plan de la Partie 3 validé */
+export const ETAPES_PROBLEMATIQUE = ["Pistes à proposer", "Pistes proposées", "Piste retenue", "Plan déposé", "Plan à revoir", "Plan validé"] as const;
+export type EtapeProblematique = (typeof ETAPES_PROBLEMATIQUE)[number];
+export function etapeProblematique(e: Etudiant): EtapeProblematique {
+  const sp = e.ficheProblematique?.statutPlan;
+  if (sp === "Validé") return "Plan validé";
+  if (sp === "À revoir") return "Plan à revoir";
+  if (sp === "Déposé") return "Plan déposé";
+  if (pisteRetenue(e)) return "Piste retenue";
+  return e.rapport.problematiques.length ? "Pistes proposées" : "Pistes à proposer";
+}
+/** Piste retenue (ou plan déposé) : les pistes sont figées */
+export const pisteChoisie = (e: Etudiant) => ETAPES_PROBLEMATIQUE.indexOf(etapeProblematique(e)) >= 2;
+/** Sujet validé : plan de la Partie 3 validé par l'équipe ; dossiers antérieurs sans plan : piste retenue */
+export const sujetValide = (e: Etudiant) =>
+  (e.ficheProblematique?.plan?.length ? e.ficheProblematique.statutPlan === "Validé" : !!pisteRetenue(e));
 
 export const ficheRequise = (e: Etudiant) => e.statutInscription === "Inscrit cursus complet";
 
@@ -510,7 +557,7 @@ export function conformiteSIEC(s: AppState, e: Etudiant) {
   const stages = stagesDe(s, e.id);
   const attestationsOk = stages.length > 0 ? stages.filter(stageTermine).every((st) => st.attestation.statut === "Validée équipe") : e.statutInscription === "Dispensé BTS CG";
   const lieuxOk = stages.every((st) => etatLieu(st) === "Recevable");
-  const derniere = e.rapport.versions[e.rapport.versions.length - 1];
+  const derniere = versionsAnnee(e).slice(-1)[0];
   const points = [
     { id: "sem", libelle: `Cumul de stage ≥ ${REGLES.semainesMinimum} semaines (${sem} sem.)`, ok: sem >= REGLES.semainesMinimum },
     { id: "att", libelle: "Attestations employeur vérifiées (mentions SIEC)", ok: attestationsOk },
@@ -521,7 +568,7 @@ export function conformiteSIEC(s: AppState, e: Etudiant) {
     { id: "tot", libelle: `Développement ≤ ${REGLES.pagesMaxTotal} p., introduction et conclusion comprises (choix de l'établissement), hors annexes (${pag.total} p.)`, ok: pag.total > 0 && pag.okTotal },
     { id: "ia", libelle: "Annexe n° 1 « Usage de l'IA » (modèle SIEC, signée) au début du rapport", ok: e.rapport.annexeCharteIA },
     { id: "ano", libelle: "Anonymisation de l'établissement de formation", ok: e.rapport.anonymisation },
-    { id: "pb", libelle: "Problématique reliée à une UE validée", ok: !!problematiqueRetenue(e) },
+    { id: "pb", libelle: "Problématique reliée à une UE, plan de la Partie 3 validé par l'équipe", ok: sujetValide(e) },
     { id: "def", libelle: "Version définitive déposée", ok: derniere?.label === "Définitive" },
   ];
   return { points, pret: points.every((p) => p.ok), score: points.filter((p) => p.ok).length };
@@ -699,7 +746,7 @@ export type Gravite = "bloquant" | "attention";
 export interface Alerte {
   id: string;
   etudiantId: string;
-  type: "convention" | "attestation" | "entretien" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation" | "lieu" | "gratification";
+  type: "convention" | "attestation" | "entretien" | "candidatures" | "fiche" | "pagination" | "charteIA" | "semaines" | "anonymisation" | "lieu" | "gratification" | "problematique";
   gravite: Gravite;
   message: string;
 }
@@ -766,6 +813,8 @@ export function calculerAlertes(s: AppState): Alerte[] {
       if (!pag.okTotal) depass.push(`Total ${pag.total}/${REGLES.pagesMaxTotal} p.`);
       if (depass.length) alertes.push({ id: `pag-${e.id}`, etudiantId: e.id, type: "pagination", gravite: "bloquant", message: `${nom} : non-conformité de pagination (${depass.join(", ")})` });
     }
+    if (e.ficheProblematique?.statutPlan === "Déposé")
+      alertes.push({ id: `plan-${e.id}`, etudiantId: e.id, type: "problematique", gravite: "attention", message: `${nom} : plan de la Partie 3 déposé le ${formatDate(e.ficheProblematique.deposeLe)}, à valider` });
     if (e.promo === "DCG3") {
       if (e.rapport.versions.length > 0 && !e.rapport.annexeCharteIA) {
         alertes.push({ id: `ia-${e.id}`, etudiantId: e.id, type: "charteIA", gravite: "bloquant", message: `${nom} : annexe n° 1 « Usage de l'IA » (modèle SIEC) absente du début du rapport` });

@@ -169,7 +169,7 @@ const etudiants: Etudiant[] = [
       donnees: "Calendrier de clôture, liste des écritures d'inventaire, délais de réception des factures fournisseurs, tableau des écritures correctives.",
       methode: "Entretiens avec le responsable comptable et deux comptables ; observation de deux clôtures ; analyse des délais sur six mois.",
       sources: "Manuel de comptabilité approfondie (UE 10) ; guide de l'Ordre sur la clôture rapide ; article sur le « fast close » (2023).",
-      accordTuteur: true,
+      accordTuteur: true, accordTuteurPar: "Thomas Royer", accordTuteurLe: "2026-11-28T10:15:00.000Z",
       plan: [
         { id: "sp7a", titre: "3.1 Clôture mensuelle et fiabilité de l'information comptable : notions et enjeux", contenu: "Principes comptables (indépendance des exercices, prudence), écritures d'inventaire, notion de « clôture rapide »." },
         { id: "sp7b", titre: "3.2 Diagnostic : une clôture de 12 jours freinée par les factures tardives et les corrections manuelles", contenu: "Chronologie des six dernières clôtures, causes des retards, part des écritures correctives ; entretiens avec l'équipe." },

@@ -371,7 +371,7 @@ export function ListesReference() {
         verifier={(b) => b.some((x) => !x.titre.trim()) ? "Chaque élément doit avoir un titre." : null}
         ligne={(x, maj, i) => <LigneLibelleFiche x={x} maj={maj} i={i} fiche="problématique" />} />
 
-      <EditeurListe nom="criteres" titre="Grille de soutenance blanche" icon={Award} enVigueur={l.criteres} reference={ref.criteres}
+      <EditeurListe nom="criteres" titre="Grille d'entraînement de l'établissement (soutenance blanche)" icon={Award} enVigueur={l.criteres} reference={ref.criteres}
         description={<>Critères, blocs et points. Total actuel de la grille : <b>{l.criteres.reduce((a, c) => a + c.max, 0)} points</b>. Aucune grille nationale n&apos;est publiée : cette grille est celle de l&apos;établissement.</>}
         nouvel={() => ({ key: cleNouvelle("c"), libelle: "", bloc: "Entretien", max: 2 })}
         verifier={(b) => b.some((x) => !x.libelle.trim() || !x.bloc.trim()) ? "Chaque critère doit avoir un libellé et un bloc." : b.some((x) => !(x.max >= 1 && x.max <= 100)) ? "Les points vont de 1 à 100." : null}
