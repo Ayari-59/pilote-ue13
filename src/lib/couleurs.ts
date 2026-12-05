@@ -33,8 +33,8 @@ export const TEINTES: Record<Teinte, {
 
 /** Teinte de chaque groupe du menu (= module) */
 export const TEINTE_GROUPE: Record<string, Teinte> = {
-  "Pilotage": "bleu", "Étudiants": "violet", "Entreprises": "ambre", "Conventions": "jalon", "Suivi des stages": "ciel",
-  "Rapports & soutenances": "orange", "Ressources": "prune", "Paramètres": "ardoise", "Plateforme": "ardoise", "Accès rapide": "bleu",
+  "Pilotage": "bleu", "Parcours étudiants": "violet", "Relations entreprises": "ambre", "Gestion administrative": "jalon", "Suivi des stages": "ciel",
+  "Évaluation pédagogique": "orange", "Ressources pédagogiques": "prune", "Paramètres": "ardoise", "Plateforme": "ardoise", "Accès rapide": "bleu",
 };
 
 /** Bandeau d'accueil : couleur propre à chaque espace (dégradé vers une teinte plus sombre) */

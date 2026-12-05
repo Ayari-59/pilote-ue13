@@ -23,7 +23,7 @@ export default function GuidesEquipe() {
   if (!guide) return null;
   return (
     <div>
-      <PageHeader eyebrow="Ressources" icon={BookOpen} title="Guides & circulaires par période"
+      <PageHeader eyebrow="Ressources pédagogiques" icon={BookOpen} title="Guides & circulaires par période"
         subtitle="Contenu réglementaire par période, modifiable par l'équipe (dates limites, consignes locales), imprimable en PDF et diffusable avec horodatage."
         actions={<>
           <Button variant={edition ? "primary" : "secondary"} icon={edition ? Eye : Pencil} onClick={() => setEdition((v) => !v)}>{edition ? "Terminer l'édition" : "Mode édition"}</Button>

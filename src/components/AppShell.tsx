@@ -37,20 +37,20 @@ const NAV: Record<Role, ItemNav[]> = {
     { href: "/equipe", label: "Tableau de bord", icon: LayoutDashboard, groupe: "Pilotage", court: "Accueil", mobile: true },
     { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
     { href: "/equipe/statistiques", label: "Statistiques", icon: BarChart3 },
-    { href: "/equipe/etudiants", label: "Tous les étudiants", icon: Users, groupe: "Étudiants", court: "Étudiants", mobile: true },
+    { href: "/equipe/etudiants", label: "Tous les étudiants", icon: Users, groupe: "Parcours étudiants", court: "Étudiants", mobile: true },
     { href: "/equipe/dcg1", label: "Parcours DCG 1", icon: Briefcase },
     { href: "/equipe/dcg2", label: "Parcours DCG 2", icon: FileText },
     { href: "/equipe/dcg3", label: "Parcours DCG 3", icon: GraduationCap },
     { href: "/equipe/alternance", label: "Alternants", icon: Repeat },
-    { href: "/equipe/entreprises", label: "Entreprises d'accueil", icon: Building, groupe: "Entreprises" },
+    { href: "/equipe/entreprises", label: "Entreprises d'accueil", icon: Building, groupe: "Relations entreprises" },
     { href: "/equipe/tuteurs", label: "Tuteurs entreprise", icon: Building2 },
-    { href: "/equipe/conventions", label: "Conventions de stage", icon: FileSignature, groupe: "Conventions", court: "Conventions", mobile: true },
+    { href: "/equipe/conventions", label: "Conventions de stage", icon: FileSignature, groupe: "Gestion administrative", court: "Conventions", mobile: true },
     { href: "/equipe/visites", label: "Visites de stage", icon: MapPin, groupe: "Suivi des stages", court: "Visites", mobile: true },
     { href: "/equipe/tutorats", label: "Équité des tutorats", icon: Scale },
-    { href: "/equipe/rapport", label: "Rapports & plan", icon: ListTree, groupe: "Rapports & soutenances" },
+    { href: "/equipe/rapport", label: "Rapports & plan", icon: ListTree, groupe: "Évaluation pédagogique" },
     { href: "/equipe/soutenances", label: "Soutenances blanches", icon: Mic },
     { href: "/equipe/evaluations", label: "Évaluations", icon: Award },
-    { href: "/equipe/cours", label: "Cours UE 13", icon: Library, groupe: "Ressources" },
+    { href: "/equipe/cours", label: "Cours UE 13", icon: Library, groupe: "Ressources pédagogiques" },
     { href: "/equipe/guides", label: "Guides & circulaires", icon: BookOpen },
   ],
   etudiant: [
@@ -137,6 +137,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     teintes.set(item, g === "Mon espace" || !g ? teinteIcone(item.icon) ?? teinteEspace : TEINTE_GROUPE[g] ?? teinteEspace);
     return g;
   }, undefined);
+  // Rubrique de la page active (fil d'Ariane) : le dernier intitulé de groupe qui la précède
+  const rubriqueActive = pageActive ? nav.slice(0, nav.indexOf(pageActive) + 1).reverse().find((i) => i.groupe)?.groupe : undefined;
   const contexteTeinte = { module: (pageActive && teintes.get(pageActive)) || teinteEspace, espace: role };
   const enseignantConnecte = connecte ? s.enseignants.find((x) => x.id === cloud.compte?.ref_id) : null;
   const utilisateur: { nom: string; detail: string } | null =
@@ -306,6 +308,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
             <nav aria-label="Fil d'Ariane" className="hidden min-w-0 items-center gap-1.5 text-sm lg:flex">
               <span className="text-slate-500">{espace?.label}</span>
+              {rubriqueActive && rubriqueActive !== "Mon espace" && <><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" /><span className="text-slate-500">{rubriqueActive}</span></>}
               {pageActive && <><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" /><span className="truncate font-medium text-slate-900">{pageActive.label}</span></>}
             </nav>
             <div className="ml-auto flex items-center gap-2">

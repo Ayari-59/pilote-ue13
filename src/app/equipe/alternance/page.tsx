@@ -41,7 +41,7 @@ export default function Alternance() {
 
   return (
     <div>
-      <PageHeader eyebrow="Étudiants" icon={Repeat} title="Alternants"
+      <PageHeader eyebrow="Parcours étudiants" icon={Repeat} title="Alternants"
         subtitle="Élèves en contrat d'apprentissage ou de professionnalisation : le contrat signé tient lieu de convention, le maître d'apprentissage remplace le tuteur de stage, et la visite unique laisse place à des entretiens de suivi répartis sur l'année."
         actions={<>
           <Button variant="secondary" icon={Settings2} onClick={() => setReglages(true)}>Fréquence des entretiens</Button>

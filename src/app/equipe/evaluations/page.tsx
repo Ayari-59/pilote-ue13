@@ -43,7 +43,7 @@ export default function Evaluations() {
 
   return (
     <div>
-      <PageHeader icon={Award} eyebrow="Rapports & soutenances" title="Évaluations"
+      <PageHeader icon={Award} eyebrow="Évaluation pédagogique" title="Évaluations"
         subtitle="Synthèse en lecture seule des évaluations déjà saisies : appréciations de fin de stage des tuteurs et notes des soutenances blanches. La saisie se fait dans l'espace tuteur et dans la page Soutenances."
         actions={<Link href="/equipe/soutenances"><Button variant="secondary" icon={Mic}>Soutenances blanches</Button></Link>} />
 

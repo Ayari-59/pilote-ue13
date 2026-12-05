@@ -43,7 +43,7 @@ export default function Etudiants() {
 
   return (
     <div>
-      <PageHeader icon={Users} eyebrow="Étudiants" title="Tous les étudiants"
+      <PageHeader icon={Users} eyebrow="Parcours étudiants" title="Tous les étudiants"
         subtitle="Liste unique des étudiants, toutes promotions confondues. Cliquez sur une ligne pour ouvrir le dossier pluriannuel complet." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

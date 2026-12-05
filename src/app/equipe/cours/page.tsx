@@ -203,7 +203,7 @@ export default function CoursEquipe() {
 
   return (
     <div>
-      <PageHeader eyebrow="Ressources" icon={Library} title="Cours UE 13"
+      <PageHeader eyebrow="Ressources pédagogiques" icon={Library} title="Cours UE 13"
         subtitle="Progression par promotion : séquences, séances datées, supports en lien, livrable préparé et auto-évaluation."
         actions={<Button icon={Plus} onClick={() => setNouvelle("")}>Nouvelle séquence</Button>} />
       {!enLigne && <Callout tone="amber" title="Maquette">Contenu d&apos;exemple pour valider le principe. Les séquences et séances sont à remplacer par la progression de votre équipe.</Callout>}
