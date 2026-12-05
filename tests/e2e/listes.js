@@ -30,9 +30,9 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   const etat = () => p.evaluate(() => JSON.parse(localStorage.getItem('ue13-suivi-dcg-v5')));
   const carte = (titre) => p.locator('section').filter({ has: p.getByRole('heading', { name: titre, exact: true }) });
   await p.goto(B); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ue13-demo', '1'); });
-  const ouvrir = async () => { await p.goto(B + '#admin-reglages'); await p.waitForTimeout(800); await p.getByRole('button', { name: 'Listes de référence', exact: true }).click(); await p.waitForTimeout(300); };
+  const ouvrir = async () => { await p.goto(B + '#admin-reglages'); await p.waitForTimeout(800); await p.getByRole('tab', { name: 'Listes de référence', exact: true }).click(); await p.waitForTimeout(300); };
   await ouvrir();
-  ok('onglet Listes affiché, 5 listes', (await p.locator('main section h2').count()) === 5);
+  ok('onglet Listes affiché, 7 listes', (await p.locator('main section h2').count()) === 7);
 
   // lieux : nouveau type recevable, association non recevable
   const lieux = carte('Lieux de stage recevables');
@@ -72,7 +72,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
 
   // rubriques : titre modifié, visible dans l'espace étudiant (fiche DCG 1)
   const rub = carte("Rubriques de la fiche d'observation (DCG 1)");
-  await rub.getByLabel('Titre de la rubrique 1').fill('1. Contexte et acteurs');
+  await rub.getByLabel('Titre de la rubrique 1', { exact: true }).fill('1. Contexte et acteurs');
   await rub.getByRole('button', { name: 'Enregistrer' }).click(); await p.waitForTimeout(300);
   ok('rubrique renommée', (await etat()).parametres.listes.rubriques.valeurs[0].titre === '1. Contexte et acteurs');
   await p.evaluate(() => window.scrollTo(0, 0));

@@ -3,21 +3,24 @@
 import { useState } from "react";
 import { Building2, Plus, Save, Trash2 } from "lucide-react";
 import type { Etudiant, FicheOrganisation, MissionFiche, Promo, UE } from "@/lib/types";
-import { actions } from "@/lib/store";
-import { UES, promoLabel, libelleUE } from "@/lib/rules";
+import { actions, useAppState } from "@/lib/store";
+import { UES, promoLabel, libelleUE, listesValides, parametresDe } from "@/lib/rules";
 import {
-  SECTIONS_FICHE_ORGANISATION, avancementFicheOrganisation, ficheOrganisationVide, missionComplete,
+  sectionsOrganisation, avancementFicheOrganisation, ficheOrganisationVide, missionComplete,
 } from "@/lib/ficheOrganisation";
 import { Badge, Button, Callout, Card, Input, Select, Textarea, cx, toast } from "./ui";
 
 const nouvelId = () => `mi_${Math.random().toString(36).slice(2, 9)}`;
 const missionVide = (niveau: Promo): MissionFiche => ({ id: nouvelId(), niveau, mission: "", periode: "", competence: "", difficulte: "" });
 const PROMOS: Promo[] = ["DCG1", "DCG2", "DCG3"];
+/** Sections avec les titres et aides de l'établissement (Réglages) */
+const useSections = () => sectionsOrganisation(listesValides(parametresDe(useAppState()).listes).organisation);
 
 /** Formulaire côté élève (replié par défaut) */
 export function FicheOrganisationForm({ e }: { e: Etudiant }) {
   const [f, setF] = useState<FicheOrganisation>(() => structuredClone(e.ficheOrganisation ?? ficheOrganisationVide()));
   const [ouvert, setOuvert] = useState(false);
+  const { sections, missions } = useSections();
   const av = avancementFicheOrganisation(f);
   const majMission = (id: string, patch: Partial<MissionFiche>) => setF({ ...f, missions: f.missions.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
   const enregistrer = () => { actions.enregistrerFicheOrganisation(e.id, f); toast("Fiche enregistrée"); };
@@ -36,15 +39,15 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
         </div>
       ) : (
         <div className="space-y-5">
-          {SECTIONS_FICHE_ORGANISATION.map((s) => (
+          {sections.map((s) => (
             <section key={s.id} className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{s.titre}</h3>
-              <p className="text-xs text-slate-500">{s.aide}</p>
+              {s.aide && <p className="text-xs text-slate-500">{s.aide}</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 {s.champs.map((c) => (
                   <label key={c.key} className={cx("block rounded-lg border border-slate-200 p-3", c.long && "sm:col-span-2")}>
                     <span className="text-sm font-semibold text-slate-800">{c.libelle}</span>
-                    <span className="mb-2 mt-0.5 block text-xs text-slate-500">{c.aide}</span>
+                    {c.aide ? <span className="mb-2 mt-0.5 block text-xs text-slate-500">{c.aide}</span> : <span className="mb-2 block" />}
                     {c.long
                       ? <Textarea rows={2} value={f[c.key] ?? ""} onChange={(ev) => setF({ ...f, [c.key]: ev.target.value })} />
                       : <Input value={f[c.key] ?? ""} onChange={(ev) => setF({ ...f, [c.key]: ev.target.value })} />}
@@ -55,8 +58,8 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
           ))}
 
           <section className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">1.4 Missions réalisées et compétences mobilisées</h3>
-            <p className="text-xs text-slate-500">Ajoutez chaque mission au fil du stage : ce que vous avez fait, quand, l&apos;UE du DCG mobilisée, la compétence développée et la difficulté rencontrée. Visez au moins 3 missions complètes.</p>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{missions.titre}</h3>
+            {missions.aide && <p className="text-xs text-slate-500">{missions.aide}</p>}
             {f.missions.length === 0 && <Callout>Aucune mission notée pour l&apos;instant.</Callout>}
             <div className="space-y-3">
               {f.missions.map((m, i) => (
@@ -102,10 +105,11 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
 
 /** Lecture seule : rappel dans « Mon rapport » (Partie 1) et dossier étudiant côté équipe */
 export function FicheOrganisationView({ fiche }: { fiche?: FicheOrganisation }) {
+  const { sections, missions } = useSections();
   if (!fiche || avancementFicheOrganisation(fiche).vide) return <p className="text-sm italic text-slate-500">Fiche non remplie.</p>;
   return (
     <div className="space-y-4">
-      {SECTIONS_FICHE_ORGANISATION.map((s) => (
+      {sections.map((s) => (
         <div key={s.id}>
           <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{s.titre}</p>
           <dl className="mt-1 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
@@ -119,7 +123,7 @@ export function FicheOrganisationView({ fiche }: { fiche?: FicheOrganisation }) 
         </div>
       ))}
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">1.4 Missions réalisées et compétences mobilisées</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{missions.titre}</p>
         {fiche.missions.length === 0 ? <p className="mt-1 text-sm italic text-slate-400">Aucune mission notée.</p> : (
           <div className="mt-1 overflow-x-auto">
             <table className="min-w-full text-sm">

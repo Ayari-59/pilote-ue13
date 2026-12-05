@@ -27,6 +27,7 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
 - Fiche d'observation en 3 temps (étudiant, ancienne fiche, équipe, mobile), sur le site statique de démonstration : `node fiche-qqoqccp.js` (49).
 - Fiche « Mon organisation et mes missions » (préparation de la Partie 1 : élève DCG 1/2, rappel dans « Mon rapport », dossier équipe, mobile), sur le site statique (8080) et l'application Next en démonstration (3013) : `node fiche-organisation.js` (14).
 - Fiche « Thème et problématique » et validation du plan (règles, élève DCG 2, équipe, rappel Partie 3, dossier, mobile), sur l'application Next en démonstration (3013) : `node fiche-problematique.js` (29).
+- Titres et aides des fiches organisation et thème/problématique réglables (Réglages › Listes de référence, élève, retour à la référence, mobile), sur le site statique : `node fiche-reglages.js` (21).
 - Accessibilité (axe-core, WCAG 2.1 AA, 28 écrans ordinateur et téléphone + clavier), sur le site statique de démonstration : `node accessibilite.js` (59). À lancer avant chaque mise en production.
 - Dossiers de devoirs Google Drive / OneDrive / Nuage (`dossiers-devoirs.js`, 51 contrôles) : serveur lancé avec `NODE_OPTIONS="--require ./tests/e2e/faux-cloud.js"`, `GOOGLE_CLIENT_SECRET=gs`, `ONEDRIVE_CLIENT_SECRET=ms` (faux Google, Microsoft et Nuage apps.education.fr), construit comme pour `selecteurs.js`, base vierge.
 - `docs.js` (dépôt de PDF) nécessite un espace Vercel Blob : il se vérifie sur la version de test Vercel.

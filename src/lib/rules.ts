@@ -2,6 +2,8 @@
 // Les valeurs marquées HYPOTHÈSE sont des paramètres à confirmer dans le texte officiel
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
+import { LIBELLES_ORGANISATION_DEFAUT, type LibelleFiche } from "./ficheOrganisation";
+import { LIBELLES_PROBLEMATIQUE_DEFAUT } from "./ficheProblematique";
 import type {
   AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme, VersionRapport,
 } from "./types";
@@ -124,6 +126,12 @@ export function listesValides(l?: ListesEtablissement) {
     const x = l?.rubriques?.valeurs.find((r) => r?.key === d.key);
     return { key: d.key as RubriqueKey, bloc: d.bloc as BlocFicheKey, lettre: d.lettre, min: d.min, titre: texte(x?.titre, 120) || d.titre, aide: texte(x?.aide) || d.aide };
   });
+  const libelles = (defaut: LibelleFiche[], liste?: { valeurs: { key: string; titre: string; aide: string }[] }) => defaut.map((d) => {
+    const x = liste?.valeurs.find((r) => r?.key === d.key);
+    return { key: d.key, titre: texte(x?.titre, 160) || d.titre, aide: x ? texte(x.aide, 600) : d.aide };
+  });
+  const organisation = libelles(LIBELLES_ORGANISATION_DEFAUT, l?.organisation);
+  const problematique = libelles(LIBELLES_PROBLEMATIQUE_DEFAUT, l?.problematique);
   const criteres = (l?.criteres?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 160), bloc: texte(x?.bloc, 60) || "Entretien", max: Math.round(Number(x?.max)) }))
     .filter((x) => x.key && x.libelle && x.max >= 1 && x.max <= 100);
   const objets = (l?.objetsEntretien?.valeurs ?? []).map((x) => texte(x, 80)).filter(Boolean);
@@ -131,6 +139,8 @@ export function listesValides(l?: ListesEtablissement) {
     lieux: lieux.length ? lieux : TYPES_ORGANISME_DEFAUT,
     mentions: mentions.length ? mentions : MENTIONS_ATTESTATION_DEFAUT,
     rubriques,
+    organisation,
+    problematique,
     criteres: criteres.length ? criteres : CRITERES_SOUTENANCE_DEFAUT,
     objetsEntretien: objets.length ? [...new Set(objets)] : OBJETS_ENTRETIEN_DEFAUT,
   };
@@ -197,6 +207,7 @@ export function remplirModele(t: string, v: { site: string; etablissement?: stri
 /** Listes de l'établissement qui diffèrent de la liste de référence */
 export const LIBELLE_LISTE: Record<NomListe, string> = {
   lieux: "Lieux de stage recevables", mentions: "Mentions de l'attestation", rubriques: "Rubriques de la fiche d'observation",
+  organisation: "Fiche « Mon organisation et mes missions »", problematique: "Fiche « Thème et problématique »",
   criteres: "Grille de soutenance", objetsEntretien: "Objets des entretiens d'alternance",
 };
 export function listesModifiees(l?: ListesEtablissement): NomListe[] {

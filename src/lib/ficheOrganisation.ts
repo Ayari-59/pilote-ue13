@@ -2,6 +2,9 @@
 // Ses sections reprennent celles du plan balisé (1.1 à 1.4, src/lib/rapport.ts).
 import type { FicheOrganisation, MissionFiche } from "./types";
 
+/** Titre et aide d'un élément de fiche (section ou champ), modifiables par l'établissement dans Réglages */
+export interface LibelleFiche { key: string; titre: string; aide: string }
+
 export type ChampOrganisation = Exclude<keyof FicheOrganisation, "missions" | "majLe">;
 
 export const SECTIONS_FICHE_ORGANISATION: {
@@ -32,6 +35,29 @@ export const SECTIONS_FICHE_ORGANISATION: {
 ];
 
 export const CHAMPS_ORGANISATION = SECTIONS_FICHE_ORGANISATION.flatMap((s) => s.champs);
+
+export const SECTION_MISSIONS_DEFAUT = {
+  titre: "1.4 Missions réalisées et compétences mobilisées",
+  aide: "Ajoutez chaque mission au fil du stage : ce que vous avez fait, quand, l'UE du DCG mobilisée, la compétence développée et la difficulté rencontrée. Visez au moins 3 missions complètes.",
+};
+
+/** Éléments réglables (structure fixe) : titres et aides des sections (clé « s:… ») et des champs */
+export const LIBELLES_ORGANISATION_DEFAUT: LibelleFiche[] = [
+  ...SECTIONS_FICHE_ORGANISATION.flatMap((s) => [{ key: `s:${s.id}`, titre: s.titre, aide: s.aide }, ...s.champs.map((c) => ({ key: c.key, titre: c.libelle, aide: c.aide }))]),
+  { key: "s:missions", ...SECTION_MISSIONS_DEFAUT },
+];
+
+/** Sections de la fiche avec les titres et aides de l'établissement */
+export function sectionsOrganisation(libelles: LibelleFiche[] = LIBELLES_ORGANISATION_DEFAUT) {
+  const l = (key: string) => libelles.find((x) => x.key === key);
+  return {
+    sections: SECTIONS_FICHE_ORGANISATION.map((s) => ({
+      ...s, titre: l(`s:${s.id}`)?.titre || s.titre, aide: l(`s:${s.id}`)?.aide ?? s.aide,
+      champs: s.champs.map((c) => ({ ...c, libelle: l(c.key)?.titre || c.libelle, aide: l(c.key)?.aide ?? c.aide })),
+    })),
+    missions: { titre: l("s:missions")?.titre || SECTION_MISSIONS_DEFAUT.titre, aide: l("s:missions")?.aide ?? SECTION_MISSIONS_DEFAUT.aide },
+  };
+}
 
 export const ficheOrganisationVide = (): FicheOrganisation => ({ missions: [] });
 

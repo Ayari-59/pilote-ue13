@@ -19,7 +19,8 @@ const CLE = 'ue13-suivi-dcg-v5';
   ok('question ouverte et précise : acceptée', F.controleQuestion('Dans quelle mesure la relance client réduit-elle le BFR d\'une PME ?').ok);
   const fiche = { theme: 'La relance client', constat: 'Le délai client moyen est de 68 jours', enjeu: 'la trésorerie', question: 'Comment réduire le délai de paiement des clients d\'une PME de négoce ?',
     uePrincipale: 'UE 6', ueSecondaire: 'UE 11', perimetre: 'Service crédit client, 2027', donnees: 'Balance âgée', methode: 'Entretiens', sources: 'Manuel UE 6', accordTuteur: true, plan: [] };
-  const plan = F.proposerPlan(fiche);
+  const RG = chargerTs('src/lib/rules.ts');
+  const plan = F.proposerPlan(fiche, RG.libelleUE);
   const blocsP3 = R.trameRapportDefaut().parties.find((p) => p.id === 'partie3').blocs.map((b) => b.id);
   ok('plan proposé : 3.1 à 3.4, reliés aux blocs du plan balisé de la Partie 3', plan.length === 4 && plan.every((p) => blocsP3.includes(p.id)) && plan[0].titre.startsWith('3.1'));
   ok('plan proposé : reprend UE, constat, enjeu et question', plan[0].titre.includes('Finance d') && plan[0].titre.includes('Contrôle de gestion')

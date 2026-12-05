@@ -595,6 +595,8 @@ export interface ListesEtablissement {
   lieux?: ListeEtablissement<{ value: string; aide: string; recevabilite: "recevable" | "service" | "non" }>;
   mentions?: ListeEtablissement<{ id: string; libelle: string }>;
   rubriques?: ListeEtablissement<{ key: string; titre: string; aide: string }>;
+  organisation?: ListeEtablissement<{ key: string; titre: string; aide: string }>; // fiche « Mon organisation et mes missions »
+  problematique?: ListeEtablissement<{ key: string; titre: string; aide: string }>; // fiche « Thème et problématique »
   criteres?: ListeEtablissement<{ key: string; libelle: string; bloc: string; max: number }>;
   objetsEntretien?: ListeEtablissement<string>;
 }
