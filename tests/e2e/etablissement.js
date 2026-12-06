@@ -51,7 +51,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   await p.goto(B + '#equipe'); await p.waitForTimeout(900);
   const navEq = await p.locator('aside nav').first().innerText();
   ok('équipe : Cours et Visites absents du menu', !navEq.includes('Cours UE 13') && !navEq.includes('Visites de stage'));
-  ok('équipe : intitulé « Suivi des stages » conservé', navEq.toLowerCase().includes('suivi des stages') && navEq.includes('Équité des tutorats'));
+  ok('équipe : intitulé « Suivi des stages » conservé', navEq.toLowerCase().includes('suivi des stages') && navEq.includes('Répartition des tutorats'));
   await p.goto(B + '#equipe-cours'); await p.waitForTimeout(900);
   ok('accès direct : « Module désactivé »', (await p.locator('main').innerText()).includes('Module désactivé'));
   await p.goto(B + '#etudiant'); await p.waitForTimeout(900);

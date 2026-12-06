@@ -201,7 +201,7 @@ export const AIDES: Record<string, Aide> = {
     astuces: ["Les durées (exposé, entretien, battement) se règlent dans Calendrier & échéances."],
   },
   "/equipe/tutorats": {
-    titre: "Équité des tutorats",
+    titre: "Répartition des tutorats",
     pour: "Équipe pédagogique",
     objectif: "Attribuer à chaque élève de DCG 2 et DCG 3 un tuteur pédagogique, en répartissant la charge selon les heures UE 13 et la capacité de chaque enseignant.",
     etapes: [
