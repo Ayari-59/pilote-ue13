@@ -23,7 +23,7 @@ export default function Tutorats() {
 
   return (
     <div>
-      <PageHeader eyebrow="Suivi des stages" icon={Scale} title="Équité & répartition des tutorats"
+      <PageHeader eyebrow="Suivi des stages" icon={Scale} title="Répartition des tutorats"
         subtitle="Compteur en temps réel du suivi individuel de rapport par enseignant, distinct des heures d'enseignement UE 13. L'attribution automatique croise l'UE de la problématique et la spécialité / charge disponible."
         actions={<Button icon={Wand2} disabled={!sans.length} onClick={() => setApercu(true)}>Attribuer automatiquement ({sans.length})</Button>} />
 
