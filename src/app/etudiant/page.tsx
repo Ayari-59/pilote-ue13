@@ -9,7 +9,7 @@ import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, preremplirFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
-  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, problematiqueRetenue } from "@/lib/rules";
+  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, problematiqueRetenue, dateClotureDe, partie3Avancee } from "@/lib/rules";
 import type { AppState, Stage, Etudiant, EtiquetteJournal, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -23,6 +23,13 @@ import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
 import { Bandeau } from "@/components/donnees";
 import { AnneauProgression, FriseParcours, type EtapeParcours } from "@/components/Vivant";
+
+/** Sans fichier déposé dans SupStage, l'état des parties suivi par l'équipe (dépôt papier, saisie de l'équipe) */
+function suiviParties(e: Etudiant): string {
+  const parties = [["Partie 1", e.rapport.partie1], ["Partie 2", e.rapport.partie2], ...(e.promo === "DCG3" ? [["Partie 3", e.rapport.partie3]] : [])] as [string, { statut: string }][];
+  const suivies = parties.filter(([, p]) => p?.statut && p.statut !== "Non déposé");
+  return suivies.length ? `Aucun fichier déposé dans SupStage ; état suivi par l'équipe : ${suivies.map(([n, p]) => `${n} ${p.statut.toLowerCase()}`).join(", ")}.` : "";
+}
 
 export default function PortailEtudiant() {
   const s = useAppState();
@@ -61,7 +68,7 @@ export default function PortailEtudiant() {
       </Bandeau>
       <MessageAccueil public="etudiant" />
 
-      <ProchainesEcheances s={s} guides={[e.promo]} />
+      <ProchainesEcheances s={s} guides={[e.promo]} etudiant={e} />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2" title="Mon parcours" icon={GraduationCap} subtitle={`${etapes.filter((x) => x.fait).length} étape${etapes.filter((x) => x.fait).length > 1 ? "s" : ""} sur ${etapes.length} franchie${etapes.filter((x) => x.fait).length > 1 ? "s" : ""} en ${promoLabel(e.promo)}`}>
@@ -70,7 +77,9 @@ export default function PortailEtudiant() {
             <div className="min-w-0 flex-1 space-y-2 text-sm text-slate-600">
               <p>{semainesValidees(s, e) >= REGLES.semainesMinimum
                 ? <b className="text-jalon-700">Quota de {REGLES.semainesMinimum} semaines atteint.</b>
-                : <><b className="text-nuit-900">Encore {REGLES.semainesMinimum - semainesValidees(s, e)} semaine{REGLES.semainesMinimum - semainesValidees(s, e) > 1 ? "s" : ""} à justifier</b> avant la clôture des inscriptions en DCG 3 ({formatDate(s.dateClotureInscriptionsDCG3)}).</>}</p>
+                : <><b className="text-nuit-900">Encore {REGLES.semainesMinimum - semainesValidees(s, e)} semaine{REGLES.semainesMinimum - semainesValidees(s, e) > 1 ? "s" : ""} à justifier</b> avant la clôture des inscriptions en DCG 3 ({formatDate(dateClotureDe(s, e))}).</>}</p>
+              {e.promo !== "DCG3" && semainesValidees(s, e) < REGLES.semainesMinimum && !profilAlternance(s, e.id) && (
+                <p className="text-sm text-slate-600">Cette année : stage de <b className="text-nuit-900">{REGLES.semainesParStage[e.promo] ?? 0} semaines</b> à partir du premier lundi de juin.</p>)}
               {semainesEnAttente(s, e) > 0 && <p className="text-xs text-amber-800">+ {semainesEnAttente(s, e)} sem. effectuées, en attente de l&apos;attestation vérifiée par l&apos;équipe.</p>}
               {e.statutInscription === "Dispensé BTS CG" && <p className="text-xs text-violet-700">Dont {REGLES.equivalenceBTSCG} semaines par équivalence BTS CG.</p>}
               <p className="text-xs text-slate-500">{REGLES.semainesMinimum} semaines minimum cumulées sur le cursus, justifiées par attestation employeur.</p>
@@ -143,7 +152,7 @@ export default function PortailEtudiant() {
           <AutoPositionnementCard key={`ap-${e.id}`} e={e} />
           <FicheProblematiqueForm key={`fpb-${e.id}-${e.ficheProblematique?.statutPlan ?? ""}-${envoyes(e, "problematique")}`} e={e} />
           <Card title="Dépôt du rapport" icon={FileStack} subtitle="V1, V2 et version définitive">
-            <p className="text-sm text-slate-700">{e.rapport.versions.length ? <>Dernière version déposée : <b>{e.rapport.versions[e.rapport.versions.length - 1].label}</b> le {formatDate(e.rapport.versions[e.rapport.versions.length - 1].date)}.</> : "Aucune version déposée pour l'instant."}</p>
+            <p className="text-sm text-slate-700">{e.rapport.versions.length ? <>Dernière version déposée : <b>{e.rapport.versions[e.rapport.versions.length - 1].label}</b> le {formatDate(e.rapport.versions[e.rapport.versions.length - 1].date)}.</> : suiviParties(e) || "Aucune version déposée pour l'instant."}</p>
             <Link href="/etudiant/rapport#depot-rapport" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"><FileUp className="h-4 w-4" />Déposer mon rapport (page « Mon rapport de stage »)</Link>
           </Card>
         </div>
@@ -285,7 +294,7 @@ function FicheForm({ e }: { e: Etudiant }) {
       subtitle={enDCG1 ? "Commencée pendant le stage (décrire avec le QQOQCCP), finie et déposée à la rentrée de DCG 2 : la trame de la Partie 2" : "Situation observée pendant le stage de DCG 1 : analyser, préconiser, puis déposer début octobre. C'est la trame de la Partie 2"} actions={<StatutBadge statut={fo.statut} />}>
       {!ouvert ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-600">{verrou ? (fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${av.remplies} rubrique${av.remplies > 1 ? "s" : ""} complétée${av.remplies > 1 ? "s" : ""} sur ${av.total}.`} {enDCG1 ? "Pendant le stage, notez la situation et décrivez-la (QQOQCCP) ; l'analyse et les préconisations se finissent à la rentrée de DCG 2." : "Finissez l'analyse et les préconisations, puis déposez la fiche : l'équipe la valide avant la rédaction de la Partie 2."}</p>
+          <p className="text-sm text-slate-600">{verrou ? (fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${av.remplies} rubrique${av.remplies > 1 ? "s" : ""} complétée${av.remplies > 1 ? "s" : ""} sur ${av.total}.`} {verrou ? null : enDCG1 ? "Pendant le stage, notez la situation et décrivez-la (QQOQCCP) ; l'analyse et les préconisations se finissent à la rentrée de DCG 2." : "Finissez l'analyse et les préconisations, puis déposez la fiche : l'équipe la valide avant la rédaction de la Partie 2."}</p>
           <Button variant="secondary" icon={MessagesSquare} onClick={() => setOuvert(true)}>{verrou ? "Voir la fiche" : av.remplies ? "Reprendre la fiche" : "Remplir la fiche"}</Button>
         </div>
       ) : <>
@@ -401,7 +410,7 @@ function Problematiques({ e }: { e: Etudiant }) {
   const [f, setF] = useState<{ intitule: string; ue: UE }>({ intitule: "", ue: "UE 11" });
   const pbs = e.rapport.problematiques;
   const etape = etapeProblematique(e);
-  const figees = !!e.ficheProblematique?.statutPlan;
+  const figees = !!e.ficheProblematique?.statutPlan || partie3Avancee(e);
   const choisie = pisteChoisie(e);
   const sujet = problematiqueRetenue(e);
   const versFiche = (ev: React.MouseEvent) => { ev.preventDefault(); document.getElementById("fiche-problematique")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -411,7 +420,7 @@ function Problematiques({ e }: { e: Etudiant }) {
       {figees ? (
         <div className="space-y-2 text-sm">
           <p className="text-slate-700"><span className="font-medium">Sujet :</span> {sujet?.intitule} <span className="text-xs text-slate-500">({sujet?.ue})</span></p>
-          <p className="text-xs text-slate-500">Vos pistes sont figées depuis le dépôt de votre plan : la suite se passe dans la fiche « Thème et problématique ».</p>
+          <p className="text-xs text-slate-500">{e.ficheProblematique?.statutPlan ? "Vos pistes sont figées depuis le dépôt de votre plan : la suite se passe dans la fiche « Thème et problématique »." : "Votre Partie 3 est rédigée : les pistes sont figées."}</p>
           <a href="#fiche-problematique" onClick={versFiche} className="inline-block text-sm font-medium text-indigo-700 hover:underline">Voir ma fiche et mon plan</a>
         </div>
       ) : <>

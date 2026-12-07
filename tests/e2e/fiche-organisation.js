@@ -76,7 +76,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   await pn.goto(N + '/etudiant/rapport'); await pn.waitForTimeout(1500);
   await pn.getByRole('button', { name: /Partie 1/ }).first().click().catch(() => {}); await pn.waitForTimeout(500);
   const tr = await pn.locator('body').innerText();
-  ok('Mon rapport, Partie 1 : rappel de la fiche', /rappel : mon organisation et mes missions/i.test(tr) && tr.includes('1,2 M€') && tr.includes('Lettrage des comptes clients'));
+  ok('Mon rapport, Partie 1 : rappel de la fiche', /rappel : mon organisation et mes missions/i.test(tr) && tr.includes('1,6 M€') && tr.includes('Lettrage des comptes clients'));
   await pn.addStyleTag({ content: '.sticky{position:static!important}' });
   await pn.locator('#rappel-organisation').screenshot({ path: SORTIE + '/2-rapport-rappel-partie1.png' }).catch(() => {});
 

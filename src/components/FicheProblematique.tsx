@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Circle, Lightbulb, ListTree, Plus, RotateCcw, Save, Send, Sparkles, Trash2 } from "lucide-react";
 import type { Etudiant, FicheProblematique, SousPartiePlan, UE } from "@/lib/types";
 import { actions, useAppState } from "@/lib/store";
-import { libelleUE, uesProblematique, formatDate, listesValides, parametresDe } from "@/lib/rules";
+import { libelleUE, uesProblematique, formatDate, listesValides, parametresDe, partie3Avancee } from "@/lib/rules";
 import {
   sectionsProblematique, avancementFicheProblematique, accordTuteurAModifier, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan, STRUCTURES_PLAN, titresNonReformules, type StructurePlan,
 } from "@/lib/ficheProblematique";
@@ -14,7 +14,8 @@ import { Badge, Button, Callout, Card, Checkbox, Input, Select, StatutBadge, Tex
 const useSections = () => sectionsProblematique(listesValides(parametresDe(useAppState()).listes).problematique);
 const nouvelId = () => `sp_${Math.random().toString(36).slice(2, 9)}`;
 
-function BadgeStatutPlan({ f }: { f?: FicheProblematique }) {
+function BadgeStatutPlan({ f, e }: { f?: FicheProblematique; e?: Etudiant }) {
+  if (!f?.statutPlan && e && partie3Avancee(e)) return <Badge tone="emerald">Partie 3 rédigée</Badge>;
   return f?.statutPlan ? <StatutBadge statut={f.statutPlan} /> : <Badge tone="slate">Plan en brouillon</Badge>;
 }
 
@@ -43,7 +44,7 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
   return (
     <Card id="fiche-problematique" className="scroll-mt-20" title="Thème et problématique" icon={Lightbulb}
       subtitle="Étape 2 : de la piste retenue au plan de la Partie 3 validé par l'équipe"
-      actions={<div className="flex items-center gap-1.5"><BadgeStatutPlan f={enregistree} /><Badge tone={av.remplis === av.total ? "emerald" : av.vide ? "slate" : "amber"}>{av.remplis} / {av.total}</Badge></div>}>
+      actions={<div className="flex items-center gap-1.5"><BadgeStatutPlan f={enregistree} e={e} />{!(partie3Avancee(e) && !enregistree?.statutPlan) && <Badge tone={av.remplis === av.total ? "emerald" : av.vide ? "slate" : "amber"}>{av.remplis} / {av.total}</Badge>}</div>}>
       {enregistree?.statutPlan === "À revoir" && (
         <Callout tone="amber" title="Plan à revoir">{enregistree.commentairePlan || "Votre tuteur pédagogique demande de retravailler le plan."}</Callout>
       )}
@@ -53,10 +54,10 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
       {!ouvert ? (
         <div className={cx("flex flex-wrap items-center justify-between gap-3", enregistree?.statutPlan && enregistree.statutPlan !== "Déposé" && "mt-3")}>
           <p className="text-sm text-slate-600">
-            {av.vide ? "Partez d'un constat observé en stage, formulez une vraie question, vérifiez que vous aurez les données, puis faites valider votre plan."
+            {partie3Avancee(e) && !enregistree?.statutPlan ? "Votre Partie 3 est rédigée : cette fiche reste disponible si vous voulez y noter votre démarche." : av.vide ? "Partez d'un constat observé en stage, formulez une vraie question, vérifiez que vous aurez les données, puis faites valider votre plan."
               : f.question?.trim() ? `« ${f.question.trim()} »` : `${av.champs} information${av.champs > 1 ? "s" : ""} renseignée${av.champs > 1 ? "s" : ""}.`}
           </p>
-          <Button variant="secondary" icon={Lightbulb} onClick={() => setOuvert(true)}>{av.vide ? "Remplir la fiche" : "Compléter la fiche"}</Button>
+          <Button variant="secondary" icon={Lightbulb} onClick={() => setOuvert(true)}>{partie3Avancee(e) && !enregistree?.statutPlan ? "Voir la fiche" : av.vide ? "Remplir la fiche" : "Compléter la fiche"}</Button>
         </div>
       ) : (
         <div className="mt-1 space-y-5">

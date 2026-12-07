@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Building2, Copy, RefreshCw, ExternalLink, Mail, Phone, CalendarClock, Award, CheckCircle2 } from "lucide-react";
 import { actions, useAppState, estModeConnecte } from "@/lib/store";
-import { formatDate, formatDateHeure, promoLabel } from "@/lib/rules";
+import { formatDate, formatDateHeure, promoLabel, libelleStage } from "@/lib/rules";
 import { Badge, Button, Card, FilterChips, Modal, PageHeader, SearchInput, StatutBadge, Textarea, toast, Field, Avatar } from "@/components/ui";
 
 export default function Tuteurs() {
@@ -62,7 +62,7 @@ export default function Tuteurs() {
                   return (
                     <div key={st.id} className="rounded-lg border border-slate-200 p-2.5 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-medium">{e?.prenom} {e?.nom} <Badge tone="indigo">Stage {promoLabel(st.niveau)}</Badge></span>
+                        <span className="font-medium">{e?.prenom} {e?.nom} <Badge tone={st.contrat ? "violet" : "indigo"}>{libelleStage(st)}</Badge></span>
                         <span className="text-xs text-slate-500">{formatDate(st.dateDebut)} → {formatDate(st.dateFin)}</span>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">

@@ -4,7 +4,7 @@ import type {
   AppState, Etudiant, Stage, Candidature, FicheObservation, Rapport, DocumentDepose,
   Problematique, VersionRapport, Promo, StatutInscription, Enseignant, TuteurEntreprise, Soutenance,
 } from "./types";
-import { MENTIONS_ATTESTATION } from "./rules";
+import { MENTIONS_ATTESTATION, PARAMETRES_DEFAUT } from "./rules";
 import { GUIDES_INITIAUX } from "./guides";
 import { scellerDemo } from "./signature";
 import { COURS_DEMO, progressionDemo } from "./cours";
@@ -144,8 +144,8 @@ const etudiants: Etudiant[] = [
     cv: doc("Validé", "CV_Manon_Girard.pdf"), lm: doc("Validé", "LM_Manon_Girard.pdf"),
     ficheObservation: ficheRemplie("Validé", "Cabinet Durand & Associés, mission de révision"),
     ficheOrganisation: {
-      formeJuridique: "SARL d'expertise comptable", secteur: "Expertise comptable, conseil social et juridique aux TPE-PME", effectif: "14 salariés (juin 2026)",
-      chiffreAffaires: "1,2 M€ (exercice 2025)", clientele: "420 clients, surtout des TPE du commerce et de l'artisanat de la métropole",
+      formeJuridique: "SARL d'expertise comptable", secteur: "Expertise comptable, conseil social et juridique aux TPE-PME", effectif: "18 salariés (juin 2026)",
+      chiffreAffaires: "1,6 M€ (exercice 2025)", clientele: "560 clients, surtout des TPE du commerce et de l'artisanat de la métropole",
       sources: "Entretien avec l'expert-comptable associé (5 juin 2026) ; site du cabinet ; Infogreffe.",
       organigramme: "Deux associés ; trois chefs de mission encadrent chacun un pôle (comptable, social, juridique) ; deux assistantes administratives rattachées aux associés.",
       environnement: "Concurrence des plateformes comptables en ligne ; obligations de l'Ordre des experts-comptables ; facturation électronique à préparer pour 2026-2027.",
@@ -153,9 +153,9 @@ const etudiants: Etudiant[] = [
       interlocuteurs: "Chef de mission du pôle comptable (tuteur), deux collaborateurs comptables, l'associé en charge de la révision.",
       outils: "Logiciel de production comptable, tableur, outil de GED, messagerie interne.", autonomie: "Saisie et lettrage seul(e) dès la 2e semaine ; révision toujours contrôlée par le chef de mission.",
       missions: [
-        { id: "mi7a", niveau: "DCG1", mission: "Saisie des pièces d'achats et de ventes", periode: "semaines 1 à 3", ue: "UE 9", competence: "Rigueur, maîtrise du logiciel", difficulte: "Pièces incomplètes : liste des manquants envoyée au client" },
-        { id: "mi7b", niveau: "DCG2", mission: "Lettrage des comptes clients", periode: "semaines 1 et 2", ue: "UE 9", competence: "Analyse des écarts", difficulte: "Règlements non justifiés, résolus avec le chef de mission" },
-        { id: "mi7c", niveau: "DCG2", mission: "Préparation du dossier de révision (cycle fournisseurs)", periode: "semaines 3 à 5", ue: "UE 10", competence: "Contrôle par cycles, rédaction de feuilles de travail", difficulte: "" },
+        { id: "mi7a", niveau: "DCG1", mission: "Saisie des pièces d'achats et de ventes", periode: "semaines 1 et 2", ue: "UE 9", competence: "Rigueur, maîtrise du logiciel", difficulte: "Pièces incomplètes : liste des manquants envoyée au client" },
+        { id: "mi7b", niveau: "DCG1", mission: "Lettrage des comptes clients", periode: "semaine 2", ue: "UE 9", competence: "Analyse des écarts", difficulte: "Règlements non justifiés, résolus avec le chef de mission" },
+        { id: "mi7c", niveau: "DCG1", mission: "Aide à la préparation d'un dossier de révision (cycle fournisseurs)", periode: "semaine 3", ue: "UE 10", competence: "Contrôle par cycles, feuilles de travail sous la conduite du chef de mission", difficulte: "" },
       ],
       majLe: "2026-07-03",
     },
@@ -178,7 +178,7 @@ const etudiants: Etudiant[] = [
       ],
       statutPlan: "Déposé", deposeLe: "2026-12-01", majLe: "2026-12-01",
     },
-    rapport: { ...rapportVide(), partie1: { statut: "Validé", pages: 5 }, partie2: { statut: "Déposé", pages: 3 }, problematiques: [
+    rapport: { ...rapportVide(), partie1: { statut: "Validé", pages: 5 }, partie2: { statut: "Déposé", pages: 3 }, versions: [{ ...version("v7a", "V1", "2026-11-13", 5, 0, 0, true, true, 4), annee: "DCG2" }, { ...version("v7b", "V2", "2026-12-04", 5, 3, 0, true, true, 6), annee: "DCG2" }], problematiques: [
       pb("pb7a", "Comment fiabiliser le processus de clôture mensuelle d'une PME industrielle ?", "UE 10", "Validée"),
       pb("pb7b", "Le tableau de bord comme outil de dialogue de gestion", "UE 11"),
       pb("pb7c", "Optimiser le BFR par la relance client", "UE 6", "À revoir", "Trop large : cibler un segment client."),
@@ -400,6 +400,11 @@ export function creerEtatInitial(): AppState {
     soutenances: structuredClone(soutenances),
     guides: structuredClone(GUIDES_INITIAUX),
     cours: structuredClone(COURS_DEMO),
+    // Identité fictive : les conventions et le menu de la démo montrent un établissement renseigné
+    parametres: { ...structuredClone(PARAMETRES_DEFAUT), etablissement: {
+      nom: "Lycée Jean-Moulin", adresse: "12 rue de la République", codePostal: "69002", ville: "Lyon",
+      telephone: "04 72 00 00 00", email: "dcg@lycee-demo.exemple.fr", representantNom: "Hélène Bertin", representantFonction: "Proviseure",
+    } },
   }), new Date().toISOString().slice(0, 10));
 }
 

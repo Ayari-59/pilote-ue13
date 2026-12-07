@@ -29,6 +29,9 @@ import EtudiantGuides from "@/app/etudiant/guides/page";
 import Tuteur from "@/app/tuteur/page";
 import Livret from "@/app/tuteur/livret/page";
 import Magic from "@/app/magic/[token]/page";
+import RapportEquipe from "@/app/equipe/rapport/page";
+import RapportEtudiant from "@/app/etudiant/rapport/page";
+import Alternance from "@/app/equipe/alternance/page";
 import { toast } from "@/components/ui";
 
 // Le cadre de l'aperçu ne propose ni boîtes de dialogue ni impression : on les neutralise.
@@ -42,7 +45,7 @@ if (__APERCU__) {
 const PAGES: Record<string, React.ComponentType> = {
   "/": Home, "/plateforme": Plateforme, "/admin": Admin, "/admin/import": AdminImport, "/admin/reglages": AdminReglages, "/equipe": Equipe, "/equipe/dcg1": Dcg1, "/equipe/dcg2": Dcg2, "/equipe/dcg3": Dcg3, "/equipe/dcg23": Dcg3, "/equipe/conventions": Conventions, "/equipe/soutenances": Soutenances,
   "/equipe/tutorats": Tutorats, "/equipe/visites": Visites, "/equipe/tuteurs": Tuteurs, "/equipe/guides": Guides, "/equipe/calendrier": Calendrier, "/equipe/etudiants": EtudiantsEquipe, "/equipe/entreprises": Entreprises, "/equipe/evaluations": Evaluations, "/equipe/statistiques": Statistiques, "/equipe/cours": CoursEquipe, "/etudiant/cours": CoursEtudiant, "/etudiant": Etudiant,
-  "/etudiant/guides": EtudiantGuides, "/tuteur": Tuteur, "/tuteur/livret": Livret,
+  "/etudiant/guides": EtudiantGuides, "/tuteur": Tuteur, "/tuteur/livret": Livret, "/equipe/rapport": RapportEquipe, "/etudiant/rapport": RapportEtudiant, "/equipe/alternance": Alternance,
 };
 
 function App() {
