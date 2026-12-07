@@ -5,7 +5,7 @@
 import { LIBELLES_ORGANISATION_DEFAUT, type LibelleFiche } from "./ficheOrganisation";
 import { LIBELLES_PROBLEMATIQUE_DEFAUT } from "./ficheProblematique";
 import type {
-  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme, VersionRapport,
+  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme, VersionRapport, StatutValidation, NiveauStage,
 } from "./types";
 
 // --------------------------------------------------------------------------------------
@@ -733,7 +733,7 @@ export const PARAMETRES_DEFAUT: Parametres = {
   delaiAlerteConvention: DELAI_ALERTE_CONVENTION,
   delaiRappelEcheance: 14,
   periodesStage: { DCG1: { debut: "2027-06-07", fin: "2027-06-25" }, DCG2: { debut: "2027-06-07", fin: "2027-07-09" } },
-  soutenances: { dateDebut: "2026-12-08", dateFin: "2026-12-10", heureDebut: "09:00", heureFin: "17:00", salle: "B204", dureeExposeMin: REGLES.dureeExposeMin, dureeEntretienMin: REGLES.dureeEntretienMin, pauseMin: 0 },
+  soutenances: { dateDebut: "2026-11-24", dateFin: "2026-12-10", heureDebut: "09:00", heureFin: "17:00", salle: "B204", dureeExposeMin: REGLES.dureeExposeMin, dureeEntretienMin: REGLES.dureeEntretienMin, pauseMin: 0 },
   visites: { maxParEnseignant: 0, consignes: [] },
   alternance: { premierEntretienJours: 60, intervalleEntretiensJours: 90 },
 };
@@ -1107,3 +1107,63 @@ export function versionPourSoutenance(e: Etudiant, date: string): VersionRapport
   const avant = e.rapport.versions.filter((v) => v.date <= date);
   return (avant.length ? avant : e.rapport.versions).slice(-1)[0];
 }
+
+// --------------------------------------------------------------------------------------
+// Échéances personnelles : une échéance déjà remplie par l'élève n'est plus « à venir »
+// --------------------------------------------------------------------------------------
+
+export type EtatEcheance = "à faire" | "fait" | "sans objet";
+const depose = (st: StatutValidation | undefined) => !!st && st !== "Non déposé";
+
+/** État d'une échéance du calendrier pour un élève donné : « fait » si la condition est déjà remplie,
+ *  « sans objet » si elle ne le concerne pas (alternant, dispense), sinon « à faire ». */
+export function etatEcheancePour(s: AppState, e: Etudiant, id: string): EtatEcheance {
+  const alternant = estAlternant(s, e.id);
+  const stages = stagesDe(s, e.id);
+  const stagePromo = (n: NiveauStage) => stages.find((st) => st.niveau === n && !st.contrat);
+  const versions = versionsAnnee(e).map((v) => v.label);
+  const p3Valide = e.rapport.partie3?.statut === "Validé";
+  switch (id) {
+    case "d1-1": return depose(e.cv.statut) && depose(e.lm.statut) ? "fait" : "à faire";
+    case "d1-2":
+      if (alternant) return "sans objet";
+      return s.candidatures.filter((c) => c.etudiantId === e.id).length >= REGLES.candidaturesMinDCG1 ? "fait" : "à faire";
+    case "d1-3": {
+      if (alternant) return "sans objet";
+      const st = stagePromo("DCG1");
+      return st && etatConvention(st) === "Signée" ? "fait" : "à faire";
+    }
+    case "d1-4": case "d2-1": return alternant ? "sans objet" : "à faire";
+    case "d1-5": case "d2-5": {
+      // alternant : l'attestation de l'employeur reste due (elle justifie les semaines), on ne la marque jamais « faite » ici
+      const st = stagePromo(id === "d1-5" ? "DCG1" : "DCG2");
+      return st && st.attestation.statut === "Validée équipe" ? "fait" : "à faire";
+    }
+    case "d2-0":
+      if (!ficheRequise(e)) return "sans objet";
+      return depose(e.ficheObservation.statut) ? "fait" : "à faire";
+    case "d2-2": return etapeProblematique(e) !== "Pistes à proposer" && (e.rapport.problematiques.length >= 3 || etapeProblematique(e) !== "Pistes proposées") ? "fait" : "à faire";
+    case "d2-3": return depose(e.rapport.partie1.statut) ? "fait" : "à faire";
+    case "d2-4": return depose(e.rapport.partie2.statut) ? "fait" : "à faire";
+    case "d3-p": return e.ficheProblematique?.statutPlan === "Validé" || p3Valide ? "fait" : "à faire";
+    case "d3-1": return semainesValidees(s, e) >= REGLES.semainesMinimum ? "fait" : "à faire";
+    case "d3-2": return versions.length || depose(e.rapport.partie3?.statut) ? "fait" : "à faire";
+    case "d3-3": return versions.some((l) => l === "V2" || l === "Définitive") ? "fait" : "à faire";
+    case "d3-5": return versions.includes("Définitive") ? "fait" : "à faire";
+    default: return "à faire";
+  }
+}
+
+/** Année (civile) de clôture des inscriptions en DCG 3 pour un élève, déduite de sa promotion :
+ *  la date réglée vaut pour la promotion de DCG 3 de l'année en cours. */
+export function dateClotureDe(s: AppState, e: Pick<Etudiant, "promo">): string {
+  const d = s.dateClotureInscriptionsDCG3;
+  if (!d) return d;
+  const decalage = e.promo === "DCG1" ? 2 : e.promo === "DCG2" ? 1 : 0;
+  return decalage ? `${Number(d.slice(0, 4)) + decalage}${d.slice(4)}` : d;
+}
+
+/** Partie 3 déjà déposée ou validée (ou rapport complet déposé en DCG 3) : l'étape « plan » est dépassée,
+ *  même si la fiche « Thème et problématique » n'a pas servi (élève arrivé avant cette fiche). */
+export const partie3Avancee = (e: Etudiant) =>
+  e.rapport.partie3?.statut === "Validé" || e.rapport.partie3?.statut === "Déposé" || (e.promo === "DCG3" && versionsAnnee(e).length > 0);

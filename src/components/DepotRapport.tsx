@@ -61,10 +61,13 @@ export function DepotRapport({ e }: { e: Etudiant }) {
   const { cible } = useCibleRapport(e.id);
   const [pagesPdf, setPagesPdf] = useState<number | undefined>();
   const [p, setP] = useState({ p1: e.rapport.partie1.pages, p2: e.rapport.partie2.pages, p3: e.rapport.partie3.pages, annexes: 10 });
-  const [chk, setChk] = useState({ attestations: false, anonymisation: e.rapport.anonymisation, charteIA: e.rapport.annexeCharteIA });
+  // Attestations déjà vérifiées par l'équipe : la case est cochée d'office (l'élève peut la décocher)
+  const attestationsVerifiees = stagesDe(s, e.id).length > 0 && stagesDe(s, e.id).every((st) => st.attestation.statut !== "Manquante" || st.dateFin > new Date().toISOString().slice(0, 10));
+  const [chk, setChk] = useState({ attestations: attestationsVerifiees, anonymisation: e.rapport.anonymisation, charteIA: e.rapport.annexeCharteIA });
 
   const echeance = echeanceVersion(s, e, label);
   const jours = echeance ? joursAvant(echeance.date) : undefined;
+  const dejaDeposee = versionsAnnee(e).filter((v) => v.label === label).slice(-1)[0];
   const erreurs = controlePagination(p.p1, p.p2, dcg2 ? 0 : p.p3, dcg2);
   const stagesOk = stagesDe(s, e.id).every((st) => st.attestation.statut !== "Manquante" || st.dateFin > new Date().toISOString().slice(0, 10));
   const checklistOk = chk.attestations && chk.anonymisation && chk.charteIA;
@@ -115,7 +118,12 @@ export function DepotRapport({ e }: { e: Etudiant }) {
         </div>
       )}
 
-      {echeance && (
+      {echeance && dejaDeposee && (
+        <div className="mb-4"><Callout tone="emerald" icon={CheckCircle2} title={`Version ${libelleVersion(label, e.promo)} déposée le ${formatDate(dejaDeposee.date)}`}>
+          Rien d&apos;autre à faire pour cette version. Un nouveau dépôt la remplacerait (date limite : {formatDate(echeance.date)}).
+        </Callout></div>
+      )}
+      {echeance && !dejaDeposee && (
         <div className="mb-4"><Callout tone={jours !== undefined && jours < 0 ? "amber" : "indigo"} icon={CalendarClock} title={`Version ${libelleVersion(label, e.promo)} : à déposer au plus tard le ${formatDate(echeance.date)}`}>
           {jours !== undefined && jours < 0 ? "La date limite est passée : le dépôt reste possible, mais il sera marqué « en retard » pour votre enseignant." : jours === 0 ? "C'est aujourd'hui." : `Il reste ${jours} jour(s). Repère du calendrier : « ${echeance.libelle} ».`}
         </Callout></div>

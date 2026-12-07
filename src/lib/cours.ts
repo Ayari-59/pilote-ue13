@@ -162,9 +162,16 @@ export function progressionDemo(s: AppState, aujourdHui: string): AppState {
     const rendus: NonNullable<NonNullable<Etudiant["suiviCours"]>["rendus"]> = {};
     seqs.forEach((q) => q.seances.forEach((x) => {
       if (!x.devoir || !x.date || x.date >= aujourdHui || i % 3 === 2) return;
+      // Rendus de démonstration cohérents avec la consigne de chaque devoir
+      const exemples: Record<string, [string, string, string]> = {
+        "se2-2": ["Pendant mon stage, un client a contesté une relance : la collaboratrice a reformulé sa demande et proposé un échéancier. Cette situation pose la question du suivi des créances clients (UE 10).", "Je veux parler de la communication dans l'entreprise.", "Situation précise, lien avec l'UE bien posé."],
+        "se2-0d": ["Alertes sur « facturation électronique » et « clôture comptable », 3 sources (Ordre, presse spécialisée, site officiel), synthèse partagée chaque vendredi.", "J'ai fait une recherche sur Google.", "Outils et sources variés, diffusion organisée."],
+        "se1-4": ["Lien vers ma présentation de 2 minutes : parcours, deux expériences, projet de stage en cabinet.", "Je me présente : j'ai 19 ans et je suis en DCG.", "Présentation structurée et dynamique."],
+      };
+      const [bon, faible, retour] = exemples[x.id] ?? ["« Étudiante en DCG, rigoureuse et à l'aise avec les chiffres, je recherche un stage en cabinet pour découvrir la révision. »", "Je suis motivé et sérieux, je cherche un stage.", "Accroche claire et ciblée."];
       rendus[x.id] = i % 3 === 0
-        ? { texte: "« Étudiante en DCG, rigoureuse et à l'aise avec les chiffres, je recherche un stage en cabinet pour découvrir la révision. »", date: "2026-10-04T18:00:00.000Z", statut: "Validé", commentaire: "Accroche claire et ciblée.", corrigeLe: "2026-10-07T10:00:00.000Z" }
-        : { texte: "Je suis motivé et sérieux, je cherche un stage.", date: "2026-10-05T20:00:00.000Z", statut: "Rendu" };
+        ? { texte: bon, date: "2026-10-04T18:00:00.000Z", statut: "Validé", commentaire: retour, corrigeLe: "2026-10-07T10:00:00.000Z" }
+        : { texte: faible, date: "2026-10-05T20:00:00.000Z", statut: "Rendu" };
     }));
     e.suiviCours = { vues, qcm, rendus };
   });

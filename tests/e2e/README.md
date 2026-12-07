@@ -37,6 +37,7 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
 | fiche-depot-dcg2.js | Fiche d'observation du stage DCG 1 déposée à la rentrée de DCG 2 : guides (échéance début octobre) et migration, formulaire élève en DCG 2, alertes, validation depuis Parcours DCG 2 |
 - Fiches rangées dans l'ordre des parties 1-2-3 (Réglages, Mon parcours DCG 1 et DCG 2, dossier étudiant), sur le site statique (8080) et l'application Next (3013) : `node fiche-ordre.js` (7).
 - Accessibilité (axe-core, WCAG 2.1 AA, 28 écrans ordinateur et téléphone + clavier), sur le site statique de démonstration : `node accessibilite.js` (59). À lancer avant chaque mise en production.
+- Lot 1 de l'audit du 07/12 (échéances personnelles, date de clôture par promotion, statuts cohérents, démo), sur le site statique de démonstration : `node lot1-fiabilite.js` (22).
 - Dossiers de devoirs Google Drive / OneDrive / Nuage (`dossiers-devoirs.js`, 51 contrôles) : serveur lancé avec `NODE_OPTIONS="--require ./tests/e2e/faux-cloud.js"`, `GOOGLE_CLIENT_SECRET=gs`, `ONEDRIVE_CLIENT_SECRET=ms` (faux Google, Microsoft et Nuage apps.education.fr), construit comme pour `selecteurs.js`, base vierge.
 - `docs.js` (dépôt de PDF) nécessite un espace Vercel Blob : il se vérifie sur la version de test Vercel.
 

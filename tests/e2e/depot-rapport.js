@@ -21,7 +21,7 @@ const URL = 'http://localhost:3013';
   // le bloc est au-dessus du plan
   const yDepot = (await carte.boundingBox()).y, yPlan = (await p.getByText('Ce que vous faites cette année').boundingBox()).y;
   ok('bloc placé en haut de la page', yDepot < yPlan);
-  ok('date limite de la version affichée', await carte.getByText(/à déposer au plus tard le/).first().isVisible());
+  ok('date limite de la version affichée (ou version déjà déposée, avec sa date limite)', await carte.getByText(/à déposer au plus tard le|date limite :/).first().isVisible());
   await carte.locator('select').first().selectOption('V1');
   ok('accepte PDF et Word pour V1/V2', (await carte.locator('input[type=file]').getAttribute('accept')).includes('.docx'));
   await carte.locator('input[type=file]').setInputFiles(path.join(__dirname, 'fixtures/rapport-fictif.docx'));

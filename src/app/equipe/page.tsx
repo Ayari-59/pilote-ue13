@@ -229,7 +229,7 @@ export default function VueEnsemble() {
             { libelle: "Versions de rapport", couleur: COULEURS.violet, points: cumulDepuis(act.depots, debut) },
           ]} />
         </Card>
-        <Card icon={FileSignature} title="Conventions de l'année" subtitle={`${s.stages.length} stages et contrats`}>
+        <Card icon={FileSignature} title="Conventions et contrats" subtitle={`${s.stages.length} stages et contrats`}>
           <Anneau taille={132} epaisseur={16} centre={`${s.stages.length ? Math.round((conventionsSignees / s.stages.length) * 100) : 0} %`} sousCentre="signées"
             segments={[
               { libelle: "Signées", valeur: conventionsSignees, couleur: COULEURS.jalon },

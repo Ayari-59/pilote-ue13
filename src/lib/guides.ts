@@ -121,7 +121,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "d3-1", libelle: "Justification des 8 semaines de stage", date: "2026-12-18" },
       { id: "d3-2", libelle: "Dépôt V1 du rapport complet", date: "2026-10-16" },
       { id: "d3-3", libelle: "Dépôt V2", date: "2026-11-20" },
-      { id: "d3-4", libelle: "Soutenances blanches", date: "2026-12-08" },
+      { id: "d3-4", libelle: "Soutenances blanches", date: "2026-11-24" },
       { id: "d3-5", libelle: "Dépôt version définitive", date: "2027-01-29" },
     ],
     sections: [

@@ -13,7 +13,7 @@ import {
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, contenuFiche, ficheAncienFormat, anciennesRubriques, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
-  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, LIBELLE_AUTO_POSITIONNEMENT, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE,
+  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, LIBELLE_AUTO_POSITIONNEMENT, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, etatEcheancePour,
 } from "@/lib/rules";
 import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
 import type { GuideId } from "@/lib/types";
@@ -338,10 +338,14 @@ export function EvaluationEtoiles({ label, value, onChange, readOnly }: { label:
 }
 
 /** Bandeau des prochaines échéances (tableau de bord, portails étudiant et tuteur) */
-export function ProchainesEcheances({ s, guides, max = 4 }: { s: AppState; guides?: GuideId[]; max?: number }) {
+export function ProchainesEcheances({ s, guides, max = 4, etudiant }: { s: AppState; guides?: GuideId[]; max?: number; etudiant?: Etudiant }) {
   const rappel = parametresDe(s).delaiRappelEcheance;
-  const prochaines = echeances(s, guides).filter((e) => e.date && e.jours >= 0).slice(0, max);
-  if (!prochaines.length) return null;
+  const avenir = echeances(s, guides).filter((e) => e.date && e.jours >= 0);
+  // Portail étudiant : une échéance déjà remplie (ou qui ne le concerne pas) ne s'affiche plus comme « à venir »
+  const etat = (id: string) => (etudiant ? etatEcheancePour(s, etudiant, id) : "à faire");
+  const prochaines = avenir.filter((e) => etat(e.id) === "à faire").slice(0, max);
+  const faites = avenir.filter((e) => etat(e.id) === "fait").length;
+  if (!prochaines.length && !faites) return null;
   const lib: Record<GuideId, string> = { DCG1: "DCG 1", DCG2: "DCG 2", DCG3: "DCG 3", TUTEUR: "Tuteurs" };
   const dt = (d?: string) => new Date(d && d.length === 10 ? d + "T12:00:00" : d ?? "");
   const jour = (d?: string) => dt(d).toLocaleDateString("fr-FR", { day: "2-digit" });
@@ -353,8 +357,9 @@ export function ProchainesEcheances({ s, guides, max = 4 }: { s: AppState; guide
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-600 text-white"><CalendarDays className="h-[15px] w-[15px]" /></span>
           Prochaines échéances
         </p>
-        <span className="text-xs text-slate-500">Rappel {rappel} j avant</span>
+        <span className="text-xs text-slate-500">{faites ? <span className="mr-2 font-medium text-emerald-700">{faites} déjà faite{faites > 1 ? "s" : ""} ·</span> : null}Rappel {rappel} j avant</span>
       </header>
+      {!prochaines.length && <p className="px-4 py-3.5 text-sm text-slate-600 sm:px-5">Tout ce qui était prévu est fait : aucune échéance en attente de votre part.</p>}
       <ul className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
         {prochaines.map((e) => {
           const proche = e.jours <= rappel;

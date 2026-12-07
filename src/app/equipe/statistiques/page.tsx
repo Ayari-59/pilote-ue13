@@ -140,7 +140,7 @@ function GraphiqueBloc({ id, lignes }: { id: string; lignes: LigneStat[] }) {
     const total = lignes.find((l) => l.libelle === "Stages enregistrés")?.valeur ?? 0;
     if (!total) return null;
     const signees = v("Conventions signées");
-    contenu = <Anneau taille={128} epaisseur={16} centre={`${Math.round((signees / total) * 100)} %`} sousCentre="des conventions" segments={[
+    contenu = <Anneau taille={128} epaisseur={16} centre={`${Math.round((signees / total) * 100)} %`} sousCentre="conventions de stage" segments={[
       { libelle: "Signées", valeur: signees, couleur: COULEURS.jalon },
       { libelle: "En cours de signature", valeur: v("En cours de signature"), couleur: COULEURS.ambre },
       { libelle: "Non créées", valeur: v("Convention non créée"), couleur: COULEURS.corail },
