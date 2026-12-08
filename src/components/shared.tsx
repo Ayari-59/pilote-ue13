@@ -13,7 +13,7 @@ import {
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, contenuFiche, ficheAncienFormat, anciennesRubriques, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
-  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, LIBELLE_AUTO_POSITIONNEMENT, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, etatEcheancePour,
+  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, LIBELLE_AUTO_POSITIONNEMENT, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, etatEcheancePour, echeancesAlternant, type EcheanceCalendrier,
 } from "@/lib/rules";
 import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
 import type { GuideId } from "@/lib/types";
@@ -68,7 +68,7 @@ export function ValidationControl({ statut, commentaire, onValidate, disabled }:
         {statut === "Non déposé" ? <span className="text-xs text-slate-500">En attente du dépôt de l&apos;étudiant</span>
           : statut === "Validé" ? <Button size="sm" variant="ghost" icon={RotateCcw} disabled={disabled} onClick={() => onValidate("Déposé", com || undefined)}>Annuler la validation</Button>
           : <>
-              <Button size="sm" variant="primary" icon={CheckCircle2} disabled={disabled} onClick={() => onValidate("Validé", com || undefined)}>{statut === "À revoir" ? "Valider quand même" : "Valider"}</Button>
+              <Button size="sm" variant={statut === "À revoir" ? "secondary" : "primary"} icon={CheckCircle2} disabled={disabled} onClick={() => onValidate("Validé", com || undefined)}>{statut === "À revoir" ? "Valider quand même" : "Valider"}</Button>
               {statut === "Déposé" && <Button size="sm" variant="secondary" icon={RotateCcw} disabled={disabled} onClick={() => setEdit(true)}>Demander une correction</Button>}
             </>}
         <Button size="sm" variant="ghost" icon={MessageSquareText} onClick={() => setEdit((v) => !v)}>Commentaire</Button>
@@ -96,7 +96,7 @@ export function LettreRubrique({ lettre }: { lettre: string }) {
 export function BlocFiche({ lettre, titre }: { lettre: string; titre: string }) {
   return (
     <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-indigo-700">
-      <span className="rounded-md bg-indigo-700 px-1.5 py-0.5 text-[11px] text-white">{lettre}</span>{titre}
+      <span className="rounded-md bg-indigo-700 px-1.5 py-0.5 text-xs text-white">{lettre}</span>{titre}
     </p>
   );
 }
@@ -338,11 +338,12 @@ export function EvaluationEtoiles({ label, value, onChange, readOnly }: { label:
 }
 
 /** Bandeau des prochaines échéances (tableau de bord, portails étudiant et tuteur) */
-export function ProchainesEcheances({ s, guides, max = 4, etudiant }: { s: AppState; guides?: GuideId[]; max?: number; etudiant?: Etudiant }) {
+export function ProchainesEcheances({ s, guides, max = 4, etudiant, extras = [], exclure = [] }: { s: AppState; guides?: GuideId[]; max?: number; etudiant?: Etudiant; extras?: EcheanceCalendrier[]; exclure?: string[] }) {
   const rappel = parametresDe(s).delaiRappelEcheance;
-  const avenir = echeances(s, guides).filter((e) => e.date && e.jours >= 0);
+  const avenir = [...echeances(s, guides).filter((e) => !exclure.includes(e.id)), ...(etudiant ? echeancesAlternant(s, etudiant) : []), ...extras]
+    .filter((e) => e.date && e.jours >= 0).sort((a, b) => a.date.localeCompare(b.date));
   // Portail étudiant : une échéance déjà remplie (ou qui ne le concerne pas) ne s'affiche plus comme « à venir »
-  const etat = (id: string) => (etudiant ? etatEcheancePour(s, etudiant, id) : "à faire");
+  const etat = (id: string) => (etudiant && !id.startsWith("alt-") && !extras.some((x) => x.id === id) ? etatEcheancePour(s, etudiant, id) : "à faire");
   const prochaines = avenir.filter((e) => etat(e.id) === "à faire").slice(0, max);
   const faites = avenir.filter((e) => etat(e.id) === "fait").length;
   if (!prochaines.length && !faites) return null;
@@ -367,11 +368,11 @@ export function ProchainesEcheances({ s, guides, max = 4, etudiant }: { s: AppSt
             <li key={`${e.guideId}-${e.id}`} className="flex gap-3 px-4 py-3.5 sm:px-5">
               <div className={cx("flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-lg ring-1 ring-inset", proche ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-slate-50 text-slate-700 ring-slate-200")}>
                 <span className="font-display text-base font-bold leading-none">{jour(e.date)}</span>
-                <span className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide">{mois(e.date)}</span>
+                <span className="mt-0.5 text-xs font-semibold uppercase tracking-wide">{mois(e.date)}</span>
               </div>
               <div className="min-w-0 text-xs">
                 <p className={cx("font-semibold", proche ? "text-amber-700" : "text-slate-500")}>
-                  {e.jours === 0 ? "Aujourd'hui" : `Dans ${e.jours} jour${e.jours > 1 ? "s" : ""}`}
+                  {e.id === "alt-contrat" ? "Dès que possible" : e.jours === 0 ? "Aujourd'hui" : `Dans ${e.jours} jour${e.jours > 1 ? "s" : ""}`}
                   {!guides || guides.length > 1 ? <span className="font-medium text-slate-500"> · {lib[e.guideId]}</span> : null}
                 </p>
                 <p className="mt-0.5 leading-snug text-slate-800">{e.libelle}</p>

@@ -85,7 +85,7 @@ export function texteConvention(s: AppState, st: Stage, c: Pick<ConventionStage,
     ...(etranger ? ["Article 8 bis — Stage à l'étranger", `Une fiche d'information présentant la réglementation de ${st.pays} sur les droits et devoirs du stagiaire est annexée à la présente convention. L'étudiant(e) vérifie sa couverture sociale et souscrit, si nécessaire, une assurance rapatriement.`] : []),
     ...(() => { const cl = texteDe(s, "clausesConvention").split("\n").map((x) => x.trim()).filter(Boolean); return cl.length ? ["Article 8 ter — Dispositions propres à l'établissement", ...cl] : []; })(),
     "Article 9 — Signature électronique",
-    "Les parties conviennent de signer la présente convention par voie électronique. Chaque signataire est identifié par son adresse e-mail personnelle, à laquelle un lien de connexion lui est adressé. La signature électronique simple ainsi apposée a la même valeur qu'une signature manuscrite (Code civil, art. 1367 ; règlement (UE) n° 910/2014, art. 25).",
+    "Les parties conviennent de signer la présente convention par voie électronique. Chaque signataire est identifié par son adresse e-mail personnelle, à laquelle un lien de connexion lui est adressé. Chaque partie reconnaît que la signature électronique simple ainsi apposée l'engage et ne peut être écartée au seul motif de sa forme électronique (Code civil, art. 1367 ; règlement (UE) n° 910/2014, art. 25).",
   ].join("\n");
 }
 

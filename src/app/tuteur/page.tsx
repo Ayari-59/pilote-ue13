@@ -3,11 +3,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { Repeat, FileSignature, UserRound, Award, PenLine, ShieldCheck, BookOpen, CalendarDays, Mail, CheckCircle2, Building2, Target, Lock, FileCheck2, Download } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, REGLES, semainesValidees, stagesDe, today, ouvertureFinStage, COMPETENCES_UE13, NIVEAUX_UE13, ue13Complet } from "@/lib/rules";
+import { libelleStage, formatDate, formatDateHeure, promoLabel, problematiqueRetenue, libelleUE, stagesDe, today, ouvertureFinStage, COMPETENCES_UE13, NIVEAUX_UE13, ue13Complet, joursAvant, type EcheanceCalendrier } from "@/lib/rules";
 import type { Stage } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, Checkbox, EmptyState, Field, PageHeader, StatutBadge, Textarea, toast, cx } from "@/components/ui";
-import { EvaluationEtoiles, JaugeSemaines, ProchainesEcheances, VisitePrevue } from "@/components/shared";
+import { EvaluationEtoiles, ProchainesEcheances, VisitePrevue } from "@/components/shared";
 import { BadgeConvention, ConventionPanel } from "@/components/Convention";
 import { EncartAlternance } from "@/components/Alternance";
 import { Bandeau } from "@/components/donnees";
@@ -37,7 +37,7 @@ export default function EspaceTuteur() {
 
       {stages.length > 0 && <AFaire stages={stages} choisir={(id, ancre) => { setSel(id); setTimeout(() => document.getElementById(ancre)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} />}
 
-      <ProchainesEcheances s={s} guides={["TUTEUR"]} />
+      <ProchainesEcheances s={s} guides={["TUTEUR"]} exclure={["dt-2"]} extras={echeancesDesStages(s, stages)} />
 
       {stages.length === 0 ? <EmptyState title="Aucun stagiaire rattaché à votre compte" /> : (
         <>
@@ -56,6 +56,19 @@ export default function EspaceTuteur() {
       )}
     </div>
   );
+}
+
+/** Échéances propres à chaque stage du tuteur (au lieu d'une date commune à toutes les promotions) */
+function echeancesDesStages(s: ReturnType<typeof useAppState>, stages: Stage[]): EcheanceCalendrier[] {
+  return stages.filter((st) => !st.contrat).flatMap((st) => {
+    const e = s.etudiants.find((x) => x.id === st.etudiantId);
+    const prenom = e?.prenom ?? "le stagiaire";
+    const ouv = ouvertureFinStage(st);
+    const l: EcheanceCalendrier[] = [];
+    if (!st.evaluation) l.push({ guideId: "TUTEUR", id: `tut-eval-${st.id}`, libelle: `Évaluation de ${prenom} (${libelleStage(st)}) : ouverte jusqu'au ${formatDate(st.dateFin)}`, date: ouv.evaluation, jours: joursAvant(ouv.evaluation) });
+    if (st.attestation.statut === "Manquante") l.push({ guideId: "TUTEUR", id: `tut-fin-${st.id}`, libelle: `Fin du stage de ${prenom} : confirmation en ligne et attestation signée`, date: ouv.confirmation, jours: joursAvant(ouv.confirmation) });
+    return l;
+  });
 }
 
 /** Question, UE, périmètre et données du sujet : ce sur quoi portent l'accord et le visa du tuteur (audit P4, U8) */
@@ -159,10 +172,6 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
             {!stage.contrat && <p className="mt-1">Point mi-parcours : {stage.pointMiParcours.fait ? `réalisé le ${formatDate(stage.pointMiParcours.date)}` : "à planifier avec l'équipe"}</p>}
           </div>
         </Card>
-        <Card title="Semaines de stage justifiées" icon={CheckCircle2}>
-          <JaugeSemaines s={s} e={e} />
-          <p className="mt-2 text-xs text-slate-500">{REGLES.semainesMinimum} semaines minimum requises sur le cursus DCG.</p>
-        </Card>
       </div>
 
       <div className="order-first space-y-5 lg:order-none lg:col-span-2">
@@ -221,7 +230,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
               <Callout tone="emerald" icon={CheckCircle2} title="Fin de stage confirmée">
                 Confirmée par {stage.attestation.signataire} le {formatDateHeure(stage.attestation.dateSignature)}.{" "}
                 {stage.attestation.statut === "Validée équipe"
-                  ? <>Attestation vérifiée par l&apos;équipe : {stage.semaines} semaines créditées. Compteur actuel : {semainesValidees(s, e)} / {REGLES.semainesMinimum} semaines.</>
+                  ? <>Attestation vérifiée par l&apos;équipe : {stage.semaines} semaines créditées.</>
                   : <>Les {stage.semaines} semaines seront créditées quand l&apos;équipe aura reçu et vérifié l&apos;attestation officielle signée.</>}
               </Callout>
             ) : !finOuverte ? (
@@ -245,34 +254,45 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           </div>
         </Card>
 
-        {fp?.question?.trim() && (
-          <Card className="scroll-mt-20" id="tache-sujet" title="Sujet du rapport (Partie 3)" icon={Target}
-            subtitle="Proposé par l'étudiant ; votre accord porte sur la question, le périmètre et l'accès aux données"
-            actions={fp.accordTuteur ? <Badge tone="emerald" icon={CheckCircle2}>Accord donné</Badge> : <Badge tone="amber">À lire</Badge>}>
-            <SujetDetaille fp={fp} />
-            {fp.accordTuteur ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                <span>Accord donné{fp.accordTuteurPar ? ` par ${fp.accordTuteurPar}` : ""}{fp.accordTuteurLe ? ` le ${formatDateHeure(fp.accordTuteurLe)}` : ""}. Si l&apos;étudiant modifie la question, le périmètre, les données ou l&apos;UE, il vous sera redemandé.</span>
-                <Button size="sm" variant="secondary" onClick={() => { actions.accordSujetTuteur(e.id, false, signataire); toast("Accord retiré", "info"); }}>Retirer mon accord</Button>
-              </div>
-            ) : (
-              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                <p className="mr-auto text-xs text-slate-500">En cas de désaccord, échangez avec l&apos;étudiant ou avec son tuteur pédagogique{tp ? ` (${tp.prenom} ${tp.nom})` : ""}.</p>
-                <Button icon={CheckCircle2} onClick={() => { actions.accordSujetTuteur(e.id, true, signataire); toast("Accord sur le sujet enregistré"); }}>Je donne mon accord sur ce sujet</Button>
-              </div>
-            )}
+        {fp?.question?.trim() ? (
+          // Un seul bloc : le sujet est affiché une fois, puis l'accord sur le sujet et le visa de confidentialité (audit 07/12)
+          <Card className="scroll-mt-20" id="tache-visa" title="Sujet du rapport et confidentialité" icon={Target}
+            subtitle="Proposé par l'étudiant : votre accord porte sur la question, le périmètre et l'accès aux données ; votre visa, sur la confidentialité"
+            actions={<div className="flex flex-wrap gap-1">{fp.accordTuteur ? <Badge tone="emerald" icon={CheckCircle2}>Accord donné</Badge> : <Badge tone="amber">Accord à donner</Badge>}{stage.visaConfidentialite ? <Badge tone="emerald" icon={Lock}>Visa donné</Badge> : <Badge tone="amber">Visa en attente</Badge>}</div>}>
+            <div id="tache-sujet" className="scroll-mt-20">
+              <SujetDetaille fp={fp} />
+              <h3 className="mt-4 text-sm font-semibold text-slate-800">1. Accord sur le sujet</h3>
+              {fp.accordTuteur ? (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                  <span>Accord donné{fp.accordTuteurPar ? ` par ${fp.accordTuteurPar}` : ""}{fp.accordTuteurLe ? ` le ${formatDateHeure(fp.accordTuteurLe)}` : ""}. Si l&apos;étudiant modifie la question, le périmètre, les données ou l&apos;UE, il vous sera redemandé.</span>
+                  <Button size="sm" variant="secondary" onClick={() => { actions.accordSujetTuteur(e.id, false, signataire); toast("Accord retiré", "info"); }}>Retirer mon accord</Button>
+                </div>
+              ) : (
+                <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                  <p className="mr-auto text-xs text-slate-500">En cas de désaccord, échangez avec l&apos;étudiant ou avec son tuteur pédagogique{tp ? ` (${tp.prenom} ${tp.nom})` : ""}.</p>
+                  <Button icon={CheckCircle2} onClick={() => { actions.accordSujetTuteur(e.id, true, signataire); toast("Accord sur le sujet enregistré"); }}>Je donne mon accord sur ce sujet</Button>
+                </div>
+              )}
+            </div>
+            <h3 className="mt-4 text-sm font-semibold text-slate-800">2. Visa de confidentialité</h3>
+            <div className="mt-2"><VisaConfidentialite stage={stage} /></div>
+          </Card>
+        ) : (
+          <Card className="scroll-mt-20" id="tache-visa" title="Visa de confidentialité" icon={ShieldCheck} actions={stage.visaConfidentialite ? <Badge tone="emerald" icon={Lock}>Visa donné</Badge> : <Badge tone="amber">En attente</Badge>}>
+            {pb ? <p className="mb-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" />Sujet du rapport : <b>{pb.intitule}</b> <span className="text-xs text-slate-500">({pb.ue} — {libelleUE(pb.ue)})</span></p>
+              : <p className="mb-3 text-sm text-slate-500">Le sujet du rapport n&apos;est pas encore arrêté ; le visa porte sur l&apos;utilisation des informations observées pendant le stage.</p>}
+            <VisaConfidentialite stage={stage} />
           </Card>
         )}
-
-        <Card className="scroll-mt-20" id="tache-visa" title="Visa de confidentialité" icon={ShieldCheck} actions={stage.visaConfidentialite ? <Badge tone="emerald" icon={Lock}>Visa donné</Badge> : <Badge tone="amber">En attente</Badge>}>
-          {fp?.question?.trim() ? <div className="mb-3"><SujetDetaille fp={fp} compact /></div>
-            : pb ? <p className="mb-3 text-sm text-slate-700"><Target className="mr-1 inline h-4 w-4 text-indigo-600" />Sujet du rapport : <b>{pb.intitule}</b> <span className="text-xs text-slate-500">({pb.ue} — {libelleUE(pb.ue)})</span></p>
-            : <p className="mb-3 text-sm text-slate-500">Le sujet du rapport n&apos;est pas encore arrêté ; le visa porte sur l&apos;utilisation des informations observées pendant le stage.</p>}
-          <Checkbox checked={stage.visaConfidentialite} onChange={(v) => { actions.setVisaConfidentialite(stage.id, v); toast(v ? "Visa de confidentialité enregistré" : "Visa retiré", v ? "success" : "info"); }}
-            label="Je confirme que le sujet du rapport et les informations utilisées respectent le secret professionnel et les intérêts de l'organisation." />
-          {stage.visaConfidentialiteDate && <p className="mt-2 text-xs text-slate-500">Horodatage : {formatDateHeure(stage.visaConfidentialiteDate)}</p>}
-        </Card>
       </div>
     </div>
   );
+}
+
+function VisaConfidentialite({ stage }: { stage: Stage }) {
+  return (<>
+    <Checkbox checked={stage.visaConfidentialite} onChange={(v) => { actions.setVisaConfidentialite(stage.id, v); toast(v ? "Visa de confidentialité enregistré" : "Visa retiré", v ? "success" : "info"); }}
+      label="Je confirme que le sujet du rapport et les informations utilisées respectent le secret professionnel et les intérêts de l'organisation." />
+    {stage.visaConfidentialiteDate && <p className="mt-2 text-xs text-slate-500">Horodatage : {formatDateHeure(stage.visaConfidentialiteDate)}</p>}
+  </>);
 }

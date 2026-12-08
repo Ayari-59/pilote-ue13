@@ -106,7 +106,7 @@ export default function Administration() {
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
-                <th className="w-10 px-4 py-2.5"><input type="checkbox" aria-label="Tout sélectionner" checked={tousSel} onChange={() => setSel(tousSel ? new Set() : new Set(cles))} className="rounded border-slate-300 text-indigo-600" /></th>
+                <th className="w-10 px-4 py-2.5"><label className="inline-flex h-6 w-6 cursor-pointer items-center justify-center"><input type="checkbox" aria-label="Tout sélectionner" checked={tousSel} onChange={() => setSel(tousSel ? new Set() : new Set(cles))} className="h-4 w-4 rounded border-slate-300 text-indigo-600" /></label></th>
                 <th className="px-3 py-2.5">Utilisateur</th><th className="px-3 py-2.5">Profil</th><th className="px-3 py-2.5">Accès</th><th className="px-3 py-2.5">Invitation</th><th className="px-3 py-2.5">Dernière connexion</th><th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -116,11 +116,11 @@ export default function Administration() {
                 const a = accesDe(s, l.type, l.id);
                 return (
                   <tr key={k} className={cx("hover:bg-slate-50", !a.actif && "bg-slate-50/70 text-slate-500")}>
-                    <td className="px-4 py-2.5"><input type="checkbox" aria-label={`Sélectionner ${l.nom}`} checked={sel.has(k)} onChange={() => toggle(k)} className="rounded border-slate-300 text-indigo-600" /></td>
+                    <td className="px-4 py-2.5"><label className="inline-flex h-6 w-6 cursor-pointer items-center justify-center"><input type="checkbox" aria-label={`Sélectionner ${l.nom}`} checked={sel.has(k)} onChange={() => toggle(k)} className="h-4 w-4 rounded border-slate-300 text-indigo-600" /></label></td>
                     <td className="px-3 py-2.5"><p className="font-medium text-slate-800">{l.nom}</p>{emailProvisoire(l.email) ? <Badge tone="amber" icon={AtSign}>E-mail à compléter</Badge> : <p className="text-xs text-slate-500">{l.email}</p>}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600">{l.detail}{a.admin && <Badge tone="indigo" icon={ShieldCheck} className="ml-1">Admin</Badge>}</td>
                     <td className="px-3 py-2.5">{a.actif ? <Badge tone="emerald">Actif</Badge> : <Badge tone="rose">Désactivé</Badge>}</td>
-                    <td className="px-3 py-2.5 text-xs">{a.invitationLe ? formatDateHeure(a.invitationLe) : <span className="text-amber-700">Jamais</span>}</td>
+                    <td className="px-3 py-2.5 text-xs">{a.invitationLe ? formatDateHeure(a.invitationLe) : <span className="text-slate-500">Jamais</span>}</td>
                     <td className="px-3 py-2.5 text-xs">{a.derniereConnexion ? formatDateHeure(a.derniereConnexion) : "—"}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-right">
                       {l.type === "enseignant" && <Button size="sm" variant="ghost" icon={ShieldCheck} disabled={a.admin && admins <= 1} title={a.admin && admins <= 1 ? "Il doit rester au moins un administrateur" : undefined} onClick={() => { actions.majAcces("enseignant", l.id, { admin: !a.admin }); toast(a.admin ? "Droits d'administration retirés" : "Droits d'administration accordés"); }}>{a.admin ? "Retirer admin" : "Rendre admin"}</Button>}

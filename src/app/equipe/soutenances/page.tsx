@@ -37,11 +37,14 @@ export default function Soutenances() {
         <StatCard label="DCG 3 sans créneau" icon={Users} tone={sansSoutenance.length ? "amber" : "emerald"} value={sansSoutenance.length} />
       </div>
 
+      {list.some((so) => !so.membrePro) && (
+        <div className="mb-4"><Callout tone="amber" title={`${list.filter((so) => !so.membrePro).length} soutenance(s) sans professionnel invité`}>À l&apos;examen, la commission réunit un enseignant et un professionnel. Inviter un professionnel (un tuteur d&apos;entreprise, par exemple) rend l&apos;entraînement plus proche de l&apos;épreuve. Ajoutez-le en modifiant la soutenance.</Callout></div>
+      )}
       <Card padded={false}>
         {list.length === 0 ? <div className="p-5"><EmptyState title="Aucune soutenance planifiée" /></div> : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Date</th><th className="px-3 py-2.5">Étudiant</th><th className="px-3 py-2.5">Jury UE 13</th><th className="px-3 py-2.5">Jury technique et professionnel</th><th className="px-3 py-2.5">Contrôle</th><th className="px-3 py-2.5">Note</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Date</th><th className="px-3 py-2.5">Étudiant</th><th className="px-3 py-2.5">Jury UE 13</th><th className="px-3 py-2.5">Jury UE technique</th><th className="px-3 py-2.5">Professionnel invité</th><th className="px-3 py-2.5">Contrôle</th><th className="px-3 py-2.5">Note</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {list.map((so) => {
                   const e = s.etudiants.find((x) => x.id === so.etudiantId);
@@ -52,7 +55,8 @@ export default function Soutenances() {
                       <td className="px-5 py-2.5"><p className="font-medium">{formatDate(so.date)}</p><p className="text-xs text-slate-500"><Clock className="mr-0.5 inline h-3 w-3" />{so.heure} · salle {so.salle}</p></td>
                       <td className="px-3 py-2.5">{e ? `${e.prenom} ${e.nom}` : "—"}<p className="text-xs text-slate-500">Tuteur péda. : {e?.tuteurPedagogiqueId ? nom(e.tuteurPedagogiqueId) : "—"}</p></td>
                       <td className="px-3 py-2.5">{nom(so.juryUE13Id)}</td>
-                      <td className="px-3 py-2.5">{nom(so.juryTechniqueId)}{so.membrePro && <p className="text-xs text-slate-400">+ {so.membrePro}</p>}</td>
+                      <td className="px-3 py-2.5">{nom(so.juryTechniqueId)}</td>
+                      <td className="px-3 py-2.5">{so.membrePro ? so.membrePro : <Badge tone="amber">À inviter</Badge>}</td>
                       <td className="px-3 py-2.5">{err.length ? <Badge tone="rose" icon={AlertTriangle}>{err.length} anomalie(s)</Badge> : <Badge tone="emerald">Conforme</Badge>}</td>
                       <td className="px-3 py-2.5">{note !== null ? <Badge tone="indigo">{note} / {NOTE_MAX_SOUTENANCE}</Badge> : <span className="text-xs text-slate-500">—</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">

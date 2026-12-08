@@ -78,7 +78,7 @@ export default function Alternance() {
                   <tr key={`sc-${e.id}`} className="bg-amber-50/40">
                     <td className="px-5 py-2.5"><p className="font-medium">{e.prenom} {e.nom}</p><Badge tone="indigo">{promoLabel(e.promo)}</Badge></td>
                     <td className="px-3 py-2.5" colSpan={4}><p>{profilAlternance(s, e.id)}</p><Badge tone="amber">Contrat à enregistrer</Badge></td>
-                    <td className="px-3 py-2.5 text-right"><Button size="sm" icon={Plus} onClick={() => setForm(e.id)}>Enregistrer le contrat</Button></td>
+                    <td className="px-3 py-2.5 text-right"><Button size="sm" icon={Plus} className="whitespace-nowrap" onClick={() => setForm(e.id)}>Contrat</Button></td>
                   </tr>
                 ))}
                 {liste.map((st) => {

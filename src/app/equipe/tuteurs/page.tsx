@@ -31,7 +31,7 @@ export default function Tuteurs() {
 
   return (
     <div>
-      <PageHeader eyebrow="Relations entreprises" icon={Building2} title="Tuteurs d'entreprise (maîtres de stage)"
+      <PageHeader eyebrow="Relations entreprises" icon={Building2} title="Tuteurs entreprise"
         subtitle="Annuaire des tuteurs reliés aux stages DCG 1 et DCG 2, suivi du point mi-parcours, statut de l'évaluation de fin de stage et accès externe par Magic Link." />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <FilterChips value={f} onChange={setF} options={[{ value: "tous", label: "Tous", count: s.tuteurs.length }, { value: "mi", label: "Mi-parcours à faire" }, { value: "eval", label: "Évaluation en attente" }]} />
@@ -53,7 +53,7 @@ export default function Tuteurs() {
                 <code className="flex-1 truncate text-xs text-slate-600">/magic/{t.magicToken}</code>
                 <Button size="sm" variant="secondary" icon={Copy} onClick={() => copier(t.magicToken)}>Copier le Magic Link</Button>
                 <Button size="sm" variant="ghost" icon={RefreshCw} onClick={() => { actions.regenererMagicLink(t.id); toast("Nouveau lien généré, l'ancien est révoqué"); }} aria-label="Régénérer" />
-                <Link href={`/magic/${t.magicToken}`} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"><ExternalLink className="h-3.5 w-3.5" />Tester</Link>
+                <Link href={`/magic/${t.magicToken}`} className="inline-flex min-h-6 items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"><ExternalLink className="h-3.5 w-3.5" />Tester</Link>
               </div>}
               <div className="mt-3 space-y-2">
                 {stages.length === 0 && <p className="text-sm text-slate-500">Aucun stagiaire.</p>}

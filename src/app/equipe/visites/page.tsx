@@ -6,7 +6,7 @@ import { getStatutCloud } from "@/lib/cloud";
 import { CONSIGNES_VISITE_DEFAUT, chargeVisites, etatConvention, consignesVisite, formatDate, parametresDe, promoLabel, repartitionVisites, stagesAVisiter, today } from "@/lib/rules";
 import type { AppState, AppreciationVisite, CompteRenduVisite, ModeVisite, Stage, StatutVisite } from "@/lib/types";
 import { imprimerModale } from "@/components/shared";
-import { Avatar, Badge, Button, Callout, Card, Checkbox, Field, FilterChips, Hypothese, Input, Modal, PageHeader, ProgressBar, SearchInput, Select, StatCard, Textarea, toast } from "@/components/ui";
+import { Avatar, Badge, Button, Callout, Card, Checkbox, Field, FilterChips, Hypothese, Input, Modal, PageHeader, ProgressBar, SearchInput, Select, StatCard, Textarea, toast, cx } from "@/components/ui";
 
 const MODES: ModeVisite[] = ["Sur place", "Visioconférence", "Téléphone"];
 const APPRECIATIONS: AppreciationVisite[] = ["Très satisfaisant", "Satisfaisant", "À améliorer", "Insuffisant"];
@@ -58,9 +58,9 @@ export default function VisitesStage() {
       </div>
 
       <Card title="Répartition par professeur" icon={UserCheck} padded={false}
-        actions={<div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">Maximum par professeur
-          <Input type="number" min={0} className="w-20" value={p.visites.maxParEnseignant} aria-label="Nombre maximal de visites par professeur" onChange={(e) => actions.majParametres((x) => { x.visites.maxParEnseignant = Math.max(0, Math.round(Number(e.target.value) || 0)); })} />
-          <span>(0 = sans limite)</span></div>}>
+        actions={<div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">Maximum par professeur
+          <label className="inline-flex min-h-6 items-center gap-1.5"><input type="checkbox" className="h-4 w-4" checked={p.visites.maxParEnseignant === 0} onChange={(e) => actions.majParametres((x) => { x.visites.maxParEnseignant = e.target.checked ? 0 : 6; })} />Sans limite</label>
+          {p.visites.maxParEnseignant > 0 && <Input type="number" min={1} className="w-20" value={p.visites.maxParEnseignant} aria-label="Nombre maximal de visites par professeur" onChange={(e) => actions.majParametres((x) => { x.visites.maxParEnseignant = Math.max(1, Math.round(Number(e.target.value) || 1)); })} />}</div>}>
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Professeur</th><th className="w-64 px-3 py-2.5">Visites confiées</th><th className="px-3 py-2.5">Effectuées</th><th className="px-3 py-2.5">Villes</th></tr></thead>
@@ -83,7 +83,7 @@ export default function VisitesStage() {
         </div>
       </Card>
 
-      <Card className="mt-6" title="Visites" icon={CalendarCheck} padded={false}
+      <Card className="mt-6" title="Visites" icon={CalendarCheck} padded={false} subtitle="Le tuteur pédagogique de l'élève (★) est proposé comme visiteur par défaut : un seul enseignant référent par élève, modifiable"
         actions={<><FilterChips value={f} onChange={setF} options={[
           { value: "tous", label: "Toutes", count: stages.length },
           { value: "sans", label: "Sans professeur", count: sansProf.length },
@@ -93,15 +93,15 @@ export default function VisitesStage() {
           ...(moi ? [{ value: "miennes" as const, label: "Mes visites", count: stages.filter((st) => st.visite?.enseignantId === moi).length }] : []),
         ]} /><SearchInput value={q} onChange={setQ} placeholder="Élève, entreprise, ville…" /></>}>
         {liste.length === 0 ? <p className="px-5 py-8 text-center text-sm text-slate-500">Aucune visite dans ce filtre. Les visites apparaissent dès qu&apos;un stage de DCG 1 ou DCG 2 est enregistré.</p> : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Élève</th><th className="px-3 py-2.5">Entreprise et période</th><th className="px-3 py-2.5">Professeur visiteur</th><th className="px-3 py-2.5">Date, heure et mode</th><th className="px-3 py-2.5">Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
-              <tbody className="divide-y divide-slate-100">
+          <div className="sm:overflow-x-auto" tabIndex={0} role="region" aria-label="Liste des visites">
+            <table className="min-w-full text-sm max-sm:block">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 max-sm:hidden"><tr><th className="px-5 py-2.5">Élève</th><th className="px-3 py-2.5">Entreprise et période</th><th className="px-3 py-2.5">Professeur visiteur</th><th className="px-3 py-2.5">Date, heure et mode</th><th className="px-3 py-2.5">Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <tbody className="divide-y divide-slate-100 max-sm:block">
                 {liste.map((st) => {
                   const e = etu(st); const v = st.visite; const statut = statutDe(st);
                   const horsPeriode = v?.date && (v.date < st.dateDebut || v.date > st.dateFin);
                   return (
-                    <tr key={st.id} className={statut === "Annulée" ? "text-slate-500" : undefined}>
+                    <tr key={st.id} className={cx("max-sm:block max-sm:space-y-1 max-sm:py-3 [&>td]:max-sm:block [&>td]:max-sm:px-4 [&>td]:max-sm:py-1", statut === "Annulée" && "text-slate-500")}>
                       <td className="px-5 py-2.5"><p className="font-medium">{e ? `${e.prenom} ${e.nom}` : "—"}</p><Badge tone="indigo">{promoLabel(st.niveau)}</Badge></td>
                       <td className="px-3 py-2.5"><p>{st.entreprise}</p><p className="text-xs text-slate-500">{st.ville}</p><p className="text-xs text-slate-500">{formatDate(st.dateDebut)} → {formatDate(st.dateFin)}</p></td>
                       <td className="px-3 py-2.5">
@@ -109,17 +109,20 @@ export default function VisitesStage() {
                           <option value="">— Non attribué —</option>
                           {s.enseignants.map((t) => { const n = chargeVisites(s, t.id); const plein = p.visites.maxParEnseignant > 0 && n >= p.visites.maxParEnseignant && v?.enseignantId !== t.id; return <option key={t.id} value={t.id} disabled={plein}>{t.prenom} {t.nom} ({n}){e?.tuteurPedagogiqueId === t.id ? " ★" : ""}</option>; })}
                         </Select>
+                        {!v?.enseignantId && e?.tuteurPedagogiqueId && statut !== "Annulée" && s.enseignants.some((t) => t.id === e.tuteurPedagogiqueId) && (
+                          <button type="button" className="mt-1 block min-h-6 text-left text-xs font-medium text-indigo-700 hover:underline" onClick={() => choisirProf(st, e.tuteurPedagogiqueId!)}>Confier à {nomEns(s, e.tuteurPedagogiqueId)} (tuteur pédagogique)</button>
+                        )}
                       </td>
                       <td className="px-3 py-2.5">
-                        <div className="flex min-w-[15rem] flex-wrap gap-1">
+                        <div className="flex flex-wrap gap-1 sm:min-w-[15rem]">
                           <Input type="date" aria-label="Date de visite" className="w-36" value={v?.date ?? ""} disabled={statut === "Effectuée"} onChange={(ev) => actions.majVisite(st.id, { date: ev.target.value || undefined })} />
                           <Input type="time" aria-label="Heure de visite" className="w-24" value={v?.heure ?? ""} disabled={statut === "Effectuée"} onChange={(ev) => actions.majVisite(st.id, { heure: ev.target.value || undefined })} />
-                          <Select aria-label="Mode de visite" className="w-[15rem]" value={v?.mode ?? "Sur place"} disabled={statut === "Effectuée"} onChange={(ev) => actions.majVisite(st.id, { mode: ev.target.value as ModeVisite })}>{MODES.map((m) => <option key={m} value={m}>{m}</option>)}</Select>
+                          <Select aria-label="Mode de visite" className="w-full sm:w-[15rem]" value={v?.mode ?? "Sur place"} disabled={statut === "Effectuée"} onChange={(ev) => actions.majVisite(st.id, { mode: ev.target.value as ModeVisite })}>{MODES.map((m) => <option key={m} value={m}>{m}</option>)}</Select>
                         </div>
                         {horsPeriode && <p className="mt-1 text-xs text-amber-700">En dehors de la période du stage</p>}
                       </td>
                       <td className="px-3 py-2.5"><Badge tone={toneStatut[statut]}>{statut}</Badge>{v?.compteRendu?.alerte && <Badge tone="rose" icon={AlertTriangle} className="ml-1">Alerte</Badge>}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right max-sm:text-left">
                         <Button size="sm" variant={statut === "Effectuée" ? "ghost" : "secondary"} icon={ClipboardList} onClick={() => setFiche(st.id)}>{statut === "Effectuée" ? "Compte rendu" : "Fiche de visite"}</Button>
                         {statut !== "Effectuée" && <Button size="sm" variant="ghost" onClick={() => { actions.majVisite(st.id, { statut: statut === "Annulée" ? (v?.date && v.enseignantId ? "Planifiée" : "À planifier") : "Annulée" }); toast(statut === "Annulée" ? "Visite rétablie" : "Visite annulée", "info"); }}>{statut === "Annulée" ? "Rétablir" : "Annuler"}</Button>}
                       </td>

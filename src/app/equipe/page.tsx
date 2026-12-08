@@ -166,7 +166,7 @@ export default function VueEnsemble() {
                 {aAccompagner.map(({ e, l, b }) => (
                   <li key={e.id}>
                     <button type="button" onClick={() => setDossier(e.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50/80 sm:px-5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600">{e.prenom[0]}{e.nom[0]}</span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{e.prenom[0]}{e.nom[0]}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-slate-900">{e.prenom} {e.nom} <span className="font-normal text-slate-500">· {promoLabel(e.promo)}</span></span>
                         <span className="mt-0.5 block space-y-0.5">

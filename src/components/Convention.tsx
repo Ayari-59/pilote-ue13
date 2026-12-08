@@ -151,7 +151,7 @@ export function ConventionPanel({ s, st, role, signataire, sansEncartManuelle = 
       ) : aMoi ? (
         <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
           <p className="text-sm font-medium text-slate-800">Signer en tant que {qui.nom} <span className="font-normal text-slate-500">({qui.qualite}{email ? ` · ${email}` : ""})</span></p>
-          <Checkbox checked={lu} onChange={setLu} label={<>J&apos;ai lu l&apos;intégralité de la convention et j&apos;en accepte les termes. Je reconnais que ma signature électronique a la même valeur qu&apos;une signature manuscrite.</>} />
+          <Checkbox checked={lu} onChange={setLu} label={<>J&apos;ai lu l&apos;intégralité de la convention, j&apos;en accepte les termes et je la signe électroniquement.</>} />
           <label className="block text-sm text-slate-700">
             Recopiez votre nom pour signer : <b>{qui.nom}</b>
             <input value={nomSaisi} onChange={(ev) => setNomSaisi(ev.target.value)} placeholder="Prénom Nom" aria-label="Nom du signataire"

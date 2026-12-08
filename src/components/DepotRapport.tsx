@@ -60,7 +60,7 @@ export function DepotRapport({ e }: { e: Etudiant }) {
   // Le tuteur pédagogique a relié son Drive / OneDrive / Nuage : le rapport y est déposé à son nom
   const { cible } = useCibleRapport(e.id);
   const [pagesPdf, setPagesPdf] = useState<number | undefined>();
-  const [p, setP] = useState({ p1: e.rapport.partie1.pages, p2: e.rapport.partie2.pages, p3: e.rapport.partie3.pages, annexes: 10 });
+  const [p, setP] = useState({ p1: e.rapport.partie1.pages, p2: e.rapport.partie2.pages, p3: e.rapport.partie3.pages, annexes: e.rapport.versions[e.rapport.versions.length - 1]?.pagesAnnexes ?? 10 });
   // Attestations déjà vérifiées par l'équipe : la case est cochée d'office (l'élève peut la décocher)
   const attestationsVerifiees = stagesDe(s, e.id).length > 0 && stagesDe(s, e.id).every((st) => st.attestation.statut !== "Manquante" || st.dateFin > new Date().toISOString().slice(0, 10));
   const [chk, setChk] = useState({ attestations: attestationsVerifiees, anonymisation: e.rapport.anonymisation, charteIA: e.rapport.annexeCharteIA });
@@ -134,7 +134,7 @@ export function DepotRapport({ e }: { e: Etudiant }) {
           <div className="grid grid-cols-2 gap-3">
             <Field label="Version"><Select value={label} onChange={(ev) => setLabel(ev.target.value as VersionRapport["label"])}>{labels.map((l) => <option key={l} value={l}>{libelleVersion(l, e.promo)}</option>)}</Select></Field>
             <Field label="Fichier du rapport">
-              <button type="button" onClick={() => fileRef.current?.click()} className="flex w-full items-center gap-1.5 truncate rounded-lg bg-white px-3 py-2 text-left text-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><FileUp className="h-4 w-4 shrink-0 text-indigo-600" />{fichier || (label === "Définitive" ? "Choisir un PDF…" : "Choisir un PDF ou un Word…")}</button>
+              <button type="button" onClick={() => fileRef.current?.click()} className="flex w-full items-center gap-1.5 truncate rounded-lg bg-white px-3 py-2 text-left text-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"><FileUp className="h-4 w-4 shrink-0 text-indigo-600" />{fichier || (label === "Définitive" ? "Choisir un PDF…" : "Choisir un fichier…")}</button>
               <input ref={fileRef} type="file" accept={label === "Définitive" ? ".pdf" : ACCEPT_RAPPORT} className="hidden" aria-label="Fichier du rapport" onChange={(ev) => { void onFile(ev.target.files?.[0]); ev.target.value = ""; }} />
             </Field>
           </div>

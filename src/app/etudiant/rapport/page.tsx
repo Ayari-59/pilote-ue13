@@ -3,7 +3,7 @@ import { useState } from "react";
 import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb, Building2 } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
-import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche, stagesDe, problematiqueRetenue, etapeProblematique } from "@/lib/rules";
+import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche, stagesDe, problematiqueRetenue, etapeProblematique, versionsAnnee, echeanceVersion, joursAvant } from "@/lib/rules";
 import { avancementFicheOrganisation, organisationsDesStages } from "@/lib/ficheOrganisation";
 import { FicheProblematiqueView } from "@/components/FicheProblematique";
 import { avancementFicheProblematique } from "@/lib/ficheProblematique";
@@ -37,6 +37,13 @@ export default function RapportEtudiant() {
   const profil = profilAlternance(s, e.id);
   const contrat = contratDe(s, e.id);
   const ficheRemplie = avancementFiche(e.ficheObservation).remplies > 0;
+  // Le dépôt passe en tête seulement quand une version est attendue dans les 30 jours (ou en retard) ; sinon il vient après le plan
+  const vers = versionsAnnee(e).map((v) => v.label);
+  const derniere = e.promo === "DCG2" ? "V2" : "Définitive";
+  const prochaineVersion = vers.includes("V2") ? derniere : vers.includes("V1") ? "V2" : "V1";
+  const echProchaine = vers.includes(derniere) ? undefined : echeanceVersion(s, e, prochaineVersion);
+  const depotEnTete = !!echProchaine && joursAvant(echProchaine.date) <= 30;
+  const depot = e.promo !== "DCG1" && <DepotRapport key={`dr-${e.id}-${e.rapport.versions.length}`} e={e} />;
 
   return (
     <div>
@@ -47,7 +54,7 @@ export default function RapportEtudiant() {
           <Button variant="secondary" icon={Printer} onClick={() => window.print()}>Imprimer</Button>
         </>} />
 
-      {e.promo !== "DCG1" && <div className="mb-5"><DepotRapport key={`dr-${e.id}-${e.rapport.versions.length}`} e={e} /></div>}
+      {depot && depotEnTete && <div className="mb-5">{depot}</div>}
 
       <div className="mb-5 grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2" title="Ce que vous faites cette année" icon={Route}>
@@ -97,6 +104,7 @@ export default function RapportEtudiant() {
           )}
         </div>
       </div>
+      {depot && !depotEnTete && <div className="mt-5">{depot}</div>}
     </div>
   );
 }

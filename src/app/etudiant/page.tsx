@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Repeat,
   ClipboardList, Upload, Target, MessagesSquare, NotebookPen, FileStack, Lightbulb, Briefcase, Plus, PhoneCall, Trash2,
-  Save, Send, Lock, FileSignature, BookOpen, FileUp, GraduationCap,
+  Save, Send, Lock, FileSignature, BookOpen, FileUp, GraduationCap, ChevronDown, History,
 } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
@@ -38,12 +38,14 @@ export default function PortailEtudiant() {
   const stages = stagesDe(s, e.id);
   const nbCand = s.candidatures.filter((c) => c.etudiantId === e.id).length;
   const pag = pagination(e);
+  const alt = profilAlternance(s, e.id);
+  const contrat = stages.find((st) => st.contrat);
   const etapes = etapesParcours(s, e, stages, nbCand);
 
   const livrables = e.promo === "DCG1"
     ? [
         { l: "CV", st: e.cv.statut, a: "cv-lm" }, { l: "Lettre de motivation", st: e.lm.statut, a: "cv-lm" },
-        { l: `Candidatures (${nbCand}, objectif ${REGLES.candidaturesMinDCG1})`, st: nbCand >= REGLES.candidaturesMinDCG1 ? "Validé" : "À revoir", a: "candidatures" },
+        ...(alt ? [] : [{ l: `Candidatures (${nbCand}, objectif ${REGLES.candidaturesMinDCG1})`, st: nbCand >= REGLES.candidaturesMinDCG1 ? "Validé" : "À revoir", a: "candidatures" }]),
         { l: "Fiche Com. Pro", st: e.ficheObservation.statut, a: "fiche" },
       ]
     : [
@@ -51,6 +53,8 @@ export default function PortailEtudiant() {
         { l: `Partie 1 (${pag.p1} p.)`, st: e.rapport.partie1.statut },
         { l: `Partie 2 (${pag.p2} p.)`, st: e.rapport.partie2.statut },
         ...(e.promo === "DCG3" ? [{ l: `Partie 3 (${pag.p3} p.)`, st: e.rapport.partie3.statut }] : []),
+        // Plan de la Partie 3 (fiche « Thème et problématique ») : brouillon tant qu'il n'est pas déposé
+        { l: "Plan de la Partie 3", st: partie3Avancee(e) ? "Validé" : e.ficheProblematique?.statutPlan ?? "Non déposé", a: "fiche-problematique" },
       ];
 
   return (
@@ -59,7 +63,9 @@ export default function PortailEtudiant() {
         actions={<Link href="/etudiant/guides"><Button variant="secondary" icon={BookOpen}>Guides de ma promotion</Button></Link>}
         chiffres={[
           { libelle: "Stages et contrats", valeur: stages.length },
-          ...(e.promo === "DCG1"
+          ...(e.promo === "DCG1" && alt
+            ? [{ libelle: "Contrat d'alternance", valeur: contrat ? "Enregistré" : "À remettre" }]
+            : e.promo === "DCG1"
             ? [{ libelle: nbCand >= REGLES.candidaturesMinDCG1 ? `Candidatures · objectif de ${REGLES.candidaturesMinDCG1} atteint` : `Candidatures · objectif ${REGLES.candidaturesMinDCG1}`, valeur: nbCand }]
             : [{ libelle: "Parties du rapport validées", valeur: `${[e.rapport.partie1, e.rapport.partie2, ...(e.promo === "DCG3" ? [e.rapport.partie3] : [])].filter((x) => x.statut === "Validé").length} / ${e.promo === "DCG3" ? 3 : 2}` }]),
           { libelle: "Tuteur pédagogique", valeur: tp ? `${tp.prenom} ${tp.nom}` : "Non attribué" },
@@ -116,12 +122,14 @@ export default function PortailEtudiant() {
         <div className="mt-5">
           <Card title="Mes conventions de stage" icon={FileSignature} subtitle="Signature électronique dans l'ordre : vous, puis le tuteur entreprise, puis l'établissement">
             <div className="space-y-6">
-              {stages.filter((st) => !st.contrat && (st.conventionDoc || st.conventionManuelle)).map((st) => (
-                <div key={st.id}>
-                  <p className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">Stage {promoLabel(st.niveau)} — {st.entreprise} <BadgeConvention st={st} /></p>
-                  <ConventionPanel key={`${e.id}-${st.id}`} s={s} st={st} role="etudiant" signataire={{ nom: `${e.prenom} ${e.nom}`, qualite: `Étudiant(e) ${promoLabel(e.promo)}` }} />
-                </div>
-              ))}
+              {stages.filter((st) => !st.contrat && (st.conventionDoc || st.conventionManuelle)).map((st) => {
+                const titre = <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">Stage {promoLabel(st.niveau)} — {st.entreprise} <BadgeConvention st={st} /></span>;
+                const panneau = <ConventionPanel key={`${e.id}-${st.id}`} s={s} st={st} role="etudiant" signataire={{ nom: `${e.prenom} ${e.nom}`, qualite: `Étudiant(e) ${promoLabel(e.promo)}` }} />;
+                // Dépliée seulement quand c'est à l'élève de signer ; sinon repliée (signée, ou en attente d'un autre signataire)
+                return etatConvention(st) !== "Attente étudiant"
+                  ? <Repliable key={st.id} titre={titre} ouvrir="Relire la convention">{panneau}</Repliable>
+                  : <div key={st.id}><p className="mb-2">{titre}</p>{panneau}</div>;
+              })}
             </div>
           </Card>
         </div>
@@ -130,7 +138,7 @@ export default function PortailEtudiant() {
       {e.promo === "DCG1" ? (
         <div className="mt-5 space-y-5">
           <DocumentsCandidature key={`doc-${e.id}`} e={e} />
-          <MesCandidatures key={`cand-${e.id}`} e={e} />
+          {!alt && <MesCandidatures key={`cand-${e.id}`} e={e} />}
           <FicheOrganisationForm key={`orga-${e.id}`} e={e} />
           <FicheForm key={`fiche-${e.id}-${e.ficheObservation.statut}`} e={e} />
           <AutoPositionnementCard key={`ap-${e.id}`} e={e} />
@@ -139,18 +147,37 @@ export default function PortailEtudiant() {
         <div className="mt-5 space-y-5">
           <FicheOrganisationForm key={`orga-${e.id}-${envoyes(e, "partie1")}`} e={e} />
           {ficheRequise(e) && e.promo === "DCG2" && <FicheForm key={`fiche-${e.id}-${e.ficheObservation.statut}`} e={e} />}
-          {ficheRequise(e) && e.promo !== "DCG2" && (
+          {ficheRequise(e) && e.promo !== "DCG2" && e.ficheObservation.statut === "Non déposé" && (
             <Card title="Ma fiche d'observation Com. Pro (DCG 1)" subtitle="Base de travail pour la Partie 2 du rapport" icon={MessagesSquare} actions={<StatutBadge statut={e.ficheObservation.statut} />}>
-              {e.ficheObservation.statut === "Non déposé" ? <Callout tone="amber">Fiche non déposée en DCG 2 : rapprochez-vous de votre tuteur pédagogique.</Callout> : <FicheObservationView fiche={e.ficheObservation} />}
+              <Callout tone="amber">Fiche non déposée en DCG 2 : rapprochez-vous de votre tuteur pédagogique.</Callout>
             </Card>
           )}
           {!ficheRequise(e) && <Callout tone="amber" title={e.statutInscription}>{e.statutInscription === "Dispensé BTS CG" ? "Vous êtes dispensé(e) de la fiche d'observation DCG 1. Votre Partie 2 s'appuie sur une situation observée lors de vos stages." : "Rattrapage P1/P2 : la Partie 2 s'appuie sur une situation observée pendant votre stage de mise à niveau."}</Callout>}
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Journal key={`j-${e.id}`} e={e} />
-            <Problematiques key={`pb-${e.id}`} e={e} />
-          </div>
+          {e.promo === "DCG2" && (
+            <div className="grid gap-5 lg:grid-cols-2">
+              <Journal key={`j-${e.id}`} e={e} />
+              <Problematiques key={`pb-${e.id}`} e={e} />
+            </div>
+          )}
           <AutoPositionnementCard key={`ap-${e.id}`} e={e} />
           <FicheProblematiqueForm key={`fpb-${e.id}-${e.ficheProblematique?.statutPlan ?? ""}-${envoyes(e, "problematique")}`} e={e} />
+          {e.promo === "DCG3" && (
+            <Card title="Mes années précédentes" icon={History} subtitle="Fiche d'observation de DCG 1, journal de bord et pistes de DCG 2 : à relire si besoin">
+              <div className="space-y-3">
+                {ficheRequise(e) && e.ficheObservation.statut !== "Non déposé" && (
+                  <Repliable titre={<span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">Fiche d&apos;observation Com. Pro (stage DCG 1) <StatutBadge statut={e.ficheObservation.statut} /></span>} ouvrir="Relire la fiche">
+                    <FicheObservationView fiche={e.ficheObservation} />
+                  </Repliable>
+                )}
+                <Repliable titre={<span className="text-sm font-semibold text-slate-800">Journal de bord et pistes de problématique (DCG 2)</span>} ouvrir="Ouvrir">
+                  <div className="grid gap-5 lg:grid-cols-2">
+                    <Journal key={`j-${e.id}`} e={e} />
+                    <Problematiques key={`pb-${e.id}`} e={e} />
+                  </div>
+                </Repliable>
+              </div>
+            </Card>
+          )}
           <Card title="Dépôt du rapport" icon={FileStack} subtitle="V1, V2 et version définitive">
             <p className="text-sm text-slate-700">{e.rapport.versions.length ? <>Dernière version déposée : <b>{e.rapport.versions[e.rapport.versions.length - 1].label}</b> le {formatDate(e.rapport.versions[e.rapport.versions.length - 1].date)}.</> : suiviParties(e) || "Aucune version déposée pour l'instant."}</p>
             <Link href="/etudiant/rapport#depot-rapport" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"><FileUp className="h-4 w-4" />Déposer mon rapport (page « Mon rapport de stage »)</Link>
@@ -161,13 +188,39 @@ export default function PortailEtudiant() {
   );
 }
 
+/** Bloc replié par défaut : une ligne (titre + bouton) tant que l'élève n'a pas besoin du détail */
+function Repliable({ titre, ouvrir, children }: { titre: React.ReactNode; ouvrir: string; children: React.ReactNode }) {
+  return (
+    <details className="group rounded-lg border border-slate-200">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+        {titre}
+        <span className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700"><ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" /><span className="group-open:hidden">{ouvrir}</span><span className="hidden group-open:inline">Replier</span></span>
+      </summary>
+      <div className="border-t border-slate-100 p-3">{children}</div>
+    </details>
+  );
+}
+
 // ------------------------------------------------------------------------------- Frise du parcours
 /** Étapes de l'année selon la promotion, calculées sur les données saisies */
 function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: number): EtapeParcours[] {
   const conv = stages.some((st) => etatConvention(st) === "Signée");
   const fini = stages.some((st) => st.niveau === e.promo && stageTermine(st));
+  // Alternant : le contrat remplace convention et stage, les entretiens de suivi remplacent la visite
+  const contrat = stages.find((st) => st.contrat);
+  const nbEntretiens = contrat?.entretiens?.length ?? 0;
+  const etapesContrat: EtapeParcours[] = [
+    { libelle: "Contrat", detail: "enregistré par l'équipe", fait: !!contrat },
+    { libelle: "Entretiens de suivi", detail: nbEntretiens ? `${nbEntretiens} réalisé${nbEntretiens > 1 ? "s" : ""}` : "le premier après le début du contrat", fait: nbEntretiens > 0 },
+  ];
+  const alt = !!profilAlternance(s, e.id);
+  if (e.promo === "DCG1" && alt) return [
+    { libelle: "CV et lettre", detail: e.cv.statut === "Validé" && e.lm.statut === "Validé" ? "validés par l'équipe" : "à faire valider par l'équipe", fait: e.cv.statut === "Validé" && e.lm.statut === "Validé" },
+    ...etapesContrat,
+    { libelle: "Fiche Com. Pro", detail: "situation observée en entreprise, déposée en DCG 2", fait: e.ficheObservation.statut !== "Non déposé" || avancementFiche(e.ficheObservation, true).remplies > 0 },
+  ];
   if (e.promo === "DCG1") return [
-    { libelle: "CV et lettre", detail: "validés par l'équipe", fait: e.cv.statut === "Validé" && e.lm.statut === "Validé" },
+    { libelle: "CV et lettre", detail: e.cv.statut === "Validé" && e.lm.statut === "Validé" ? "validés par l'équipe" : "à faire valider par l'équipe", fait: e.cv.statut === "Validé" && e.lm.statut === "Validé" },
     { libelle: "Candidatures", detail: `${nbCand} sur ${REGLES.candidaturesMinDCG1} minimum`, fait: nbCand >= REGLES.candidaturesMinDCG1 },
     { libelle: "Convention", detail: "signée par tous", fait: conv },
     { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG1} semaines en juin`, fait: fini },
@@ -175,10 +228,10 @@ function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: numbe
   ];
   if (e.promo === "DCG2") return [
     ...(ficheRequise(e) ? [{ libelle: "Fiche Com. Pro", detail: "du stage de DCG 1, déposée début octobre", fait: e.ficheObservation.statut === "Validé" || e.ficheObservation.statut === "Déposé" }] : []),
-    { libelle: "Convention", detail: "signée par tous", fait: conv },
+    ...(alt ? [etapesContrat[0]] : [{ libelle: "Convention", detail: "signée par tous", fait: conv }]),
     { libelle: "Partie 1", detail: "du rapport validée", fait: e.rapport.partie1.statut === "Validé" },
     { libelle: "Problématique", detail: "piste retenue par l'équipe", fait: pisteChoisie(e) },
-    { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG2} semaines`, fait: fini },
+    alt ? etapesContrat[1] : { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG2} semaines`, fait: fini },
     { libelle: "Partie 2", detail: "du rapport validée", fait: e.rapport.partie2.statut === "Validé" },
   ];
   return [
@@ -281,7 +334,7 @@ function FicheForm({ e }: { e: Etudiant }) {
     <label key={r.key} className={cx("block rounded-lg border border-slate-200 p-3", r.bloc === "decrire" && r.key !== "pourquoi" ? "" : "sm:col-span-2")}>
       <span className="flex items-center gap-2 text-sm font-semibold text-slate-800"><LettreRubrique lettre={r.lettre} />{r.titre}</span>
       <span className="mb-2 mt-1 block text-xs text-slate-500">{r.aide}</span>
-      {reprise.repris.includes(r.key) && <span className="mb-1.5 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Repris de votre ancienne fiche : à vérifier</span>}
+      {reprise.repris.includes(r.key) && <span className="mb-1.5 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">Repris de votre ancienne fiche : à vérifier</span>}
       {r.bloc === "decrire" && f[r.key].length > 90
         ? <Textarea rows={3} value={f[r.key]} onChange={(ev) => setF({ ...f, [r.key]: ev.target.value })} />
         : r.bloc === "decrire"
@@ -384,7 +437,7 @@ function Journal({ e }: { e: Etudiant }) {
         {liste.map((j) => { const x = ETIQUETTES_JOURNAL.find((y) => y.id === j.etiquette); return (
           <li key={j.id} data-testid="entree-journal" className="group rounded-lg border border-slate-200 p-2.5 text-sm">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0"><p className="text-xs text-slate-500">{formatDate(j.date)}{x && <Badge tone="indigo" className="ml-1.5 !py-0 text-[11px]">{x.libelle}</Badge>}</p><p className="text-slate-700">{j.texte}</p></div>
+              <div className="min-w-0"><p className="text-xs text-slate-500">{formatDate(j.date)}{x && <Badge tone="indigo" className="ml-1.5 !py-0 text-xs">{x.libelle}</Badge>}</p><p className="text-slate-700">{j.texte}</p></div>
               <button type="button" onClick={() => actions.supprimerJournal(e.id, j.id)} className="text-slate-300 opacity-0 transition group-hover:opacity-100 focus:opacity-100 hover:text-rose-500" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">

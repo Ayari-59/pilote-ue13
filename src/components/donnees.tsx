@@ -110,7 +110,7 @@ export function TableDonnees<T>({
                   {colonnes.map((c) => (
                     <th key={c.id} scope="col" className={cx("whitespace-nowrap px-3 py-2.5 text-left first:pl-5 last:pr-5", c.className)} aria-sort={tri?.id === c.id ? (tri.sens === "asc" ? "ascending" : "descending") : undefined}>
                       {c.tri ? (
-                        <button type="button" onClick={() => trier(c.id)} className="group inline-flex items-center gap-1 uppercase hover:text-slate-800">
+                        <button type="button" onClick={() => trier(c.id)} className="group inline-flex min-h-6 items-center gap-1 uppercase hover:text-slate-800">
                           {c.titre}
                           {tri?.id === c.id ? (tri.sens === "asc" ? <ArrowUp className="h-3 w-3 text-slate-700" /> : <ArrowDown className="h-3 w-3 text-slate-700" />)
                             : <ArrowUpDown className="h-3 w-3 opacity-0 transition group-hover:opacity-60" />}
@@ -145,7 +145,7 @@ export function TableDonnees<T>({
                     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                       {details.map((c) => (
                         <div key={c.id} className="min-w-0">
-                          <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{c.titre}</dt>
+                          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{c.titre}</dt>
                           <dd className="mt-0.5 text-slate-700">{c.rendu(l)}</dd>
                         </div>
                       ))}

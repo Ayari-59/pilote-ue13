@@ -100,7 +100,7 @@ export function PartieDetail({ partie, etudiant, alternant }: { partie: PartieTr
         <section>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h4 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800"><Lightbulb className="h-4 w-4 text-indigo-600" />Plan balisé : consignes et exemples</h4>
-            <button type="button" className="text-xs font-medium text-indigo-700 hover:underline"
+            <button type="button" className="inline-flex min-h-6 items-center text-xs font-medium text-indigo-700 hover:underline"
               onClick={() => setOuverts(tous ? {} : Object.fromEntries(partie.blocs.map((b) => [b.id, true])))}>{tous ? "Tout replier" : "Tout déplier"}</button>
           </div>
           <ol className="space-y-2">
@@ -205,7 +205,7 @@ export function SommairePlan({ parties, actif, onChoisir, etudiant, annee }: {
                   {lib && <span>{lib}</span>}
                   {valide ? <span className="font-medium text-emerald-700">· Validée par l&apos;équipe</span> : st === "À revoir" ? <span className="font-medium text-amber-700">· À revoir (équipe)</span> : et && <span>· {et.label}</span>}
                   {sp && p.verifications.length > 0 && <span>· {faits}/{p.verifications.length}</span>}
-                  {annee && annee.has(p.id) && <Badge tone="indigo" className="!px-1.5 !py-0 text-[11px]">cette année</Badge>}
+                  {annee && annee.has(p.id) && <Badge tone="indigo" className="!px-1.5 !py-0 text-xs">cette année</Badge>}
                 </span>
               </span>
             </button>

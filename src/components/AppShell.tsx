@@ -170,7 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-4 mt-4 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.07]">
           {identite.logo && <img src={identite.logo} alt="" className="h-9 w-9 shrink-0 rounded bg-white object-contain p-0.5" />}
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Établissement</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Établissement</p>
             <p className="truncate text-sm font-medium text-white" title={nomEtab}>{nomEtab}</p>
           </div>
         </div>
@@ -188,7 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Sélecteur de rôle global */}
       <div className="px-4 pt-4">
-        <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Espace</p>
+        <p className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Espace</p>
         <div className={cx("grid gap-0.5 rounded-lg bg-black/20 p-0.5 ring-1 ring-white/[0.07]", autorises ? (autorises.length > 2 ? "grid-cols-3" : autorises.length > 1 ? "grid-cols-2" : "grid-cols-1") : "grid-cols-4")}>
           {ROLES.filter((r) => (autorises ? autorises.includes(r.id) : r.id !== "plateforme")).map((r) => (
             <button key={r.id} type="button" title={r.label} onClick={() => changerRole(r.id)}
@@ -227,12 +227,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           const active = item === pageActive;
           return (
             <div key={item.href}>
-              {item.groupe && <p className="mb-1 mt-5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{item.groupe}</p>}
+              {item.groupe && <p className="mb-1 mt-5 px-3 text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">{item.groupe}</p>}
               <Link href={item.href} aria-current={active ? "page" : undefined}
                 className={cx("relative mb-px flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13.5px] transition-colors", active ? "bg-white/[0.08] font-medium text-white before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-jalon-300" : "text-slate-300/90 hover:bg-white/[0.04] hover:text-white")}>
                 <item.icon className={cx("h-4 w-4", TEINTES[teintes.get(item) ?? "bleu"].menu)} strokeWidth={1.9} />
                 <span className="flex-1 truncate">{item.label}</span>
-                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-600 px-1.5 py-px text-[11px] font-semibold text-white">{nbAlertes}</span>}
+                {item.href === "/equipe" && nbAlertes > 0 && <span className="tabular rounded bg-rose-600 px-1.5 py-px text-xs font-semibold text-white">{nbAlertes}</span>}
               </Link>
             </div>
           );
@@ -242,7 +242,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="border-t border-white/[0.07] bg-black/10 px-4 py-4">
         {utilisateur && (
           <div className="mb-3 flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-jalon-500/15 text-[11px] font-bold text-jalon-300 ring-1 ring-inset ring-jalon-300/30">{initiales}</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-jalon-500/15 text-xs font-bold text-jalon-300 ring-1 ring-inset ring-jalon-300/30">{initiales}</span>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-[13px] font-medium text-white" title={utilisateur.nom}>{utilisateur.nom}</p>
               <p className="flex items-center gap-1 truncate text-xs text-slate-400"><ShieldCheck className="h-3 w-3 shrink-0 text-jalon-300" />{utilisateur.detail}</p>
