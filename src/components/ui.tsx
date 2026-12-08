@@ -213,7 +213,7 @@ export function FilterChips<T extends string>({ options, value, onChange }: { op
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)}
           className={cx("inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium ring-1 ring-inset transition-colors", value === o.value ? "bg-nuit-900 text-white ring-nuit-900" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50 hover:text-slate-900")}>
-          {o.label}{o.count !== undefined && <span className={cx("tabular ml-1.5 rounded px-1 text-[11px] font-semibold", value === o.value ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500")}>{o.count}</span>}
+          {o.label}{o.count !== undefined && <span className={cx("tabular ml-1.5 rounded px-1 text-xs font-semibold", value === o.value ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500")}>{o.count}</span>}
         </button>
       ))}
     </div>

@@ -40,7 +40,7 @@ export default function Conventions() {
     { id: "stage", titre: "Stage", tri: (st) => st.entreprise,
       rendu: (st) => <span><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> {st.contrat && <Badge tone="violet">{st.contrat.type === "Apprentissage" ? "Apprentissage" : "Contrat pro"}</Badge>} <span className="text-slate-700">{st.entreprise}</span><span className="block text-xs text-slate-500">{st.contrat ? `Alternance · ${st.contrat.rythme}` : st.conventionDoc?.reference ?? "—"}</span></span> },
     { id: "debut", titre: "Début", tri: (st) => st.dateDebut,
-      rendu: (st) => { const j = joursAvantDebut(st); return <span className="whitespace-nowrap text-xs">{formatDate(st.dateDebut)}{etatConvention(st) !== "Signée" && !stageTermine(st) && <span className={j <= 0 ? "ml-1 font-semibold text-rose-600" : j <= delai ? "ml-1 font-semibold text-amber-700" : "ml-1 text-slate-500"}>{j <= 0 ? "commencé" : `J-${j}`}</span>}</span>; } },
+      rendu: (st) => { const j = joursAvantDebut(st); return <span className="whitespace-nowrap text-xs">{formatDate(st.dateDebut)}{etatConvention(st) !== "Signée" && !stageTermine(st) && <span className={j <= 0 ? "ml-1 font-semibold text-rose-600" : j <= delai ? "ml-1 font-semibold text-amber-700" : "ml-1 text-slate-500"}>{j <= 0 ? "commencé" : `dans ${j} j`}</span>}</span>; } },
     { id: "avancement", titre: "Avancement", tri: (st) => ORDRE_SIGNATURE.filter((r) => st.conventionDoc?.signatures[r]).length + (st.conventionManuelle ? 3 : 0),
       rendu: (st) => {
         const prochain = prochainSignataire(st);
@@ -61,7 +61,7 @@ export default function Conventions() {
         <StatCard label="Conventions signées" icon={CheckCircle2} tone="emerald" value={n("Signée")} hint={`sur ${s.stages.length} stages`} />
         <StatCard label="En cours de signature" icon={Clock} tone="sky" value={enAttente} hint={`dont ${aMoi} à signer par l'établissement`} />
         <StatCard label="À créer" icon={FilePlus2} tone="slate" value={n("Non créée")} hint="Stage enregistré sans convention" />
-        <StatCard label={`Urgentes (≤ J-${delai})`} icon={AlertTriangle} tone={urgentes ? "rose" : "emerald"} value={urgentes} hint="Stage imminent ou commencé" />
+        <StatCard label={`Urgentes (début dans ${delai} j ou moins)`} icon={urgentes ? AlertTriangle : CheckCircle2} tone={urgentes ? "rose" : "emerald"} value={urgentes} hint="Stage imminent ou commencé" />
       </div>
 
       <Card className="mt-6" padded={false}>

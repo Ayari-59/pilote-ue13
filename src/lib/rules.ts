@@ -1154,6 +1154,18 @@ export function etatEcheancePour(s: AppState, e: Etudiant, id: string): EtatEche
   }
 }
 
+/** Échéances propres à un alternant (contrat à remettre, prochain entretien de suivi), en plus du guide de sa promotion */
+export function echeancesAlternant(s: AppState, e: Etudiant): EcheanceCalendrier[] {
+  if (!estAlternant(s, e.id)) return [];
+  const contrats = stagesDe(s, e.id).filter((st) => st.contrat);
+  const guideId = e.promo as GuideId;
+  if (!contrats.length) return [{ guideId, id: "alt-contrat", libelle: "Remettre mon contrat d'alternance signé à l'équipe pédagogique", date: today(), jours: 0 }];
+  return contrats.flatMap((st) => {
+    const p = prochainEntretien(s, st);
+    return p ? [{ guideId, id: `alt-ent-${st.id}`, libelle: p.retard ? "Entretien de suivi en retard : à planifier avec mon enseignant et mon tuteur" : "Prochain entretien de suivi (enseignant, tuteur et moi)", date: p.date, jours: Math.max(0, p.jours) }] : [];
+  });
+}
+
 /** Année (civile) de clôture des inscriptions en DCG 3 pour un élève, déduite de sa promotion :
  *  la date réglée vaut pour la promotion de DCG 3 de l'année en cours. */
 export function dateClotureDe(s: AppState, e: Pick<Etudiant, "promo">): string {

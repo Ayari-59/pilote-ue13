@@ -8,6 +8,8 @@ import type { Seance, SequenceCours } from "@/lib/types";
 import { DETAIL_SERVICE, EXTENSIONS_RENDU, LIBELLE_SERVICE, cheminDossier, choisirService, creerDossier, delierCompte, deposerRendu, rafraichirLiaison, relierCompte, relierNuage, useLiaison, type EtatService } from "@/lib/devoirsCloud";
 import { Badge, Button, Field, Input, cx, toast } from "./ui";
 
+const CLE_PLUS_TARD = "supstage-bandeau-drive-plus-tard";
+
 /** Crée le dossier du devoir d'une séance et l'enregistre ; renvoie false si impossible */
 export async function creerDossierSeance(seq: SequenceCours, seance: Seance, silencieux = false): Promise<boolean> {
   const r = await creerDossier(seance.id, cheminDossier(seq.promo, getState().anneeUniversitaire, seance.titre));
@@ -27,6 +29,10 @@ export function BandeauStockageDevoirs({ pour = "devoirs" }: { pour?: "devoirs" 
   const [choix, setChoix] = useState(false);
   const [nuage, setNuage] = useState(false);
   const [occupe, setOccupe] = useState(false);
+  // « Plus tard » : le bandeau de choix se réduit à une ligne (mémorisé sur cet appareil)
+  const [plusTard, setPlusTard] = useState(false);
+  useEffect(() => { try { setPlusTard(localStorage.getItem(CLE_PLUS_TARD) === "1"); } catch { /* stockage indisponible */ } }, []);
+  const reporter = (v: boolean) => { setPlusTard(v); try { if (v) localStorage.setItem(CLE_PLUS_TARD, "1"); else localStorage.removeItem(CLE_PLUS_TARD); } catch { /* stockage indisponible */ } };
   // Retour de Google / Microsoft : …?cloud=ok&compte=… ou ?cloud=erreur&message=…
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -41,21 +47,31 @@ export function BandeauStockageDevoirs({ pour = "devoirs" }: { pour?: "devoirs" 
   const actif = l.services.find((x) => x.actif);
   if (!l.charge) return <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">Vérification de votre espace de dépôt des devoirs…</div>;
 
+  if (!actif && !choix && plusTard) {
+    return (
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-slate-50 px-4 py-2 text-sm text-slate-600 ring-1 ring-slate-200">
+        <FolderOpen className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+        <span className="min-w-0 flex-1">{rapports ? "Rapports consultables ici ; aucun Drive relié pour les recevoir." : "Aucun espace relié pour recevoir les devoirs."}</span>
+        <Button size="sm" variant="ghost" icon={Link2} onClick={() => reporter(false)}>Relier un espace</Button>
+      </div>
+    );
+  }
+
   if (actif && !choix) {
     const nom = LIBELLE_SERVICE[actif.service];
+    // Service déjà choisi : une seule ligne, le détail au survol
     return (
-      <div className="mt-5 rounded-xl bg-emerald-50/70 px-4 py-3 ring-1 ring-emerald-200 sm:flex sm:items-center sm:gap-3">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <FolderOpen className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="break-words font-semibold text-emerald-900">{rapports ? "Rapports de vos tutorés" : "Dépôt des devoirs"} dans votre {nom}{actif.compte && <span className="font-normal"> · {actif.compte}</span>}</p>
-            <p className="text-emerald-900/80">{rapports
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-emerald-50/70 px-4 py-2 ring-1 ring-emerald-200">
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          <FolderOpen className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+          <p className="min-w-0 break-words text-emerald-900" title={rapports
               ? "Chaque version déposée par vos tutorés arrive aussi dans « SupStage › promo › Rapports de stage », nommée « NOM Prénom — V1 ». Le même service reçoit vos devoirs."
-              : "Chaque devoir a son dossier « SupStage › promo › devoir ». Les élèves y déposent leur fichier depuis SupStage, sans compte ni partage à régler."}</p>
-          </div>
+              : "Chaque devoir a son dossier « SupStage › promo › devoir ». Les élèves y déposent leur fichier depuis SupStage, sans compte ni partage à régler."}>
+            <b>{rapports ? "Rapports de vos tutorés" : "Dépôt des devoirs"} dans votre {nom}</b>{actif.compte && <> · {actif.compte}</>}{rapports ? " (dossier « Rapports de stage »)" : " (un dossier par devoir)"}
+          </p>
         </div>
         {/* Téléphone : boutons sous le texte ; écran large : à droite */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 pl-8 sm:mt-0 sm:shrink-0 sm:pl-0">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           {l.services.length > 1 && <Button size="sm" variant="secondary" icon={Repeat} onClick={() => setChoix(true)}>Changer de service</Button>}
           <Button size="sm" variant="ghost" icon={Unlink} disabled={occupe} onClick={async () => { setOccupe(true); await delierCompte(actif.service); setOccupe(false); toast(`${nom} délié`, "info"); }}>Délier</Button>
         </div>
@@ -80,7 +96,8 @@ export function BandeauStockageDevoirs({ pour = "devoirs" }: { pour?: "devoirs" 
               ? "Reliez une seule fois l'espace de votre choix : SupStage y dépose, à votre nom, chaque version du rapport de vos tutorés (et les devoirs de vos élèves). Sinon, les rapports restent consultables ici."
               : "Reliez une seule fois l'espace de votre choix : SupStage y crée un dossier par devoir et y dépose les fichiers des élèves."}</p>
         </div>
-        {actif && <Button size="sm" variant="ghost" className="shrink-0" icon={X} onClick={() => { setChoix(false); setNuage(false); }}>Annuler</Button>}
+        {actif ? <Button size="sm" variant="ghost" className="shrink-0" icon={X} onClick={() => { setChoix(false); setNuage(false); }}>Annuler</Button>
+          : <Button size="sm" variant="ghost" className="shrink-0" onClick={() => reporter(true)}>Plus tard</Button>}
       </div>
       <ul aria-label="Services de dépôt" className="mt-3 grid gap-2 sm:grid-cols-3">
         {l.services.map((x) => (

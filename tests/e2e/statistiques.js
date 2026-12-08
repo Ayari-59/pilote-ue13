@@ -30,7 +30,9 @@ let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' :
   ok(`rapports définitifs = ${def}/${dcg3.length}`, (await carte('Rapports définitifs déposés').innerText()).includes(`${def} sur ${dcg3.length}`));
   const notes = s.soutenances.filter((x) => x.grille).map((x) => Object.values(x.grille.criteres).reduce((a, c) => a + c, 0));
   const moy = notes.length ? (notes.reduce((a, c) => a + c, 0) / notes.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '—';
-  ok(`moyenne des soutenances = ${moy}`, (await carte('Moyenne des soutenances blanches').innerText()).includes(moy));
+  // moins de 5 notes : nombre de notes au lieu d'une moyenne non significative (audit 07/12)
+  const attendu = notes.length && notes.length < 5 ? `${notes.length} note` : moy;
+  ok(`moyenne des soutenances = ${attendu}`, (await carte('Moyenne des soutenances blanches').innerText()).includes(attendu));
   for (const t of ['Conventions et documents', 'Stages par secteur', "Entreprises d'accueil", 'Rapport de stage', 'Soutenances blanches'])
     ok(`bloc « ${t} »`, await p.getByRole('heading', { name: t }).isVisible());
   const alternants = s.etudiants.filter((e) => e.alternance).length;

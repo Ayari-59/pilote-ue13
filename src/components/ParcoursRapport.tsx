@@ -57,7 +57,7 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                <tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Fiche (stage DCG 1)</th><th className="px-3 py-2.5">Partie 1 (≤ {REGLES.pagesMaxP1})</th><th className="px-3 py-2.5">Partie 2 (≤ {REGLES.pagesMaxP2})</th>{dcg3 && <th className="px-3 py-2.5">Partie 3 ({REGLES.pagesMinP3}–{REGLES.pagesMaxP3})</th>}<th className="px-3 py-2.5">Total (≤ {REGLES.pagesMaxTotal})</th><th><span className="sr-only">Actions</span></th></tr>
+                <tr><th className="px-5 py-2.5">Étudiant</th>{!dcg3 && <th className="px-3 py-2.5">Fiche (stage DCG 1)</th>}<th className="px-3 py-2.5">Partie 1 (≤ {REGLES.pagesMaxP1})</th><th className="px-3 py-2.5">Partie 2 (≤ {REGLES.pagesMaxP2})</th>{dcg3 && <th className="px-3 py-2.5">Partie 3 ({REGLES.pagesMinP3}–{REGLES.pagesMaxP3})</th>}<th className="px-3 py-2.5">Total (≤ {REGLES.pagesMaxTotal})</th><th><span className="sr-only">Actions</span></th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {base.map((e) => {
@@ -71,7 +71,7 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
                   return (
                     <tr key={e.id} className="hover:bg-slate-50">
                       <td className="px-5 py-2.5"><p className="font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></p></td>
-                      <td className="px-3 py-2.5">{ficheRequise(e) ? <button type="button" data-testid={`fiche-${e.id}`} aria-label={`Fiche d'observation de ${e.prenom} ${e.nom}`} onClick={() => setFiche(e.id)} className="rounded-md px-1 py-0.5 hover:bg-slate-100"><StatutBadge statut={e.ficheObservation.statut} /></button> : <Badge tone="violet">Non requise</Badge>}</td>
+                      {!dcg3 && <td className="px-3 py-2.5">{ficheRequise(e) ? <button type="button" data-testid={`fiche-${e.id}`} aria-label={`Fiche d'observation de ${e.prenom} ${e.nom}`} onClick={() => setFiche(e.id)} className="rounded-md px-1 py-0.5 hover:bg-slate-100"><StatutBadge statut={e.ficheObservation.statut} /></button> : <Badge tone="violet">Non requise</Badge>}</td>}
                       <td className="px-3 py-2.5">{cell("partie1", pag.p1, pag.okP1)}</td>
                       <td className="px-3 py-2.5">{cell("partie2", pag.p2, pag.okP2)}</td>
                       {dcg3 && <td className="px-3 py-2.5">{cell("partie3", pag.p3, pag.p3 === 0 ? pag.okP3 : pag.okP3 && pag.p3Plancher)}</td>}

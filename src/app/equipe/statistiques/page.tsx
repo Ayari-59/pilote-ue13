@@ -51,8 +51,9 @@ export default function Statistiques() {
         <Indicateur label="Rapports définitifs déposés" icon={FileCheck2} tone="orange"
           value={pct(stats.cles.definitifs, stats.cles.dcg3)} hint={stats.cles.dcg3 ? `${stats.cles.definitifs} sur ${stats.cles.dcg3} élève(s) de DCG 3` : "Aucun élève de DCG 3 dans la sélection"} href="/equipe/rapport" />
         <Indicateur label="Moyenne des soutenances blanches" icon={Mic} tone="prune"
-          value={stats.cles.moyenne === null ? "—" : stats.cles.moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
-          hint={stats.cles.notees ? `Sur ${NOTE_MAX_SOUTENANCE}, ${stats.cles.notees} soutenance(s) notée(s)` : "Aucune grille saisie"} href="/equipe/evaluations" />
+          // En dessous de 5 notes, une moyenne n'a pas de sens : on l'annonce au lieu de l'afficher
+          value={stats.cles.moyenne === null ? "—" : stats.cles.notees < 5 ? `${stats.cles.notees} note${stats.cles.notees > 1 ? "s" : ""}` : stats.cles.moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
+          hint={!stats.cles.notees ? "Aucune grille saisie" : stats.cles.notees < 5 ? "Pas encore de moyenne significative (5 notes minimum)" : `Sur ${NOTE_MAX_SOUTENANCE}, ${stats.cles.notees} soutenance(s) notée(s)`} href="/equipe/evaluations" />
       </div>
 
       {stats.effectif === 0 ? (

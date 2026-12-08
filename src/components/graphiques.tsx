@@ -117,7 +117,7 @@ export function JaugeCercle({ valeur, base, couleur = COULEURS.jalon, taille = 4
         <circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke="#EEF1F5" strokeWidth={e} />
         <circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={couleur} strokeWidth={e} strokeLinecap="round" strokeDasharray={`${p * c} ${c}`} />
       </svg>
-      <span className="tabular absolute inset-0 flex items-center justify-center text-[11px] font-bold text-slate-700">{Math.round(p * 100)}%</span>
+      <span className="tabular absolute inset-0 flex items-center justify-center text-xs font-bold text-slate-700">{Math.round(p * 100)}%</span>
     </div>
   );
 }

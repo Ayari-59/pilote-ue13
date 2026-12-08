@@ -36,7 +36,7 @@ function ContenuAide({ a }: { a: Aide }) {
         <ol className="space-y-2">
           {a.etapes.map((e, i) => (
             <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-slate-700">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-bold text-indigo-700">{i + 1}</span>
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{i + 1}</span>
               <span>{e.replace(/^\d+\.\s*/, "")}</span>
             </li>
           ))}

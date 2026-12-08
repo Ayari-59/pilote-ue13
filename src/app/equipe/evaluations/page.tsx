@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Award, Mic, Clock, ClipboardCheck, ArrowRight } from "lucide-react";
 import { useAppState } from "@/lib/store";
-import { formatDate, noteSoutenance, NOTE_MAX_SOUTENANCE, promoLabel, stageTermine } from "@/lib/rules";
+import { formatDate, noteSoutenance, NOTE_MAX_SOUTENANCE, promoLabel, stageTermine, COMPETENCES_UE13, libelleNiveauUE13 } from "@/lib/rules";
 import { Badge, Button, Callout, Card, PageHeader, Tabs } from "@/components/ui";
 import { DossierEtudiantModal } from "@/components/shared";
 import { Indicateur, TableDonnees, type Colonne } from "@/components/donnees";
@@ -25,13 +25,20 @@ export default function Evaluations() {
   const moyenneSout = notees.length ? notees.reduce((n, x) => n + (noteSoutenance(x) ?? 0), 0) / notees.length : 0;
   const note = (v: number) => <span className={v >= 4 ? "font-semibold text-emerald-700" : v <= 2 ? "font-semibold text-rose-700" : "font-semibold text-slate-800"}>{v}/5</span>;
 
+  // Compétences UE 13 observées par le tuteur (0 = non observé, 1 à 4) : un niveau décrit, coloré selon le niveau
+  const niveau = (v?: number) => v === undefined ? <span className="text-slate-400">—</span>
+    : <span className={v === 0 ? "text-slate-500" : v >= 3 ? "font-semibold text-emerald-700" : v === 2 ? "font-semibold text-amber-800" : "font-semibold text-rose-700"}>{libelleNiveauUE13(v)}</span>;
+  const [vue, setVue] = useState<"ue13" | "generale">("ue13");
+  const COURT: Record<string, string> = { oral: "Oral", ecrit: "Écrit", information: "Information", equipe: "Coopération", confidentialite: "Confidentialité" };
+  const colsUE13: Colonne<Stage>[] = COMPETENCES_UE13.map((c) => ({ id: `ue13-${c.key}`, titre: COURT[c.key] ?? c.libelle, tri: (st: Stage) => st.evaluation!.ue13?.[c.key] ?? -1, rendu: (st: Stage) => niveau(st.evaluation!.ue13?.[c.key]) }));
   const colsTuteurs: Colonne<Stage>[] = [
     { id: "etu", titre: "Étudiant", mobile: "titre", tri: (st) => nomEtu(st.etudiantId), rendu: (st) => <span className="font-medium text-slate-900">{nomEtu(st.etudiantId)}</span> },
     { id: "stage", titre: "Stage", tri: (st) => st.entreprise, rendu: (st) => <span><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> <span className="text-slate-700">{st.entreprise}</span></span> },
-    { id: "tech", titre: "Technique", tri: (st) => st.evaluation!.competencesTechniques, rendu: (st) => note(st.evaluation!.competencesTechniques) },
+    ...(vue === "ue13" ? colsUE13 : []),
+    ...(vue === "ue13" ? [] : [{ id: "tech", titre: "Technique", tri: (st) => st.evaluation!.competencesTechniques, rendu: (st) => note(st.evaluation!.competencesTechniques) },
     { id: "com", titre: "Posture & com.", tri: (st) => st.evaluation!.postureCommunication, rendu: (st) => note(st.evaluation!.postureCommunication) },
     { id: "auto", titre: "Autonomie", tri: (st) => st.evaluation!.autonomie, rendu: (st) => note(st.evaluation!.autonomie) },
-    { id: "glob", titre: "Globale", tri: (st) => st.evaluation!.appreciationGlobale, rendu: (st) => note(st.evaluation!.appreciationGlobale) },
+    { id: "glob", titre: "Globale", tri: (st) => st.evaluation!.appreciationGlobale, rendu: (st) => note(st.evaluation!.appreciationGlobale) }] as Colonne<Stage>[]),
     { id: "date", titre: "Reçue le", tri: (st) => st.evaluation!.date, rendu: (st) => <span className="text-xs text-slate-500">{formatDate(st.evaluation!.date)}</span>, mobile: "masque" },
   ];
   const colsSout: Colonne<Soutenance>[] = [
@@ -57,7 +64,9 @@ export default function Evaluations() {
       <div className="mt-6">
         <Tabs active={onglet} onChange={setOnglet} tabs={[{ id: "tuteurs", label: "Fin de stage (tuteurs)", icon: ClipboardCheck }, { id: "soutenances", label: "Soutenances blanches", icon: Mic }]} />
         {onglet === "tuteurs" ? (
-          <Card padded={false}>
+          <Card padded={false} title={vue === "ue13" ? "Compétences UE 13 observées par le tuteur" : "Appréciation générale du tuteur (sur 5)"}
+            subtitle={vue === "ue13" ? "Oral : s'exprimer à l'oral · Écrit : rédiger un écrit professionnel · Information : rechercher une information fiable · Coopération : s'intégrer et coopérer · Confidentialité : respecter la confidentialité. « — » : évaluation antérieure aux compétences UE 13" : undefined}
+            actions={<Tabs active={vue} onChange={setVue} tabs={[{ id: "ue13", label: "Compétences UE 13" }, { id: "generale", label: "Appréciation générale" }]} />}>
             <TableDonnees lignes={stagesEvalues} colonnes={colsTuteurs} cle={(st) => st.id} libelleLigne="évaluation" onLigne={(st) => setDossier(st.etudiantId)}
               recherche={(st) => `${nomEtu(st.etudiantId)} ${st.entreprise}`} placeholder="Étudiant, organisation…" triInitial={{ id: "date", sens: "desc" }}
               vide="Aucune évaluation de fin de stage" videTexte="Le tuteur la remplit depuis son espace, à la fin du stage."

@@ -56,7 +56,7 @@ export default function Tutorats() {
         </div>
       </Card>
 
-      <Card className="mt-6" title="Affectation des tuteurs pédagogiques (DCG 2 & DCG 3)" icon={GraduationCap} padded={false}
+      <Card className="mt-6" title="Affectation des tuteurs pédagogiques (DCG 2 & DCG 3)" icon={GraduationCap} padded={false} subtitle="★ : l'enseignant enseigne l'UE de la problématique de l'élève. Le tuteur pédagogique devient aussi son visiteur de stage par défaut"
         actions={<><FilterChips value={f} onChange={setF} options={[{ value: "tous", label: "Tous" }, { value: "sans", label: "Sans tuteur", count: sans.length }]} /><SearchInput value={q} onChange={setQ} /></>}>
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-5 py-2.5">Étudiant</th><th className="px-3 py-2.5">Promo</th><th className="px-3 py-2.5">Problématique (UE)</th><th className="px-3 py-2.5">Tuteur pédagogique</th></tr></thead>
@@ -67,7 +67,7 @@ export default function Tutorats() {
                 <tr key={e.id}>
                   <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}</td>
                   <td className="px-3 py-2.5"><Badge tone="indigo">{promoLabel(e.promo)}</Badge></td>
-                  <td className="px-3 py-2.5 text-xs">{pb ? <><Badge tone="sky">{pb.ue}</Badge> <span className="text-slate-600">{pb.intitule.slice(0, 60)}{pb.intitule.length > 60 ? "…" : ""}</span></> : <span className="text-slate-500">Aucune piste</span>}</td>
+                  <td className="px-3 py-2.5 text-xs">{pb ? <><Badge tone="sky">{pb.ue}</Badge> <span className="text-slate-600" title={pb.intitule}>{pb.intitule.slice(0, 60)}{pb.intitule.length > 60 ? "…" : ""}</span></> : <span className="text-slate-500">Aucune piste</span>}</td>
                   <td className="px-3 py-2.5">
                     <Select aria-label={`Tuteur pédagogique de ${e.prenom} ${e.nom}`} value={e.tuteurPedagogiqueId ?? ""} onChange={(ev) => { actions.setTuteurPedagogique(e.id, ev.target.value); toast("Tuteur pédagogique mis à jour"); }} className="max-w-xs">
                       <option value="">— Non attribué —</option>

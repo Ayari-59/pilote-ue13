@@ -18,9 +18,13 @@ const URL = 'http://localhost:3013';
   await sel.selectOption(dcg3); await p.waitForTimeout(600);
   const carte = p.locator('#depot-rapport');
   ok('bloc « Déposer mon rapport » dans Mon rapport de stage', await carte.getByRole('heading', { name: 'Déposer mon rapport' }).isVisible());
-  // le bloc est au-dessus du plan
+  // audit 07/12 : le bloc passe au-dessus du plan seulement quand une version est attendue dans les 30 jours
   const yDepot = (await carte.boundingBox()).y, yPlan = (await p.getByText('Ce que vous faites cette année').boundingBox()).y;
-  ok('bloc placé en haut de la page', yDepot < yPlan);
+  const mDate = (await carte.innerText()).match(/(\d{2})\/(\d{2})\/(\d{4})|au plus tard le (\d{1,2}) (\S+) (\d{4})/);
+  const moisFr = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+  const dateLimite = mDate ? (mDate[1] ? new Date(`${mDate[3]}-${mDate[2]}-${mDate[1]}T12:00:00`) : new Date(Number(mDate[6]), moisFr.findIndex((x) => mDate[5].startsWith(x)), Number(mDate[4]), 12)) : null;
+  const due = dateLimite && !/déposée le/.test(await carte.innerText()) && (dateLimite - new Date()) / 86400000 <= 30;
+  ok(`bloc placé ${due ? 'en haut (version attendue sous 30 jours)' : 'après le plan (rien de dû dans les 30 jours)'}`, due ? yDepot < yPlan : yDepot > yPlan);
   ok('date limite de la version affichée (ou version déjà déposée, avec sa date limite)', await carte.getByText(/à déposer au plus tard le|date limite :/).first().isVisible());
   await carte.locator('select').first().selectOption('V1');
   ok('accepte PDF et Word pour V1/V2', (await carte.locator('input[type=file]').getAttribute('accept')).includes('.docx'));

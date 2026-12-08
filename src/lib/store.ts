@@ -183,6 +183,19 @@ function jourOuvre(iso: string, n: number): string {
 // ----------------------------------------------------------------------------------
 // Session / rôles
 // ----------------------------------------------------------------------------------
+/** Jeton du lien d'accès d'un tuteur (démonstration) : 8 caractères hexadécimaux tirés par un générateur sécurisé */
+function jetonAleatoire(): string {
+  const o = new Uint8Array(4); crypto.getRandomValues(o);
+  return Array.from(o, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+/** Un seul enseignant référent : le tuteur pédagogique devient le visiteur des stages encore sans visiteur (modifiable ensuite) */
+function visiteurParDefaut(d: AppState, etudiantId: string, enseignantId?: string) {
+  if (!enseignantId) return;
+  d.stages.filter((st) => st.etudiantId === etudiantId && !st.contrat && st.visite && !st.visite.enseignantId && st.visite.statut !== "Annulée" && st.visite.statut !== "Effectuée")
+    .forEach((st) => { st.visite!.enseignantId = enseignantId; });
+}
+
 export const actions = {
   setRole: (role: Role) => update((d) => { d.session.role = role; }),
   setEtudiantCourant: (id: string) => update((d) => { d.session.etudiantId = id; d.session.role = "etudiant"; }),
@@ -200,7 +213,7 @@ export const actions = {
   },
   regenererMagicLink: (tuteurId: string) => update((d) => {
     const t = d.tuteurs.find((x) => x.id === tuteurId);
-    if (t) t.magicToken = `mlk-${Math.random().toString(16).slice(2, 10)}`;
+    if (t) t.magicToken = `mlk-${jetonAleatoire()}`;
   }),
 
   // ---------------- Étudiants ----------------
@@ -573,7 +586,7 @@ export const actions = {
     const p = liste.find((x) => x.id === id); if (p) p.email = email.trim().toLowerCase();
   }),
   majEnseignant: (id: string, patch: Partial<Enseignant>) => update((d) => { const e = d.enseignants.find((x) => x.id === id); if (e) Object.assign(e, patch); }),
-  ajouterTuteur: (t: Omit<TuteurEntreprise, "id" | "magicToken">): string => { const id = uid("ty"); update((d) => { d.tuteurs.push({ ...t, id, magicToken: `mlk-${Math.random().toString(16).slice(2, 10)}` }); }); return id; },
+  ajouterTuteur: (t: Omit<TuteurEntreprise, "id" | "magicToken">): string => { const id = uid("ty"); update((d) => { d.tuteurs.push({ ...t, id, magicToken: `mlk-${jetonAleatoire()}` }); }); return id; },
   importerEtudiants: (rows: Pick<Etudiant, "prenom" | "nom" | "email" | "promo" | "statutInscription" | "alternance">[], journal: Omit<ImportJournal, "date">) => update((d) => {
     rows.forEach((e) => d.etudiants.push({
       id: uid("e"), ...e, cv: { statut: "Non déposé" }, lm: { statut: "Non déposé" },
@@ -584,15 +597,15 @@ export const actions = {
     d.imports.unshift({ ...journal, date: now() });
   }),
   importerTuteurs: (rows: Omit<TuteurEntreprise, "id" | "magicToken">[], journal: Omit<ImportJournal, "date">) => update((d) => {
-    rows.forEach((t) => d.tuteurs.push({ ...t, id: uid("ty"), magicToken: `mlk-${Math.random().toString(16).slice(2, 10)}` }));
+    rows.forEach((t) => d.tuteurs.push({ ...t, id: uid("ty"), magicToken: `mlk-${jetonAleatoire()}` }));
     d.imports.unshift({ ...journal, date: now() });
   }),
 
   // ---------------- Tutorats ----------------
-  setTuteurPedagogique: (etudiantId: string, enseignantId?: string) => update((d) => { findEtu(d, etudiantId).tuteurPedagogiqueId = enseignantId || undefined; }),
+  setTuteurPedagogique: (etudiantId: string, enseignantId?: string) => update((d) => { findEtu(d, etudiantId).tuteurPedagogiqueId = enseignantId || undefined; visiteurParDefaut(d, etudiantId, enseignantId); }),
   attributionAutomatique: () => {
     const props = attributionAutomatique(getState());
-    update((d) => { props.forEach((p) => { findEtu(d, p.etudiantId).tuteurPedagogiqueId = p.enseignantId; }); });
+    update((d) => { props.forEach((p) => { findEtu(d, p.etudiantId).tuteurPedagogiqueId = p.enseignantId; visiteurParDefaut(d, p.etudiantId, p.enseignantId); }); });
     return props;
   },
 

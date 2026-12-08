@@ -42,7 +42,7 @@ const URL = 'http://localhost:3013';
   const opts = await p.locator('[role=dialog] select option').allInnerTexts();
   ok('choix limité aux alternants', opts.includes('Adam Rousseau') && opts.includes('Nathan Blanc') && !opts.includes('Chloé Lambert'));
   await p.getByRole('button', { name: 'Annuler' }).click();
-  await rowA.getByRole('button', { name: 'Enregistrer le contrat' }).click(); await p.waitForTimeout(300);
+  await rowA.getByRole('button', { name: 'Contrat', exact: true }).click(); await p.waitForTimeout(300);
   const dlg = p.locator('[role=dialog]').last();
   ok('formulaire contrat imposé par le profil (pas de choix stage)', /contrat de professionnalisation/.test(await dlg.innerText()) && (await dlg.getByText('Stage (convention de stage)').count()) === 0);
   ok('formulaire : rythme et CFA', await dlg.getByText("Rythme de l'alternance").isVisible() && await dlg.getByText('CFA ou organisme').isVisible());

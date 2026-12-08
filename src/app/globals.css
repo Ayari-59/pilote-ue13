@@ -26,7 +26,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 /* Tableaux : en-têtes sobres et lignes aérées, appliqués à tous les tableaux de l'application */
 @layer components {
   main table thead { @apply bg-slate-50/80; }
-  main table thead th { @apply border-b border-slate-200 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500; }
+  main table thead th { @apply border-b border-slate-200 text-xs font-semibold uppercase tracking-[0.06em] text-slate-500; }
   main table tbody tr { @apply transition-colors; }
 }
 
