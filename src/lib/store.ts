@@ -353,6 +353,53 @@ export const actions = {
     if (!s.evaluation && today() < ouvertureFinStage(s).evaluation) return; // audit U7
     s.evaluation = { ...ev, date: today() };
   }),
+  /**
+   * Reprise en cours d'année : l'équipe enregistre une étape « faite et validée » hors SupStage
+   * (fiche papier, plan, candidatures, évaluation ou visa du tuteur, accord sur le sujet, version du rapport).
+   * fait = false annule l'enregistrement.
+   */
+  faitEtValide: (c: { type: "fiche" | "plan" | "accord"; etudiantId: string } | { type: "candidatures"; etudiantId: string; nombre: number }
+    | { type: "evaluation" | "visa"; stageId: string } | { type: "version"; etudiantId: string; label: VersionRapport["label"] }, par: string, fait = true) => update((d) => {
+    const marque = { le: today(), par };
+    if ("stageId" in c) {
+      const st = findStage(d, c.stageId);
+      if (c.type === "evaluation") {
+        if (fait && !st.evaluation) st.evaluation = { competencesTechniques: 0, postureCommunication: 0, autonomie: 0, appreciationGlobale: 0, commentaire: "", date: today(), faitEtValide: marque };
+        else if (!fait && st.evaluation?.faitEtValide) st.evaluation = undefined;
+      } else {
+        st.visaConfidentialite = fait; st.visaConfidentialiteDate = fait ? now() : undefined; st.visaFaitEtValide = fait ? marque : undefined;
+      }
+      return;
+    }
+    const e = findEtu(d, c.etudiantId);
+    if (c.type === "fiche") {
+      const f = e.ficheObservation;
+      if (fait) { f.statut = "Validé"; f.valideLe = today(); f.dateDepot ??= today(); f.faitEtValide = marque; }
+      else if (f.faitEtValide) { f.statut = "Non déposé"; f.valideLe = undefined; f.faitEtValide = undefined; }
+    } else if (c.type === "plan" || c.type === "accord") {
+      e.ficheProblematique ??= { plan: [] };
+      const f = e.ficheProblematique;
+      if (c.type === "plan") {
+        if (fait) { f.statutPlan = "Validé"; f.valideLe = today(); f.planFaitEtValide = marque; }
+        else if (f.planFaitEtValide) { f.statutPlan = undefined; f.valideLe = undefined; f.planFaitEtValide = undefined; }
+      } else {
+        f.accordTuteur = fait || undefined;
+        f.accordTuteurPar = fait ? `${par} (fait et validé hors SupStage)` : undefined;
+        f.accordTuteurLe = fait ? now() : undefined;
+      }
+    } else if (c.type === "candidatures") {
+      e.candidaturesFaitEtValide = fait && c.nombre > 0 ? { ...marque, nombre: c.nombre } : undefined;
+    } else if (c.type === "version") {
+      const annee = e.promo;
+      e.rapport.versions = e.rapport.versions.filter((x) => !(x.label === c.label && (x.annee ?? annee) === annee));
+      if (fait) {
+        const r = e.rapport;
+        e.rapport.versions.push({ id: uid("v"), label: c.label, date: today(), annee, fichier: "Remise hors SupStage", pagesP1: r.partie1.pages, pagesP2: r.partie2.pages, pagesP3: annee === "DCG3" ? r.partie3.pages : 0, pagesAnnexes: 0, checklist: { attestations: false, anonymisation: e.rapport.anonymisation, charteIA: e.rapport.annexeCharteIA }, faitEtValide: marque });
+        const ordre = ["V1", "V2", "Définitive"]; const ans = ["DCG1", "DCG2", "DCG3"];
+        e.rapport.versions.sort((a, b) => ans.indexOf(a.annee ?? annee) - ans.indexOf(b.annee ?? annee) || ordre.indexOf(a.label) - ordre.indexOf(b.label));
+      }
+    }
+  }),
   setVisaConfidentialite: (stageId: string, visa: boolean) => update((d) => {
     const s = findStage(d, stageId);
     s.visaConfidentialite = visa;

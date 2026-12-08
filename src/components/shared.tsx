@@ -13,7 +13,7 @@ import {
 import type { AppState, Etudiant, FicheObservation, StatutValidation, Stage } from "@/lib/types";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, contenuFiche, ficheAncienFormat, anciennesRubriques, semainesValidees, semainesEnAttente, stagesDe, formatDate, promoLabel, pagination, conformiteSIEC,
-  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, LIBELLE_AUTO_POSITIONNEMENT, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, etatEcheancePour, echeancesAlternant, type EcheanceCalendrier,
+  problematiqueRetenue, libelleVersion, libelleUE, COMPETENCES_UE13, libelleNiveauUE13, regardTuteurUE13, LIBELLE_AUTO_POSITIONNEMENT, calculerAlertes, echeances, parametresDe, ficheRequise, libelleStage, stageTermine, ORDRE_SIGNATURE, LIBELLE_SIGNATAIRE, etatEcheancePour, echeancesAlternant, type EcheanceCalendrier, nbCandidatures,
 } from "@/lib/rules";
 import { EnTeteFiche, Historique, Info, SectionFiche, type EvenementHistorique } from "./donnees";
 import type { GuideId } from "@/lib/types";
@@ -21,6 +21,7 @@ import { BadgeConvention } from "./Convention";
 import { BadgeLieu, VerificationAttestation } from "./Attestation";
 import { Badge, Button, Callout, Modal, ProgressBar, StatutBadge, Textarea, cx, Stars } from "./ui";
 import { BadgeAlternant, ProfilEleve } from "./Alternance";
+import { FaitEtValideSection } from "./FaitEtValide";
 
 export function imprimerModale() {
   document.body.classList.add("printing-modal");
@@ -170,7 +171,7 @@ export function StageResume({ s, st, equipe = false }: { s: AppState; st: Stage;
       {st.evaluation && (
         <div className="mt-2 rounded-md bg-indigo-50/60 p-2 text-xs text-slate-700">
           <p className="font-semibold text-indigo-800"><Award className="mr-1 inline h-3.5 w-3.5" />Évaluation tuteur ({formatDate(st.evaluation.date)})</p>
-          <p className="mt-1">Technique {st.evaluation.competencesTechniques}/5 · Posture/com. {st.evaluation.postureCommunication}/5 · Autonomie {st.evaluation.autonomie}/5 · Globale {st.evaluation.appreciationGlobale}/5</p>
+          {st.evaluation.faitEtValide ? <p className="mt-1">Fait et validé hors SupStage (évaluation remise par le tuteur), enregistré par {st.evaluation.faitEtValide.par} le {formatDate(st.evaluation.faitEtValide.le)}.</p> : <p className="mt-1">Technique {st.evaluation.competencesTechniques}/5 · Posture/com. {st.evaluation.postureCommunication}/5 · Autonomie {st.evaluation.autonomie}/5 · Globale {st.evaluation.appreciationGlobale}/5</p>}
           {st.evaluation.ue13 && <p className="mt-1">UE 13 : {COMPETENCES_UE13.map((c) => `${c.libelle} ${libelleNiveauUE13(st.evaluation!.ue13![c.key]).toLowerCase()}`).join(" · ")}</p>}
           {st.evaluation.commentaire && <p className="mt-1 italic">« {st.evaluation.commentaire} »</p>}
         </div>
@@ -189,7 +190,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
   const tp = s.enseignants.find((t) => t.id === e.tuteurPedagogiqueId);
   const pb = problematiqueRetenue(e);
   const alertes = calculerAlertes(s).filter((a) => a.etudiantId === e.id);
-  const nbCand = s.candidatures.filter((c) => c.etudiantId === e.id).length;
+  const nbCand = nbCandidatures(s, e);
 
   // Documents rattachés à l'étudiant (dépôts réels uniquement)
   const documents: { libelle: string; statut?: string; date?: string; doc?: { fichier?: string; chemin?: string; lien?: string } }[] = [
@@ -236,6 +237,8 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
             </div>
           </SectionFiche>
         )}
+
+        <FaitEtValideSection s={s} e={e} />
 
         <div className="grid gap-6 md:grid-cols-3">
           <div className="space-y-6 md:col-span-1">

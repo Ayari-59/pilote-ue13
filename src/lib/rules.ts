@@ -612,6 +612,9 @@ export function profilAlternance(s: AppState, etudiantId: string): TypeContrat |
   if (e?.alternance) return e.alternance;
   return s.stages.find((st) => st.etudiantId === etudiantId && st.contrat)?.contrat?.type;
 }
+/** Candidatures de l'élève : saisies dans SupStage + celles « faites et validées » hors SupStage par l'équipe */
+export const nbCandidatures = (s: Pick<AppState, "candidatures">, e: Pick<Etudiant, "id" | "candidaturesFaitEtValide">): number =>
+  s.candidatures.filter((c) => c.etudiantId === e.id).length + (e.candidaturesFaitEtValide?.nombre ?? 0);
 export const estAlternant = (s: AppState, etudiantId: string) => !!profilAlternance(s, etudiantId);
 export const LIBELLES_PROFIL: { value: "" | TypeContrat; label: string }[] = [
   { value: "", label: "Parcours scolaire (stages)" },
@@ -839,7 +842,7 @@ export function calculerAlertes(s: AppState): Alerte[] {
       alertes.push({ id: `contrat-${e.id}`, etudiantId: e.id, type: "convention", gravite: "attention", message: `${nom} : alternant sans contrat enregistré (page Alternants)` });
     }
     if (e.promo === "DCG1" && !estAlternant(s, e.id)) {
-      const n = s.candidatures.filter((c) => c.etudiantId === e.id).length;
+      const n = nbCandidatures(s, e);
       const aStage = stagesDe(s, e.id).some((st) => st.niveau === "DCG1" || !!st.contrat);
       if (n < REGLES.candidaturesMinDCG1 && !aStage) {
         alertes.push({ id: `cand-${e.id}`, etudiantId: e.id, type: "candidatures", gravite: "attention", message: `${nom} : seulement ${n} candidature(s) enregistrée(s) (minimum ${REGLES.candidaturesMinDCG1})` });
@@ -1127,7 +1130,7 @@ export function etatEcheancePour(s: AppState, e: Etudiant, id: string): EtatEche
     case "d1-1": return depose(e.cv.statut) && depose(e.lm.statut) ? "fait" : "à faire";
     case "d1-2":
       if (alternant) return "sans objet";
-      return s.candidatures.filter((c) => c.etudiantId === e.id).length >= REGLES.candidaturesMinDCG1 ? "fait" : "à faire";
+      return nbCandidatures(s, e) >= REGLES.candidaturesMinDCG1 ? "fait" : "à faire";
     case "d1-3": {
       if (alternant) return "sans objet";
       const st = stagePromo("DCG1");

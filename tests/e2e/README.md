@@ -39,6 +39,7 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
 - Accessibilité (axe-core, WCAG 2.1 AA, 28 écrans ordinateur et téléphone + clavier), sur le site statique de démonstration : `node accessibilite.js` (59). À lancer avant chaque mise en production.
 - Lot 1 de l'audit du 07/12 (échéances personnelles, date de clôture par promotion, statuts cohérents, démo), sur le site statique de démonstration : `node lot1-fiabilite.js` (22).
 - Lots 2 et 3 de l'audit du 07/12 (accueil des alternants, pages raccourcies, référent unique, professionnel invité, compétences UE 13, espace tuteur, visites sur téléphone, libellés), sur le site statique de démonstration : `node lots-2-3.js` (32).
+- Reprise en cours d'année : bouton « Fait et validé » du dossier élève (fiche, candidatures, plan P3, accord tuteur, versions du rapport, évaluation tuteur), sur le site statique de démonstration : `node fait-et-valide.js` (17).
 - Dossiers de devoirs Google Drive / OneDrive / Nuage (`dossiers-devoirs.js`, 51 contrôles) : serveur lancé avec `NODE_OPTIONS="--require ./tests/e2e/faux-cloud.js"`, `GOOGLE_CLIENT_SECRET=gs`, `ONEDRIVE_CLIENT_SECRET=ms` (faux Google, Microsoft et Nuage apps.education.fr), construit comme pour `selecteurs.js`, base vierge.
 - `docs.js` (dépôt de PDF) nécessite un espace Vercel Blob : il se vérifie sur la version de test Vercel.
 

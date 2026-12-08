@@ -190,6 +190,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           {!evalOuverte ? (
             <p data-testid="evaluation-verrouillee" className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />Disponible à partir du {formatDate(ouv.evaluation)} (dernière semaine du stage) : l&apos;évaluation porte sur le stage effectué.</p>
           ) : (<>
+          {stage.evaluation?.faitEtValide && <div className="mb-4"><Callout tone="emerald" icon={CheckCircle2} title="Évaluation déjà remise">Fait et validé hors SupStage : l&apos;équipe a enregistré votre évaluation le {formatDate(stage.evaluation.faitEtValide.le)}. Vous pouvez la détailler ci-dessous si vous le souhaitez.</Callout></div>}
           <section data-testid="eval-ue13" className="mb-4 space-y-3">
             <div>
               <h4 className="text-sm font-semibold text-slate-800">Communication professionnelle (UE 13)</h4>
