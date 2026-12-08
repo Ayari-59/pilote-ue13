@@ -3,7 +3,7 @@ import { LienDocument } from "@/components/Depot";
 import { useState } from "react";
 import { Briefcase, FileUser, Target, FileSignature, MessagesSquare, Eye, CheckCircle2, AlertTriangle, PhoneCall, Plus } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { REGLES, stagesDe, formatDate, stageTermine, avancementFiche } from "@/lib/rules";
+import { REGLES, stagesDe, formatDate, stageTermine, avancementFiche, nbCandidatures } from "@/lib/rules";
 import type { Etudiant, StatutValidation, StatutCandidature } from "@/lib/types";
 import { Badge, Button, Card, FilterChips, PageHeader, SearchInput, StatutBadge, Tabs, Modal, EmptyState, toast, Field, Input, Select, Callout } from "@/components/ui";
 import { DossierEtudiantModal, ValidationControl, JaugeSemaines } from "@/components/shared";
@@ -30,7 +30,7 @@ export default function ParcoursDCG1() {
 
   const besoinAction = (e: Etudiant) => {
     if (tab === "cv") return e.cv.statut === "Déposé" || e.lm.statut === "Déposé";
-    if (tab === "crm") return s.candidatures.filter((c) => c.etudiantId === e.id).length < REGLES.candidaturesMinDCG1;
+    if (tab === "crm") return nbCandidatures(s, e) < REGLES.candidaturesMinDCG1;
     if (tab === "stage") { const st = stagesDe(s, e.id).find((x) => x.niveau === "DCG1"); return !st || st.attestation.statut === "Manquante" || st.convention !== "Validé"; }
     return e.ficheObservation.statut === "Déposé";
   };

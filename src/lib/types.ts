@@ -50,6 +50,9 @@ export interface TuteurEntreprise {
 
 export type StatutAttestation = "Manquante" | "Signée tuteur" | "Validée équipe";
 
+/** Étape faite et validée sans passer par SupStage (reprise en cours d'année) : enregistrée par l'équipe */
+export interface FaitEtValide { le: string; par: string }
+
 export interface EvaluationStage {
   competencesTechniques: number; // 1..5
   postureCommunication: number;
@@ -58,6 +61,7 @@ export interface EvaluationStage {
   commentaire: string;
   date: string;
   ue13?: Record<string, number>; // compétences UE 13 observées (0 = non observé, 1 à 4 = niveaux décrits) — audit P5
+  faitEtValide?: FaitEtValide; // évaluation remise hors SupStage : pas de notes saisies
 }
 /** Auto-positionnement de l'élève sur les compétences UE 13, en fin d'année (audit P9) */
 export interface AutoPositionnement { niveaux: Record<string, number>; commentaire?: string; date: string }
@@ -171,6 +175,7 @@ export interface Stage {
   evaluation?: EvaluationStage;
   visaConfidentialite: boolean;
   visaConfidentialiteDate?: string;
+  visaFaitEtValide?: FaitEtValide; // visa donné hors SupStage, enregistré par l'équipe
   visite?: VisiteStage;
   contrat?: ContratAlternance; // présent : alternant (contrat signé à la place de la convention de stage)
   entretiens?: EntretienSuivi[]; // suivi de l'alternant au fil de l'année
@@ -264,6 +269,7 @@ export type ChampFicheOrganisation =
 
 export interface FicheObservation {
   statut: StatutValidation;
+  faitEtValide?: FaitEtValide; // fiche rendue hors SupStage (papier), validée par l'équipe
   dateDepot?: string;
   commentaire?: string;
   valideLe?: string;
@@ -316,6 +322,7 @@ export interface VersionRapport {
   echeance?: string; // date limite de cette version au moment du dépôt (calendrier du guide de la promo)
   annee?: Promo; // année du dépôt (DCG 2 : V1 = Partie 1, V2 = Partie 2 ; DCG 3 : rapport complet). Absent : dépôt antérieur au 05/12/2026
   retour?: RetourVersion; // retour de l'enseignant sur cette version
+  faitEtValide?: FaitEtValide; // version remise hors SupStage, enregistrée par l'équipe
 }
 
 /** Retour de l'enseignant sur une version du rapport : commentaire et, si besoin, fichier annoté */
@@ -375,6 +382,7 @@ export interface FicheProblematique {
   // C. Plan proposé (3.1 à 3.4) et validation par l'équipe
   plan: SousPartiePlan[];
   statutPlan?: "Déposé" | "Validé" | "À revoir"; // absent = brouillon
+  planFaitEtValide?: FaitEtValide; // plan validé hors SupStage (reprise en cours d'année)
   commentairePlan?: string;
   deposeLe?: string;
   valideLe?: string;
@@ -405,6 +413,7 @@ export interface Etudiant {
   ficheOrganisation?: FicheOrganisation; // préparation de la Partie 1, remplie pendant les stages
   ficheProblematique?: FicheProblematique; // préparation de la Partie 3 : thème, problématique, plan validé par l'équipe
   suiviRapport?: Record<string, SuiviPartie>; // clé : id de la partie du plan balisé
+  candidaturesFaitEtValide?: FaitEtValide & { nombre: number }; // candidatures faites hors SupStage, ajoutées au compteur
 }
 
 /* ---------- Module « Cours UE 13 » ---------- */

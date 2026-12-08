@@ -9,7 +9,7 @@ import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, preremplirFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
-  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, problematiqueRetenue, dateClotureDe, partie3Avancee } from "@/lib/rules";
+  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, problematiqueRetenue, dateClotureDe, partie3Avancee, nbCandidatures } from "@/lib/rules";
 import type { AppState, Stage, Etudiant, EtiquetteJournal, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -36,7 +36,7 @@ export default function PortailEtudiant() {
   const e = s.etudiants.find((x) => x.id === s.session.etudiantId) ?? s.etudiants[0];
   const tp = s.enseignants.find((t) => t.id === e.tuteurPedagogiqueId);
   const stages = stagesDe(s, e.id);
-  const nbCand = s.candidatures.filter((c) => c.etudiantId === e.id).length;
+  const nbCand = nbCandidatures(s, e);
   const pag = pagination(e);
   const alt = profilAlternance(s, e.id);
   const contrat = stages.find((st) => st.contrat);
@@ -276,9 +276,11 @@ function MesCandidatures({ e }: { e: Etudiant }) {
   const vide = { entreprise: "", ville: "", typeStructure: TYPES[0], canal: CANAUX[0], statut: "Envoyée" as StatutCandidature, date: new Date().toISOString().slice(0, 10), notes: "" };
   const [f, setF] = useState(vide);
   const cs = s.candidatures.filter((c) => c.etudiantId === e.id).sort((a, b) => b.date.localeCompare(a.date));
+  const hors = e.candidaturesFaitEtValide?.nombre ?? 0;
+  const total = cs.length + hors;
   return (
-    <Card id="candidatures" className="scroll-mt-20" title="Mes candidatures" icon={Target} subtitle={`${cs.length} démarche(s) · objectif minimum : ${REGLES.candidaturesMinDCG1}`}
-      actions={<Badge tone={cs.length >= REGLES.candidaturesMinDCG1 ? "emerald" : "amber"}>{cs.length >= REGLES.candidaturesMinDCG1 ? "Objectif atteint" : `${REGLES.candidaturesMinDCG1 - cs.length} à envoyer`}</Badge>}>
+    <Card id="candidatures" className="scroll-mt-20" title="Mes candidatures" icon={Target} subtitle={`${total} démarche(s)${hors ? `, dont ${hors} faite(s) et validée(s) hors SupStage` : ""} · objectif minimum : ${REGLES.candidaturesMinDCG1}`}
+      actions={<Badge tone={total >= REGLES.candidaturesMinDCG1 ? "emerald" : "amber"}>{total >= REGLES.candidaturesMinDCG1 ? "Objectif atteint" : `${REGLES.candidaturesMinDCG1 - total} à envoyer`}</Badge>}>
       <form className="grid gap-3 rounded-lg bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(ev) => {
         ev.preventDefault();
         if (!f.entreprise.trim()) return;
@@ -347,7 +349,7 @@ function FicheForm({ e }: { e: Etudiant }) {
       subtitle={enDCG1 ? "Commencée pendant le stage (décrire avec le QQOQCCP), finie et déposée à la rentrée de DCG 2 : la trame de la Partie 2" : "Situation observée pendant le stage de DCG 1 : analyser, préconiser, puis déposer début octobre. C'est la trame de la Partie 2"} actions={<StatutBadge statut={fo.statut} />}>
       {!ouvert ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-600">{verrou ? (fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${av.remplies} rubrique${av.remplies > 1 ? "s" : ""} complétée${av.remplies > 1 ? "s" : ""} sur ${av.total}.`} {verrou ? null : enDCG1 ? "Pendant le stage, notez la situation et décrivez-la (QQOQCCP) ; l'analyse et les préconisations se finissent à la rentrée de DCG 2." : "Finissez l'analyse et les préconisations, puis déposez la fiche : l'équipe la valide avant la rédaction de la Partie 2."}</p>
+          <p className="text-sm text-slate-600">{verrou ? (fo.faitEtValide ? "Fiche rendue hors SupStage : faite et validée par l'équipe." : fo.statut === "Validé" ? "Fiche validée par l'équipe." : "Fiche déposée, en attente de validation.") : `${av.remplies} rubrique${av.remplies > 1 ? "s" : ""} complétée${av.remplies > 1 ? "s" : ""} sur ${av.total}.`} {verrou ? null : enDCG1 ? "Pendant le stage, notez la situation et décrivez-la (QQOQCCP) ; l'analyse et les préconisations se finissent à la rentrée de DCG 2." : "Finissez l'analyse et les préconisations, puis déposez la fiche : l'équipe la valide avant la rédaction de la Partie 2."}</p>
           <Button variant="secondary" icon={MessagesSquare} onClick={() => setOuvert(true)}>{verrou ? "Voir la fiche" : av.remplies ? "Reprendre la fiche" : "Remplir la fiche"}</Button>
         </div>
       ) : <>

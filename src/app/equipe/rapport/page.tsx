@@ -218,6 +218,7 @@ const LABELS: VersionRapport["label"][] = ["V1", "V2", "Définitive"];
 
 function CelluleVersion({ e, v, onRetour }: { e: Etudiant; v?: VersionRapport; onRetour: () => void }) {
   if (!v) return <span className="text-xs text-slate-500">Non déposée</span>;
+  if (v.faitEtValide) return <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />Fait et validé hors SupStage le {formatDate(v.faitEtValide.le)}</span>;
   return (
     <div className="space-y-1">
       <div className="text-xs"><LienDocument doc={v} /></div>

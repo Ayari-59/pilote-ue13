@@ -8,7 +8,7 @@ import {
 import { useAppState } from "@/lib/store";
 import {
   calculerAlertes, semainesValidees, REGLES, stagesDe, stageTermine, conformiteSIEC, promoLabel, formatDate, etatConvention, today,
-  type Alerte, pisteChoisie, versionsAnnee,
+  type Alerte, pisteChoisie, versionsAnnee, nbCandidatures,
 } from "@/lib/rules";
 import { Badge, Button, Card, FilterChips, SearchInput, EmptyState, Tabs, cx } from "@/components/ui";
 import { DossierEtudiantModal, ProchainesEcheances } from "@/components/shared";
@@ -77,7 +77,7 @@ export default function VueEnsemble() {
   const nonCreees = s.stages.filter((st) => etatConvention(st) === "Non créée").length;
   // Frise du bandeau : les jalons de la promotion, du premier envoi au dossier prêt
   const dcg1 = s.etudiants.filter((e) => e.promo === "DCG1");
-  const candOk = dcg1.filter((e) => s.candidatures.filter((c) => c.etudiantId === e.id).length >= REGLES.candidaturesMinDCG1).length;
+  const candOk = dcg1.filter((e) => nbCandidatures(s, e) >= REGLES.candidaturesMinDCG1).length;
   const avecRapport = s.etudiants.filter((e) => e.promo !== "DCG1");
   const rapportsDeposes = avecRapport.filter((e) => e.rapport.partie1.statut !== "Non déposé").length;
   const part = (n: number, d: number) => (d ? n / d : 0);
@@ -245,7 +245,7 @@ export default function VueEnsemble() {
             const etapes = p === "DCG1"
               ? [
                   { libelle: "CV & LM validés", valeur: list.filter((e) => e.cv.statut === "Validé" && e.lm.statut === "Validé").length },
-                  { libelle: `≥ ${REGLES.candidaturesMinDCG1} candidatures`, valeur: list.filter((e) => s.candidatures.filter((c) => c.etudiantId === e.id).length >= REGLES.candidaturesMinDCG1).length },
+                  { libelle: `≥ ${REGLES.candidaturesMinDCG1} candidatures`, valeur: list.filter((e) => nbCandidatures(s, e) >= REGLES.candidaturesMinDCG1).length },
                   { libelle: "Stage trouvé", valeur: list.filter((e) => stagesDe(s, e.id).length > 0).length },
                 ]
               : p === "DCG2"

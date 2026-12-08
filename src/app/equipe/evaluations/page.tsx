@@ -21,16 +21,18 @@ export default function Evaluations() {
   const stagesEvalues = s.stages.filter((st) => st.evaluation);
   const enAttente = s.stages.filter((st) => !st.evaluation && !st.contrat && stageTermine(st));
   const notees = s.soutenances.filter((x) => x.grille);
-  const moyenneTuteurs = stagesEvalues.length ? stagesEvalues.reduce((n, st) => n + st.evaluation!.appreciationGlobale, 0) / stagesEvalues.length : 0;
+  // Évaluations « faites et validées » hors SupStage : pas de notes, exclues des moyennes
+  const evalNotees = stagesEvalues.filter((st) => !st.evaluation!.faitEtValide);
+  const moyenneTuteurs = evalNotees.length ? evalNotees.reduce((n, st) => n + st.evaluation!.appreciationGlobale, 0) / evalNotees.length : 0;
   const moyenneSout = notees.length ? notees.reduce((n, x) => n + (noteSoutenance(x) ?? 0), 0) / notees.length : 0;
-  const note = (v: number) => <span className={v >= 4 ? "font-semibold text-emerald-700" : v <= 2 ? "font-semibold text-rose-700" : "font-semibold text-slate-800"}>{v}/5</span>;
+  const note = (v: number) => v === 0 ? <span className="text-slate-500">Hors SupStage</span> : <span className={v >= 4 ? "font-semibold text-emerald-700" : v <= 2 ? "font-semibold text-rose-700" : "font-semibold text-slate-800"}>{v}/5</span>;
 
   // Compétences UE 13 observées par le tuteur (0 = non observé, 1 à 4) : un niveau décrit, coloré selon le niveau
   const niveau = (v?: number) => v === undefined ? <span className="text-slate-400">—</span>
     : <span className={v === 0 ? "text-slate-500" : v >= 3 ? "font-semibold text-emerald-700" : v === 2 ? "font-semibold text-amber-800" : "font-semibold text-rose-700"}>{libelleNiveauUE13(v)}</span>;
   const [vue, setVue] = useState<"ue13" | "generale">("ue13");
   const COURT: Record<string, string> = { oral: "Oral", ecrit: "Écrit", information: "Information", equipe: "Coopération", confidentialite: "Confidentialité" };
-  const colsUE13: Colonne<Stage>[] = COMPETENCES_UE13.map((c) => ({ id: `ue13-${c.key}`, titre: COURT[c.key] ?? c.libelle, tri: (st: Stage) => st.evaluation!.ue13?.[c.key] ?? -1, rendu: (st: Stage) => niveau(st.evaluation!.ue13?.[c.key]) }));
+  const colsUE13: Colonne<Stage>[] = COMPETENCES_UE13.map((c) => ({ id: `ue13-${c.key}`, titre: COURT[c.key] ?? c.libelle, tri: (st: Stage) => st.evaluation!.ue13?.[c.key] ?? -1, rendu: (st: Stage) => st.evaluation!.faitEtValide ? (c.key === COMPETENCES_UE13[0].key ? <span className="text-xs text-emerald-700">Hors SupStage</span> : "") : niveau(st.evaluation!.ue13?.[c.key]) }));
   const colsTuteurs: Colonne<Stage>[] = [
     { id: "etu", titre: "Étudiant", mobile: "titre", tri: (st) => nomEtu(st.etudiantId), rendu: (st) => <span className="font-medium text-slate-900">{nomEtu(st.etudiantId)}</span> },
     { id: "stage", titre: "Stage", tri: (st) => st.entreprise, rendu: (st) => <span><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> <span className="text-slate-700">{st.entreprise}</span></span> },
