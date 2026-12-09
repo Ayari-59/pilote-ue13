@@ -2,7 +2,7 @@
 // Les valeurs marquées HYPOTHÈSE sont des paramètres à confirmer dans le texte officiel
 // (arrêté du 4 août 2025 et circulaire nationale d'organisation).
 
-import { LIBELLES_ORGANISATION_DEFAUT, type LibelleFiche } from "./ficheOrganisation";
+import { LIBELLES_ORGANISATION_DEFAUT, partie1Completee, type LibelleFiche } from "./ficheOrganisation";
 import { LIBELLES_PROBLEMATIQUE_DEFAUT } from "./ficheProblematique";
 import type {
   AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme, VersionRapport, StatutValidation, NiveauStage,
@@ -551,6 +551,10 @@ export const pisteChoisie = (e: Etudiant) => ETAPES_PROBLEMATIQUE.indexOf(etapeP
 /** Sujet validé : plan de la Partie 3 validé par l'équipe ; dossiers antérieurs sans plan : piste retenue */
 export const sujetValide = (e: Etudiant) =>
   (e.ficheProblematique?.plan?.length ? e.ficheProblematique.statutPlan === "Validé" : !!pisteRetenue(e));
+
+/** Partie 1, 2e temps (DCG 3) : organisation du 2e stage décrite dans la fiche, ou rapport final déjà remis / validé */
+export const partie1DeuxiemeTemps = (e: Etudiant) =>
+  partie1Completee(e.ficheOrganisation) || versionsAnnee(e).some((v) => v.label === "Définitive") || e.rapport.partie3?.statut === "Validé";
 
 export const ficheRequise = (e: Etudiant) => e.statutInscription === "Inscrit cursus complet";
 
@@ -1148,6 +1152,7 @@ export function etatEcheancePour(s: AppState, e: Etudiant, id: string): EtatEche
     case "d2-2": return etapeProblematique(e) !== "Pistes à proposer" && (e.rapport.problematiques.length >= 3 || etapeProblematique(e) !== "Pistes proposées") ? "fait" : "à faire";
     case "d2-3": return depose(e.rapport.partie1.statut) ? "fait" : "à faire";
     case "d2-4": return depose(e.rapport.partie2.statut) ? "fait" : "à faire";
+    case "d3-0": return partie1DeuxiemeTemps(e) ? "fait" : "à faire";
     case "d3-p": return e.ficheProblematique?.statutPlan === "Validé" || p3Valide ? "fait" : "à faire";
     case "d3-1": return semainesValidees(s, e) >= REGLES.semainesMinimum ? "fait" : "à faire";
     case "d3-2": return versions.length || depose(e.rapport.partie3?.statut) ? "fait" : "à faire";

@@ -9,7 +9,7 @@ import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, preremplirFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
   pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
-  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, problematiqueRetenue, dateClotureDe, partie3Avancee, nbCandidatures } from "@/lib/rules";
+  etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, partie1DeuxiemeTemps, problematiqueRetenue, dateClotureDe, partie3Avancee, nbCandidatures } from "@/lib/rules";
 import type { AppState, Stage, Etudiant, EtiquetteJournal, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, Select, StatutBadge, Textarea, toast, cx } from "@/components/ui";
@@ -229,12 +229,15 @@ function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: numbe
   if (e.promo === "DCG2") return [
     ...(ficheRequise(e) ? [{ libelle: "Fiche Com. Pro", detail: "du stage de DCG 1, déposée début octobre", fait: e.ficheObservation.statut === "Validé" || e.ficheObservation.statut === "Déposé" }] : []),
     ...(alt ? [etapesContrat[0]] : [{ libelle: "Convention", detail: "signée par tous", fait: conv }]),
-    { libelle: "Partie 1", detail: "du rapport validée", fait: e.rapport.partie1.statut === "Validé" },
+    { libelle: "Partie 1", detail: "validée sur l'organisation du 1er stage", fait: e.rapport.partie1.statut === "Validé" },
     { libelle: "Problématique", detail: "piste retenue par l'équipe", fait: pisteChoisie(e) },
     alt ? etapesContrat[1] : { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG2} semaines`, fait: fini },
     { libelle: "Partie 2", detail: "du rapport validée", fait: e.rapport.partie2.statut === "Validé" },
   ];
+  // Partie 1 en deux temps : le stage de DCG 2 ajoute une organisation (ou seulement le service si c'est la même)
   return [
+    { libelle: "Partie 1", detail: e.ficheOrganisation?.memeOrganisation ? "complétée avec le service du 2e stage (même organisation)" : "complétée avec l'organisation du 2e stage", fait: partie1DeuxiemeTemps(e) },
+    { libelle: "Plan", detail: "de la Partie 3 validé par l'équipe", fait: e.ficheProblematique?.statutPlan === "Validé" || e.rapport.partie3?.statut === "Validé" },
     { libelle: `${REGLES.semainesMinimum} semaines`, detail: "justifiées par attestation", fait: semainesValidees(s, e) >= REGLES.semainesMinimum },
     { libelle: "Version déposée", detail: "V1 ou suivante", fait: versionsAnnee(e).length > 0 },
     { libelle: "Version définitive", detail: "déposée", fait: versionsAnnee(e).some((v) => v.label === "Définitive") },
