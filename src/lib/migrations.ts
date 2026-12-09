@@ -251,6 +251,21 @@ function migrerContexteUnique(g: Guide): Guide | null {
   return change ? { ...g, sections, dates } : null;
 }
 
+/** Discours de l'inspection sur l'IA (webinaire, 09/12/2026) : deux lignes ajoutées au guide DCG 3 après la ligne sur la fraude, si elle n'a pas été modifiée */
+function migrerDiscoursIA(g: Guide): Guide | null {
+  if (g.id !== "DCG3") return null;
+  const neuf = GUIDES_INITIAUX.find((x) => x.id === "DCG3")!.sections.find((x) => x.id === "g3-b")!.contenu;
+  const fraude = neuf.find((t) => t.startsWith("Texte officiel (arrêté du 4 août 2025, art. 9)"))!;
+  const ajout = neuf.slice(neuf.indexOf(fraude) + 1, neuf.indexOf(fraude) + 3);
+  let change = false;
+  const sections = g.sections.map((s) => {
+    if (s.id !== "g3-b" || !s.contenu.includes(fraude) || ajout.some((t) => s.contenu.includes(t))) return s;
+    change = true;
+    return { ...s, contenu: s.contenu.flatMap((t) => (t === fraude ? [t, ...ajout] : [t])) };
+  });
+  return change ? { ...g, sections } : null;
+}
+
 /** Guides : renvoie les guides mis à jour et la liste des identifiants modifiés */
 export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies: string[] } {
   const n = actuel(); const modifies: string[] = [];
@@ -261,8 +276,9 @@ export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies:
       const m = migrerPartie1(g) ?? g;
       const m2 = migrerSoutenance(m) ?? m;
       const m3 = migrerContexteUnique(m2) ?? m2;
-      if (m3 !== g || depot) modifies.push(g.id);
-      return m3;
+      const m4 = migrerDiscoursIA(m3) ?? m3;
+      if (m4 !== g || depot) modifies.push(g.id);
+      return m4;
     }
     if (g.id !== "DCG1") return g;
     let change = false;
@@ -280,10 +296,52 @@ export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies:
   return { guides: res, modifies };
 }
 
-/** Cours : séquence « Observer une situation… », séance se1-7 et question q4 */
+/** Préparation de l'oral en deux exercices (webinaire de l'inspection, 09/12/2026) : séquence DCG 3 et séance se2-5 livrées auparavant */
+export const ORAL_AVANT = {
+  objectif: "Construire un exposé clair et réussir l'entretien avec le jury.",
+  seances: {
+    "se3-1": { titre: "Construire l'exposé", objectifs: ["Tenir le temps imparti", "Mettre en valeur la problématique"], notions: ["Structure de l'exposé", "Supports visuels"] },
+    "se3-2": { titre: "L'entretien avec le jury", objectifs: ["Anticiper les questions", "Argumenter"], notions: ["Posture", "Argumentation"] },
+    "se3-3": { titre: "Soutenance blanche : retours et ajustements", objectifs: ["Exploiter la grille d'évaluation"], notions: ["Auto-évaluation"] },
+  } as Record<string, { titre: string; objectifs: string[]; notions: string[] }>,
+  se25: ["Anonymiser l'établissement et les personnes", "Remplir l'Annexe n° 1 « Usage de l'IA » (types A à D)"],
+};
+
+function migrerOral(q: SequenceCours): SequenceCours | null {
+  const neuf = COURS_DEMO.find((x) => x.id === q.id);
+  if (!neuf) return null;
+  let change = false;
+  if (q.id === "sq2-2") {
+    const n25 = neuf.seances.find((x) => x.id === "se2-5")!;
+    const seances = q.seances.map((x) => (x.id === "se2-5" && memes(x.objectifs, ORAL_AVANT.se25) ? (change = true, { ...x, objectifs: [...n25.objectifs] }) : x));
+    return change ? { ...q, seances } : null;
+  }
+  if (q.id !== "sq3-1") return null;
+  const objectif = q.objectif === ORAL_AVANT.objectif ? (change = true, neuf.objectif) : q.objectif;
+  let seances = q.seances.map((x) => {
+    const avant = ORAL_AVANT.seances[x.id];
+    if (!avant || x.titre !== avant.titre || !memes(x.objectifs, avant.objectifs) || !memes(x.notions, avant.notions)) return x;
+    const n = neuf.seances.find((y) => y.id === x.id)!;
+    change = true;
+    return { ...x, titre: n.titre, objectifs: [...n.objectifs], notions: [...n.notions], programme: x.programme };
+  });
+  // nouvelle séance « Exercice 2 » : ajoutée non publiée, à dater et publier par l'équipe
+  if (change && !seances.some((x) => x.id === "se3-4")) {
+    const n34 = structuredClone(neuf.seances.find((x) => x.id === "se3-4")!);
+    const i = seances.findIndex((x) => x.id === "se3-1");
+    seances = [...seances.slice(0, i + 1), { ...n34, publiee: false }, ...seances.slice(i + 1)];
+  }
+  const qcm = change ? [...q.qcm, ...neuf.qcm.filter((x) => (x.id === "q12" || x.id === "q13") && !q.qcm.some((y) => y.id === x.id)).map((x) => structuredClone(x))] : q.qcm;
+  return change ? { ...q, objectif, seances, qcm } : null;
+}
+
+/** Cours : séquence « Observer une situation… », séance se1-7 et question q4 ; préparation de l'oral (sq3-1, se2-5) */
 export function migrerCoursFiche(cours: SequenceCours[]): { cours: SequenceCours[]; modifies: string[] } {
   const n = actuel(); const modifies: string[] = [];
-  const res = cours.map((q) => {
+  const res = cours.map((q0) => {
+    const o = migrerOral(q0);
+    if (o) { modifies.push(q0.id); return o; }
+    const q = q0;
     if (q.id !== "sq1-2") return q;
     let change = false;
     const objectif = ANCIENNES_VERSIONS.some((v) => v.objectif === q.objectif) ? (change = true, n.objectif) : q.objectif;

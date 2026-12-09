@@ -138,6 +138,8 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "g3-b", titre: "Usage de l'IA et anonymisation", contenu: [
         "L'Annexe n° 1 officielle du SIEC « Usage de l'IA » est jointe au début du rapport : usages de type A à D, pages concernées, engagement daté et signé. Elle est obligatoire même sans usage d'IA.",
         "Texte officiel (arrêté du 4 août 2025, art. 9) : l'usage d'une IA générative sans travail personnel d'appropriation constitue une fraude. La charte du SIEC prévoit une note éliminatoire et une convocation devant une commission disciplinaire en cas d'usage frauduleux ou non déclaré.",
+        "Consignes de l'inspection (webinaire DCG, décembre 2026) : l'annexe n° 1 n'est pas évaluée en elle-même, et un usage de l'IA déclaré et approprié n'est pas pénalisé. Il peut au contraire être valorisé à l'oral : le jury interroge toujours la démarche et les outils mobilisés, dont l'IA.",
+        "Remplir l'annexe : un plan construit avec l'IA se déclare en type B, avec les pages du sommaire ; un schéma réalisé avec l'IA se déclare en type A. Les prompts (requêtes saisies) ne sont pas exigés.",
         "Règle de l'établissement : l'établissement de formation est anonymisé dans l'ensemble du rapport (page de garde, en-têtes, remerciements).",
       ] },
       { id: "g3-c", titre: "Entrants directs en DCG 3", hypothese: true, contenu: [

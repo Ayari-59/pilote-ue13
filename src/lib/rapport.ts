@@ -285,7 +285,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
         "Chaque annexe est numérotée, titrée et appelée dans le texte.",
       ],
       blocs: [
-        { id: "ann-ia", titre: "Annexe n° 1 — Usage de l'IA (au début du rapport)", consigne: "Modèle officiel du SIEC : type d'usage (A à D), outil, partie concernée, objet de la requête, usage fait du résultat, puis engagement signé. Trame téléchargeable dans « Guides de ma promotion »." },
+        { id: "ann-ia", titre: "Annexe n° 1 — Usage de l'IA (au début du rapport)", consigne: "Modèle officiel du SIEC : type d'usage (A à D), bref descriptif de l'usage et pages concernées, puis engagement daté et signé. Un plan construit avec l'IA : type B, pages du sommaire ; un schéma réalisé avec l'IA : type A. Les prompts ne sont pas exigés. L'annexe n'est pas évaluée : déclarez tous vos usages, vous pourrez expliquer votre démarche à l'oral. Trame téléchargeable dans « Guides de ma promotion »." },
         { id: "ann-docs", titre: "Annexes suivantes", consigne: "Documents produits ou utilisés pendant le stage, anonymisés, avec un renvoi dans le texte (« voir annexe 3 »)." },
       ],
       erreurs: ["Oublier l'Annexe n° 1 « Usage de l'IA » ou la reléguer en fin de rapport.", "Des annexes jamais citées dans le texte.", "Des documents internes non anonymisés."],
