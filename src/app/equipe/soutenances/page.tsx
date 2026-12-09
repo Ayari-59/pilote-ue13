@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Mic, Wand2, Plus, ClipboardCheck, Printer, Pencil, Trash2, AlertTriangle, Clock, Users, FileText } from "lucide-react";
 import { ouvrirDocument } from "@/lib/documents";
 import { actions, useAppState } from "@/lib/store";
-import { CRITERES_SOUTENANCE, NOTE_MAX_SOUTENANCE, parametresDe, dureeCreneau, controleJury, estEnseignantUE13, formatDate, noteSoutenance, problematiqueRetenue, libelleUE, promoLabel, versionPourSoutenance } from "@/lib/rules";
+import { criteresDeGrille, sousTotauxGrille, parametresDe, dureeCreneau, CRITERES_SOUTENANCE, NOTE_MAX_SOUTENANCE, controleJury, estEnseignantUE13, formatDate, noteSoutenance, problematiqueRetenue, libelleUE, promoLabel, versionPourSoutenance } from "@/lib/rules";
 import type { Soutenance } from "@/lib/types";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, Modal, PageHeader, Select, StatCard, Textarea, toast, cx } from "@/components/ui";
 import { imprimerModale } from "@/components/shared";
@@ -22,14 +22,17 @@ export default function Soutenances() {
   return (
     <div>
       <PageHeader eyebrow="Évaluation pédagogique" icon={Mic} title="Planning des soutenances blanches"
-        subtitle={`Entraînement à l'épreuve : ${parametresDe(s).soutenances.dureeExposeMin} min d'exposé + ${parametresDe(s).soutenances.dureeEntretienMin} min d'entretien (choix de l'établissement). Jury interne : 1 enseignant UE 13 + 1 enseignant d'UE technique, et si possible un professionnel invité, le tuteur pédagogique ne pouvant pas évaluer son propre tutoré.`}
+        subtitle={`Entraînement à l'épreuve en deux exercices : le sujet (${parametresDe(s).soutenances.dureeExposeMin} min de présentation + ${parametresDe(s).soutenances.dureeEntretienMin} min de questions), puis la situation de communication (${parametresDe(s).soutenances.dureeSituationExposeMin} min + ${parametresDe(s).soutenances.dureeSituationQuestionsMin} min). Jury interne : 1 enseignant UE 13 + 1 enseignant d'UE technique, et si possible un professionnel invité, le tuteur pédagogique ne pouvant pas évaluer son propre tutoré.`}
         actions={<>
           <Button variant="secondary" icon={Wand2} disabled={!sansSoutenance.length} onClick={() => setAuto(true)}>Planifier automatiquement ({sansSoutenance.length})</Button>
           <Button icon={Plus} onClick={() => setEdit({ date: parametresDe(s).soutenances.dateDebut, heure: parametresDe(s).soutenances.heureDebut, salle: parametresDe(s).soutenances.salle })}>Ajouter un créneau</Button>
         </>} />
 
       <div className="mb-4">
-        <Callout>À l&apos;examen, la commission réunit <b>un enseignant et un professionnel</b> et l&apos;oral dure <b>une heure au plus</b>, exposé et entretien compris ; les examinateurs peuvent interroger le candidat sur l&apos;ensemble du programme de l&apos;UE 13 (arrêté du 4 août 2025, art. 9 et 10). Invitez un professionnel aux soutenances blanches pour s&apos;en rapprocher.</Callout>
+        <Callout title="Ce que dit l'inspection (webinaire DCG, décembre 2026)">
+          L&apos;oral dure <b>une heure au plus</b> devant une commission d&apos;<b>un enseignant et un professionnel</b> (arrêté du 4 août 2025, art. 9 et 10). Il comprend <b>deux exercices</b> : la présentation d&apos;un sujet lié à au moins une UE du DCG et aux observations du stage (45 min au plus : 15 min + 30 min de questions, <b>15 points</b>), puis la présentation d&apos;une situation de communication professionnelle (15 min au plus : 5 min + 10 min de questions, <b>5 points</b>).
+          Les questions partent du rapport et de la situation présentée : <b>pas de questions décontextualisées ni de questions types</b>. La démarche et les outils mobilisés, dont l&apos;usage de l&apos;IA déclaré dans l&apos;annexe n° 1, sont interrogés à chaque fois. Invitez un professionnel aux soutenances blanches pour vous rapprocher de l&apos;épreuve.
+        </Callout>
       </div>
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <StatCard label="Créneaux planifiés" icon={Clock} value={list.length} />
@@ -115,12 +118,13 @@ function EditModal({ init, onClose }: { init: Partial<Soutenance>; onClose: () =
 }
 
 function AutoModal({ onClose }: { onClose: () => void }) {
-  const par = parametresDe(useAppState()).soutenances;
+  const s = useAppState();
+  const par = parametresDe(s).soutenances;
   const [f, setF] = useState({ date: par.dateDebut, heure: par.heureDebut, salle: par.salle });
   return (
     <Modal open onClose={onClose} title="Planification automatique des soutenances blanches"
       footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={Wand2} onClick={() => { const n = actions.planifierAutomatiquement(f.date, f.heure, f.salle); toast(`${n} créneau(x) généré(s)`); onClose(); }}>Générer</Button></>}>
-      <p className="mb-3 text-sm text-slate-600">Génère un créneau de {par.dureeExposeMin + par.dureeEntretienMin + par.pauseMin} min par étudiant de DCG 3 non planifié, jusqu&apos;à {par.heureFin} puis le jour ouvré suivant (réglages dans Calendrier &amp; échéances). Le jury est composé automatiquement : enseignant UE 13 le moins sollicité + enseignant technique spécialiste de l&apos;UE de la problématique, en excluant le tuteur pédagogique.</p>
+      <p className="mb-3 text-sm text-slate-600">Génère un créneau de {dureeCreneau(parametresDe(s))} min (les deux exercices{par.pauseMin ? " et le battement" : ""}) par étudiant de DCG 3 non planifié, jusqu&apos;à {par.heureFin} puis le jour ouvré suivant (réglages dans Calendrier &amp; échéances). Le jury est composé automatiquement : enseignant UE 13 le moins sollicité + enseignant technique spécialiste de l&apos;UE de la problématique, en excluant le tuteur pédagogique.</p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Date"><Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label="Premier créneau"><Input type="time" value={f.heure} onChange={(e) => setF({ ...f, heure: e.target.value })} /></Field>
@@ -133,22 +137,25 @@ function AutoModal({ onClose }: { onClose: () => void }) {
 function GrilleModal({ id, onClose }: { id: string; onClose: () => void }) {
   const s = useAppState();
   const so = s.soutenances.find((x) => x.id === id);
-  const [crit, setCrit] = useState<Record<string, number>>(so?.grille?.criteres ?? Object.fromEntries(CRITERES_SOUTENANCE.map((c) => [c.key, 0])));
+  const criteres = criteresDeGrille(so?.grille);
+  const max = criteres.reduce((n, c) => n + c.max, 0);
+  const [crit, setCrit] = useState<Record<string, number>>(so?.grille?.criteres ?? Object.fromEntries(criteres.map((c) => [c.key, 0])));
   const [com, setCom] = useState(so?.grille?.commentaire ?? "");
   if (!so) return null;
   const e = s.etudiants.find((x) => x.id === so.etudiantId);
   const total = Object.values(crit).reduce((a, b) => a + b, 0);
-  const blocs = Array.from(new Set(CRITERES_SOUTENANCE.map((c) => c.bloc)));
+  const blocs = Array.from(new Set(criteres.map((c) => c.bloc)));
   return (
     <Modal open onClose={onClose} size="lg" title={`Grille d'entraînement de l'établissement (soutenance blanche) — ${e?.prenom} ${e?.nom}`}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => { actions.enregistrerGrille(so.id, { criteres: crit, commentaire: com }); toast(`Grille enregistrée : ${total}/${NOTE_MAX_SOUTENANCE}`); onClose(); }}>Enregistrer ({total}/{NOTE_MAX_SOUTENANCE})</Button></>}>
-      <Callout tone="amber" title="Grille d'entraînement, pas une grille officielle">Barème propre à l&apos;établissement pour s&apos;entraîner. L&apos;arrêté du 4 août 2025 ne publie aucune grille et ne découpe pas l&apos;oral (1 h au plus) en exposé et entretien : les blocs ci-dessous servent seulement à structurer le retour du jury. La commission peut interroger le candidat sur le programme de l&apos;UE 13.</Callout>
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => { actions.enregistrerGrille(so.id, { criteres: crit, commentaire: com }); toast(`Grille enregistrée : ${total}/${max}`); onClose(); }}>Enregistrer ({total}/{max})</Button></>}>
+      <Callout tone="amber" title="Grille d'entraînement, en attendant la grille officielle">Barème de l&apos;établissement construit sur les consignes de l&apos;inspection (webinaire DCG, décembre 2026) : deux parties, une par exercice (sujet sur 15 points, situation de communication sur 5 points), évaluées par des compétences de forme, d&apos;argumentation et de structuration, d&apos;explicitation. La grille officielle n&apos;est pas encore diffusée. Rappel au jury : pas de questions types ; interrogez systématiquement la démarche et l&apos;usage de l&apos;IA.</Callout>
+      {criteres !== CRITERES_SOUTENANCE && <div className="mt-3"><Callout title="Soutenance notée avec l'ancienne grille">Cette grille a été saisie avant le passage aux deux exercices : elle garde ses critères d&apos;origine.</Callout></div>}
       {blocs.map((b) => (
         <div key={b} className="mt-4">
-          <p className="mb-2 text-xs font-semibold uppercase text-indigo-700">{b}</p>
-          {CRITERES_SOUTENANCE.filter((c) => c.bloc === b).map((c) => (
+          <p className="mb-2 flex justify-between text-xs font-semibold uppercase text-indigo-700"><span>{b}</span><span>{criteres.filter((c) => c.bloc === b).reduce((n, c) => n + (crit[c.key] ?? 0), 0)} / {criteres.filter((c) => c.bloc === b).reduce((n, c) => n + c.max, 0)}</span></p>
+          {criteres.filter((c) => c.bloc === b).map((c) => (
             <div key={c.key} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2">
-              <span className="text-sm text-slate-700">{c.libelle} <span className="text-xs text-slate-500">/ {c.max}</span></span>
+              <span className="text-sm text-slate-700">{c.famille && <Badge>{c.famille}</Badge>} {c.libelle} <span className="text-xs text-slate-500">/ {c.max}</span></span>
               <div className="flex gap-1">
                 {Array.from({ length: c.max * 2 + 1 }, (_, i) => i / 2).map((v) => (
                   <button key={v} type="button" onClick={() => setCrit({ ...crit, [c.key]: v })}
@@ -172,6 +179,8 @@ function SyntheseModal({ id, onClose }: { id: string; onClose: () => void }) {
   const nom = (tid: string) => { const t = s.enseignants.find((x) => x.id === tid); return t ? `${t.prenom} ${t.nom}` : "—"; };
   const pb = e ? problematiqueRetenue(e) : undefined;
   const note = noteSoutenance(so) ?? 0;
+  const criteres = criteresDeGrille(so.grille);
+  const max = criteres.reduce((n, c) => n + c.max, 0) || 20;
   return (
     <Modal open onClose={onClose} size="lg" title="Fiche synthèse — soutenance blanche (grille d'entraînement de l'établissement)"
       footer={<><Button variant="secondary" onClick={onClose}>Fermer</Button><Button icon={Printer} onClick={imprimerModale}>Imprimer / PDF</Button></>}>
@@ -181,7 +190,8 @@ function SyntheseModal({ id, onClose }: { id: string; onClose: () => void }) {
             <p className="text-lg font-semibold">{e?.prenom} {e?.nom}</p>
             <p className="text-slate-500">{e && promoLabel(e.promo)} · UE 13 Communication professionnelle · Session 2027</p>
           </div>
-          <div className="text-right"><p className="text-3xl font-bold text-indigo-700">{note}<span className="text-base text-slate-500"> / {NOTE_MAX_SOUTENANCE}</span></p><p className="text-xs text-slate-500">soit {(note / NOTE_MAX_SOUTENANCE * 20).toFixed(1)} / 20</p></div>
+          <div className="text-right"><p className="text-3xl font-bold text-indigo-700">{note}<span className="text-base text-slate-500"> / {max}</span></p>{max !== 20 && <p className="text-xs text-slate-500">soit {(note / max * 20).toFixed(1)} / 20</p>}
+            <p className="text-xs text-slate-500">{sousTotauxGrille(so.grille).map((x) => `${x.bloc} : ${x.note} / ${x.max}`).join(" · ")}</p></div>
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <p><span className="text-slate-500">Date :</span> {formatDate(so.date)} à {so.heure} — salle {so.salle}</p>
@@ -189,9 +199,9 @@ function SyntheseModal({ id, onClose }: { id: string; onClose: () => void }) {
           {pb && <p className="col-span-2"><span className="text-slate-500">Problématique :</span> {pb.intitule} ({pb.ue} — {libelleUE(pb.ue)})</p>}
         </div>
         <table className="min-w-full border border-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Bloc</th><th className="px-3 py-2">Critère</th><th className="px-3 py-2 text-right">Note</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Exercice</th><th className="px-3 py-2">Compétence</th><th className="px-3 py-2 text-right">Note</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
-            {CRITERES_SOUTENANCE.map((c) => <tr key={c.key}><td className="px-3 py-1.5 text-xs text-slate-500">{c.bloc}</td><td className="px-3 py-1.5">{c.libelle}</td><td className="px-3 py-1.5 text-right font-medium">{so.grille?.criteres[c.key] ?? 0} / {c.max}</td></tr>)}
+            {criteres.map((c) => <tr key={c.key}><td className="px-3 py-1.5 text-xs text-slate-500">{c.bloc}</td><td className="px-3 py-1.5">{c.famille ? <span className="text-xs text-slate-500">{c.famille} · </span> : null}{c.libelle}</td><td className="px-3 py-1.5 text-right font-medium">{so.grille?.criteres[c.key] ?? 0} / {c.max}</td></tr>)}
           </tbody>
         </table>
         <div><p className="mb-1 text-xs font-semibold uppercase text-slate-500">Appréciation du jury</p><p className="rounded-lg border border-slate-200 p-3">{so.grille.commentaire || "—"}</p></div>

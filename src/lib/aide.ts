@@ -191,14 +191,14 @@ export const AIDES: Record<string, Aide> = {
   "/equipe/soutenances": {
     titre: "Soutenances blanches",
     pour: "Équipe pédagogique",
-    objectif: "Planifier les soutenances blanches des DCG 3 avec un jury interne (UE 13 + UE technique, plus un professionnel invité si possible) et noter avec la grille de l'établissement.",
+    objectif: "Planifier les soutenances blanches des DCG 3 avec un jury interne (UE 13 + UE technique, plus un professionnel invité si possible) et noter avec la grille d'entraînement en deux exercices (sujet sur 15, situation de communication sur 5).",
     etapes: [
       "« Planification automatique » : choisissez la date, le premier créneau et la salle, puis « Générer ». Les jurys sont proposés en équilibrant la charge.",
       "Ajustez si besoin avec « Ajouter un créneau », « Modifier » ou « Supprimer ».",
-      "Le jour J, ouvrez la grille d'entraînement de l'établissement et notez chaque critère, puis ajoutez l'appréciation du jury.",
+      "Le jour J, ouvrez la grille d'entraînement de l'établissement et notez chaque compétence des deux exercices, puis ajoutez l'appréciation du jury. Pas de questions types : partez du rapport et de la situation présentée.",
       "« Synthèse » produit la fiche à imprimer ou enregistrer en PDF.",
     ],
-    astuces: ["Les durées (exposé, entretien, battement) se règlent dans Calendrier & échéances."],
+    astuces: ["Les durées des deux exercices (présentation et questions) et le battement se règlent dans Calendrier & échéances."],
   },
   "/equipe/tutorats": {
     titre: "Répartition des tutorats",

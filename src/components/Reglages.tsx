@@ -6,8 +6,8 @@ import Link from "next/link";
 import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen, Lightbulb, Compass } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
-  REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, echeances, formatDate, formatDateHeure, incoherencesRegles,
-  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, MODULES, TEXTES_DEFAUT, VARIABLES_TEXTES, type CleRegle, type MetaRegle,
+  REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, dureeOral, BLOC_SUJET, FAMILLES_COMPETENCE, echeances, formatDate, formatDateHeure, incoherencesRegles,
+  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, MODULES, TEXTES_DEFAUT, VARIABLES_TEXTES, type CleRegle, type CritereSoutenance, type MetaRegle,
 } from "@/lib/rules";
 import { clientBase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
 import { Badge, Button, Callout, Card, Checkbox, Field, Input, Select, Textarea, toast, cx } from "@/components/ui";
@@ -100,7 +100,7 @@ export function CartePeriodes() {
 
 export function CarteSoutenances({ className }: { className?: string }) {
   const p = parametresDe(useAppState());
-  const trop = p.soutenances.dureeExposeMin + p.soutenances.dureeEntretienMin > REGLES.dureeSoutenanceMax;
+  const trop = dureeOral(p) > REGLES.dureeSoutenanceMax;
   return (
     <Card title="Soutenances blanches" icon={Mic} className={className}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -109,14 +109,16 @@ export function CarteSoutenances({ className }: { className?: string }) {
         <Field label="Premier créneau"><Input type="time" value={p.soutenances.heureDebut} onChange={(e) => actions.majParametres((x) => { x.soutenances.heureDebut = e.target.value; })} /></Field>
         <Field label="Fin de journée"><Input type="time" value={p.soutenances.heureFin} onChange={(e) => actions.majParametres((x) => { x.soutenances.heureFin = e.target.value; })} /></Field>
         <Field label="Salle par défaut"><ChampDiffere value={p.soutenances.salle} onCommit={(v) => actions.majParametres((x) => { x.soutenances.salle = v.trim(); })} /></Field>
-        <Field label="Exposé (min)"><ChampDiffere type="number" min={1} value={p.soutenances.dureeExposeMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.dureeExposeMin = entier(v, 1); })} /></Field>
-        <Field label="Entretien (min)"><ChampDiffere type="number" min={0} value={p.soutenances.dureeEntretienMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.dureeEntretienMin = entier(v); })} /></Field>
+        <Field label="Sujet : présentation (min)"><ChampDiffere type="number" min={1} value={p.soutenances.dureeExposeMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.dureeExposeMin = entier(v, 1); })} /></Field>
+        <Field label="Sujet : questions (min)"><ChampDiffere type="number" min={0} value={p.soutenances.dureeEntretienMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.dureeEntretienMin = entier(v); })} /></Field>
+        <Field label="Situation : présentation (min)"><ChampDiffere type="number" min={0} value={p.soutenances.dureeSituationExposeMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.dureeSituationExposeMin = entier(v); })} /></Field>
+        <Field label="Situation : questions (min)"><ChampDiffere type="number" min={0} value={p.soutenances.dureeSituationQuestionsMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.dureeSituationQuestionsMin = entier(v); })} /></Field>
         <Field label="Battement entre créneaux (min)"><ChampDiffere type="number" min={0} value={p.soutenances.pauseMin} onCommit={(v) => actions.majParametres((x) => { x.soutenances.pauseMin = entier(v); })} /></Field>
       </div>
-      {trop && <div className="mt-3"><Callout tone="amber" icon={AlertTriangle}>Exposé et entretien durent {p.soutenances.dureeExposeMin + p.soutenances.dureeEntretienMin} min, au-delà de la durée maximale de l&apos;épreuve ({REGLES.dureeSoutenanceMax} min).</Callout></div>}
+      {trop && <div className="mt-3"><Callout tone="amber" icon={AlertTriangle}>Les deux exercices durent {dureeOral(p)} min, au-delà de la durée maximale de l&apos;épreuve ({REGLES.dureeSoutenanceMax} min).</Callout></div>}
       <p className="mt-3 text-xs text-slate-500">
         Créneau de <b>{dureeCreneau(p)} min</b>. La planification automatique part du {formatDate(p.soutenances.dateDebut)} à {p.soutenances.heureDebut} et passe au jour ouvré suivant après {p.soutenances.heureFin}.
-        Le découpage exposé / entretien est un choix de l&apos;établissement : le texte officiel fixe seulement une durée de {REGLES.dureeSoutenanceMax} min au plus (arrêté du 4 août 2025, art. 10).
+        Valeurs par défaut issues du webinaire de l&apos;inspection DCG (décembre 2026) : sujet 15 + 30 min, situation de communication 5 + 10 min, soit {REGLES.dureeSoutenanceMax} min au plus (arrêté du 4 août 2025, art. 10).
       </p>
     </Card>
   );
@@ -372,14 +374,17 @@ export function ListesReference() {
         ligne={(x, maj, i) => <LigneLibelleFiche x={x} maj={maj} i={i} fiche="problématique" />} />
 
       <EditeurListe nom="criteres" titre="Grille d'entraînement de l'établissement (soutenance blanche)" icon={Award} enVigueur={l.criteres} reference={ref.criteres}
-        description={<>Critères, blocs et points. Total actuel de la grille : <b>{l.criteres.reduce((a, c) => a + c.max, 0)} points</b>. Aucune grille nationale n&apos;est publiée : cette grille est celle de l&apos;établissement.</>}
-        nouvel={() => ({ key: cleNouvelle("c"), libelle: "", bloc: "Entretien", max: 2 })}
+        description={<>Critères, exercice (bloc), famille de compétences et points. Total actuel de la grille : <b>{l.criteres.reduce((a, c) => a + c.max, 0)} points</b>. Grille de référence construite sur le webinaire de l&apos;inspection (sujet sur 15, situation de communication sur 5) ; la grille officielle n&apos;est pas encore diffusée.</>}
+        nouvel={(): CritereSoutenance => ({ key: cleNouvelle("c"), libelle: "", bloc: BLOC_SUJET, max: 2 })}
         verifier={(b) => b.some((x) => !x.libelle.trim() || !x.bloc.trim()) ? "Chaque critère doit avoir un libellé et un bloc." : b.some((x) => !(x.max >= 1 && x.max <= 100)) ? "Les points vont de 1 à 100." : null}
         avertissement={<p className="text-xs text-slate-500">Les grilles déjà saisies gardent leurs points ; la nouvelle grille s&apos;applique aux prochaines saisies.</p>}
         ligne={(x, maj, i) => (
-          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_9rem_6rem]">
+          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_11rem_9rem_6rem]">
             <Input aria-label={`Critère ${i + 1}`} value={x.libelle} placeholder="Critère" onChange={(e) => maj({ ...x, libelle: e.target.value })} />
-            <Input aria-label={`Bloc du critère ${i + 1}`} value={x.bloc} placeholder="Bloc (Exposé…)" onChange={(e) => maj({ ...x, bloc: e.target.value })} />
+            <Input aria-label={`Bloc du critère ${i + 1}`} value={x.bloc} placeholder="Exercice (bloc)" onChange={(e) => maj({ ...x, bloc: e.target.value })} />
+            <Select aria-label={`Famille du critère ${i + 1}`} value={x.famille ?? ""} onChange={(e) => maj({ ...x, famille: (e.target.value || undefined) as typeof x.famille })}>
+              <option value="">Famille —</option>{FAMILLES_COMPETENCE.map((f) => <option key={f.id} value={f.id}>{f.id}</option>)}
+            </Select>
             <div className="flex items-center gap-1.5"><Input aria-label={`Points du critère ${i + 1}`} type="number" min={1} max={100} value={x.max} onChange={(e) => maj({ ...x, max: Math.round(Number(e.target.value) || 0) })} /><span className="text-xs text-slate-500">pts</span></div>
           </div>
         )} />

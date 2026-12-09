@@ -5,7 +5,7 @@
 import { LIBELLES_ORGANISATION_DEFAUT, partie1Completee, type LibelleFiche } from "./ficheOrganisation";
 import { LIBELLES_PROBLEMATIQUE_DEFAUT } from "./ficheProblematique";
 import type {
-  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, RoleSignataire, TypeContrat, TypeOrganisme, VersionRapport, StatutValidation, NiveauStage,
+  AppState, Parametres, Derogation, ListesEtablissement, NomListe, ModuleOptionnel, IdentiteEtablissement, TextesEtablissement, GuideId, Etudiant, Stage, Enseignant, UE, Promo, Soutenance, GrilleSoutenance, RoleSignataire, TypeContrat, TypeOrganisme, VersionRapport, StatutValidation, NiveauStage,
 } from "./types";
 
 // --------------------------------------------------------------------------------------
@@ -82,8 +82,12 @@ export const REGLES = {
   ...REGLES_TEXTE,
   semainesParStage: { DCG1: REGLES_TEXTE.semainesDCG1, DCG2: REGLES_TEXTE.semainesDCG2 } as Record<string, number>,
   // durées par défaut des soutenances blanches (réglables dans les paramètres de l'établissement)
+  // webinaire de l'inspection DCG (décembre 2026) : exercice 1, sujet = 15 min de présentation + 30 min de questions ;
+  // exercice 2, situation de communication = 5 min de présentation + 10 min de questions
   dureeExposeMin: 15,
-  dureeEntretienMin: 45,
+  dureeEntretienMin: 30,
+  dureeSituationExposeMin: 5,
+  dureeSituationQuestionsMin: 10,
 };
 
 /** Nettoie un jeu de règles venu de la base : seules les clés connues et les nombres valides sont gardés */
@@ -132,7 +136,8 @@ export function listesValides(l?: ListesEtablissement) {
   });
   const organisation = libelles(LIBELLES_ORGANISATION_DEFAUT, l?.organisation);
   const problematique = libelles(LIBELLES_PROBLEMATIQUE_DEFAUT, l?.problematique);
-  const criteres = (l?.criteres?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 160), bloc: texte(x?.bloc, 60) || "Entretien", max: Math.round(Number(x?.max)) }))
+  const criteres = (l?.criteres?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 160), bloc: texte(x?.bloc, 60) || BLOC_SUJET, max: Math.round(Number(x?.max)),
+      famille: FAMILLES_COMPETENCE.some((f) => f.id === x?.famille) ? x?.famille as FamilleCompetence : undefined }))
     .filter((x) => x.key && x.libelle && x.max >= 1 && x.max <= 100);
   const objets = (l?.objetsEntretien?.valeurs ?? []).map((x) => texte(x, 80)).filter(Boolean);
   const competences = (l?.competencesUE13?.valeurs ?? []).map((x) => ({ key: texte(x?.key, 40), libelle: texte(x?.libelle, 120), observable: texte(x?.observable, 300) })).filter((x) => x.key && x.libelle);
@@ -414,10 +419,33 @@ export function avancementFiche(f: object, strict = false) {
 }
 
 
-// Grille de l'établissement (aucune grille nationale n'est publiée) : 20 points. Le critère « programme » reflète
-// l'article 10 de l'arrêté du 4 août 2025 : la commission peut interroger le candidat sur le programme de l'UE 13.
-export interface CritereSoutenance { key: string; libelle: string; bloc: string; max: number }
+// Grille d'entraînement de l'établissement, alignée sur le webinaire de l'inspection DCG (décembre 2026) : l'oral comprend
+// deux exercices notés séparément, le sujet (15 points) puis la situation de communication (5 points), et chaque partie
+// est évaluée par des compétences de forme, d'argumentation et de structuration, d'explicitation. La compétence
+// « expliciter la démarche et les outils, dont l'IA » est systématiquement interrogée par le jury. La grille officielle
+// n'est pas encore diffusée : celle-ci sera réalignée dès sa publication.
+export type FamilleCompetence = "Forme" | "Argumentation" | "Explicitation";
+export const FAMILLES_COMPETENCE: { id: FamilleCompetence; libelle: string }[] = [
+  { id: "Forme", libelle: "Forme : normes de communication, valorisation du rapport" },
+  { id: "Argumentation", libelle: "Argumentation et structuration de la pensée : plan, concepts, exposé" },
+  { id: "Explicitation", libelle: "Explicitation : maîtrise des concepts, réponses au jury" },
+];
+export interface CritereSoutenance { key: string; libelle: string; bloc: string; max: number; famille?: FamilleCompetence }
+export const BLOC_SUJET = "Exercice 1 — Sujet";
+export const BLOC_SITUATION = "Exercice 2 — Situation de communication";
 export const CRITERES_SOUTENANCE_DEFAUT: CritereSoutenance[] = [
+  { key: "s-normes", libelle: "Respecter les normes de communication écrite (présentation, orthographe, nombre de pages)", bloc: BLOC_SUJET, famille: "Forme", max: 3 },
+  { key: "s-valoriser", libelle: "Valoriser le rapport à l'oral (support, expression, gestion du temps)", bloc: BLOC_SUJET, famille: "Forme", max: 2 },
+  { key: "s-structurer", libelle: "Structurer l'exposé et le plan", bloc: BLOC_SUJET, famille: "Argumentation", max: 2 },
+  { key: "s-concepts", libelle: "Mobiliser les concepts de l'UE du DCG au service du sujet", bloc: BLOC_SUJET, famille: "Argumentation", max: 3 },
+  { key: "s-maitrise", libelle: "Maîtriser les concepts et répondre au jury", bloc: BLOC_SUJET, famille: "Explicitation", max: 3 },
+  { key: "s-demarche", libelle: "Expliciter la démarche méthodologique et les outils mobilisés, dont l'usage de l'IA (annexe n° 1)", bloc: BLOC_SUJET, famille: "Explicitation", max: 2 },
+  { key: "c-presenter", libelle: "Présenter la situation de façon claire et contextualisée", bloc: BLOC_SITUATION, famille: "Forme", max: 1 },
+  { key: "c-analyser", libelle: "Analyser la situation avec les concepts de l'UE 13", bloc: BLOC_SITUATION, famille: "Argumentation", max: 2 },
+  { key: "c-justifier", libelle: "Justifier l'analyse et les préconisations face au jury", bloc: BLOC_SITUATION, famille: "Explicitation", max: 2 },
+];
+/** Grille utilisée jusqu'au 9 décembre 2026 (blocs Exposé / Entretien) : sert à relire les soutenances déjà notées */
+export const CRITERES_SOUTENANCE_V1: CritereSoutenance[] = [
   { key: "structure", libelle: "Structure et clarté de l'exposé", bloc: "Exposé", max: 3 },
   { key: "oral", libelle: "Communication orale et non verbale", bloc: "Exposé", max: 2 },
   { key: "temps", libelle: "Gestion du temps et supports", bloc: "Exposé", max: 2 },
@@ -740,7 +768,7 @@ export const PARAMETRES_DEFAUT: Parametres = {
   delaiAlerteConvention: DELAI_ALERTE_CONVENTION,
   delaiRappelEcheance: 14,
   periodesStage: { DCG1: { debut: "2027-06-07", fin: "2027-06-25" }, DCG2: { debut: "2027-06-07", fin: "2027-07-09" } },
-  soutenances: { dateDebut: "2026-11-24", dateFin: "2026-12-10", heureDebut: "09:00", heureFin: "17:00", salle: "B204", dureeExposeMin: REGLES.dureeExposeMin, dureeEntretienMin: REGLES.dureeEntretienMin, pauseMin: 0 },
+  soutenances: { dateDebut: "2026-11-24", dateFin: "2026-12-10", heureDebut: "09:00", heureFin: "17:00", salle: "B204", dureeExposeMin: REGLES.dureeExposeMin, dureeEntretienMin: REGLES.dureeEntretienMin, dureeSituationExposeMin: REGLES.dureeSituationExposeMin, dureeSituationQuestionsMin: REGLES.dureeSituationQuestionsMin, pauseMin: 0 },
   visites: { maxParEnseignant: 0, consignes: [] },
   alternance: { premierEntretienJours: 60, intervalleEntretiensJours: 90 },
 };
@@ -766,14 +794,23 @@ export function parametresDe(s: AppState): Parametres {
   return {
     ...PARAMETRES_DEFAUT, ...p,
     periodesStage: { ...PARAMETRES_DEFAUT.periodesStage, ...p.periodesStage },
-    soutenances: { ...PARAMETRES_DEFAUT.soutenances, ...p.soutenances },
+    soutenances: soutenancesAJour({ ...PARAMETRES_DEFAUT.soutenances, ...p.soutenances }, p.soutenances),
     visites: { ...PARAMETRES_DEFAUT.visites, ...p.visites },
     alternance: { ...ALTERNANCE_DEFAUT, ...p.alternance },
   };
 }
 /** UE proposées pour la problématique de la Partie 3 : UE techniques, plus l'UE 13 si l'établissement l'autorise */
 export const uesProblematique = (s: AppState) => UES.filter((u) => u.technique || (u.code === "UE 13" && !!parametresDe(s).ue13EnPartie3));
-export const dureeCreneau = (p: Parametres) => p.soutenances.dureeExposeMin + p.soutenances.dureeEntretienMin + p.soutenances.pauseMin;
+/** Réglages enregistrés avant le découpage en deux exercices : l'ancien défaut (15 + 45 min) devient 15 + 30 min,
+ *  pour laisser les 15 min de l'exercice 2 ; un découpage choisi par l'établissement est gardé tel quel. */
+function soutenancesAJour(fus: Parametres["soutenances"], brut?: Partial<Parametres["soutenances"]>): Parametres["soutenances"] {
+  if (brut && brut.dureeSituationExposeMin === undefined && brut.dureeExposeMin === 15 && brut.dureeEntretienMin === 45) return { ...fus, dureeEntretienMin: 30 };
+  return fus;
+}
+/** Durée de l'oral, exercice 1 (sujet) + exercice 2 (situation de communication) */
+export const dureeOral = (p: Parametres) =>
+  p.soutenances.dureeExposeMin + p.soutenances.dureeEntretienMin + p.soutenances.dureeSituationExposeMin + p.soutenances.dureeSituationQuestionsMin;
+export const dureeCreneau = (p: Parametres) => dureeOral(p) + p.soutenances.pauseMin;
 
 /** Décale une date ISO (AAAA-MM-JJ) d'un nombre d'années, en gardant le 28/02 pour un 29/02 */
 export function decalerAnnee(iso: string, n = 1): string {
@@ -958,6 +995,23 @@ export function proposerJury(s: AppState, etudiantId: string, chargeJury: Map<st
 
 export const noteSoutenance = (sout: Soutenance) =>
   sout.grille ? Object.values(sout.grille.criteres).reduce((a, b) => a + b, 0) : null;
+
+/** Critères avec lesquels une grille a été saisie : la grille en vigueur, sinon l'ancienne grille Exposé / Entretien
+ *  (soutenances notées avant le 9 décembre 2026), sinon des critères reconstitués à partir des clés enregistrées. */
+export function criteresDeGrille(g?: GrilleSoutenance): CritereSoutenance[] {
+  const cles = g ? Object.keys(g.criteres) : [];
+  if (!cles.length || cles.every((k) => CRITERES_SOUTENANCE.some((c) => c.key === k))) return CRITERES_SOUTENANCE;
+  if (cles.every((k) => CRITERES_SOUTENANCE_V1.some((c) => c.key === k))) return CRITERES_SOUTENANCE_V1;
+  return cles.map((k) => CRITERES_SOUTENANCE.find((c) => c.key === k) ?? CRITERES_SOUTENANCE_V1.find((c) => c.key === k) ?? { key: k, libelle: k, bloc: "Grille précédente", max: 0 });
+}
+/** Points obtenus et maximum par bloc (exercice) d'une grille saisie */
+export function sousTotauxGrille(g: GrilleSoutenance) {
+  const crit = criteresDeGrille(g);
+  return Array.from(new Set(crit.map((c) => c.bloc))).map((bloc) => {
+    const cs = crit.filter((c) => c.bloc === bloc);
+    return { bloc, note: cs.reduce((n, c) => n + (g.criteres[c.key] ?? 0), 0), max: cs.reduce((n, c) => n + c.max, 0) };
+  });
+}
 
 // --------------------------------------------------------------------------------------
 // Utilitaires
