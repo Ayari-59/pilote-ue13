@@ -73,7 +73,8 @@ export default function ParcoursDCG1() {
                       <span className="font-medium text-slate-700">{t === "cv" ? "Curriculum vitae" : "Lettre de motivation"}</span>
                       <span className="text-xs text-slate-500">{e[t].fichier ? <><LienDocument doc={e[t]} /> · {formatDate(e[t].dateDepot)}</> : "Aucun fichier"}</span>
                     </div>
-                    <ValidationControl statut={e[t].statut} commentaire={e[t].commentaire} onValidate={valider(e, t)} />
+                    <ValidationControl statut={e[t].statut} commentaire={e[t].commentaire} onValidate={valider(e, t)} faitEtValide={e[t].faitEtValide}
+                      onFaitEtValide={() => { actions.faitEtValide({ type: t, etudiantId: e.id }, "l'équipe pédagogique"); toast(`${t === "cv" ? "CV" : "Lettre de motivation"} de ${e.prenom} ${e.nom} : fait et validé`); }} />
                   </div>
                 ))}
               </div>

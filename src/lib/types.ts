@@ -19,6 +19,7 @@ export interface DocumentDepose {
   dateDepot?: string;
   commentaire?: string;
   valideLe?: string;
+  faitEtValide?: FaitEtValide; // validé hors SupStage (reprise en cours d'année), sans fichier
 }
 
 export type UE =
@@ -176,6 +177,7 @@ export interface Stage {
   visaConfidentialite: boolean;
   visaConfidentialiteDate?: string;
   visaFaitEtValide?: FaitEtValide; // visa donné hors SupStage, enregistré par l'équipe
+  horsSupStage?: FaitEtValide; // stage d'une année antérieure, fait et validé avant SupStage (reprise en cours d'année)
   visite?: VisiteStage;
   contrat?: ContratAlternance; // présent : alternant (contrat signé à la place de la convention de stage)
   entretiens?: EntretienSuivi[]; // suivi de l'alternant au fil de l'année
