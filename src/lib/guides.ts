@@ -143,8 +143,9 @@ export const GUIDES_INITIAUX: Guide[] = [
         "Admis parallèle — Rattrapage P1/P2 : réalisation d'un stage de mise à niveau et production accélérée des Parties 1 et 2 (fiche d'observation réalisée pendant ce stage).",
       ] },
       { id: "g3-d", titre: "Soutenance", contenu: [
-        "Texte officiel (arrêté du 4 août 2025, art. 9 et 10) : épreuve orale d'1 heure maximum devant une commission composée d'un enseignant et d'un professionnel, qui peut interroger le candidat sur le programme de l'UE 13.",
-        "Règle de l'établissement : 15 minutes d'exposé suivies de 45 minutes d'entretien.",
+        "Texte officiel (arrêté du 4 août 2025, art. 9 et 10) : épreuve orale d'1 heure maximum devant une commission composée d'un enseignant et d'un professionnel.",
+        "Consignes de l'inspection (webinaire DCG, décembre 2026) : deux exercices distincts. Exercice 1 : présentation d'un sujet en rapport avec au moins une UE du DCG et les observations du stage, 45 minutes au plus (15 min de présentation, 30 min de questions), sur 15 points. Exercice 2 : présentation d'une situation de communication professionnelle, 15 minutes au plus (5 min de présentation, 10 min de questions), sur 5 points.",
+        "Les questions du jury partent du rapport et de la situation présentée : pas de questions décontextualisées ni de questions types. Le jury interroge systématiquement la démarche méthodologique et les outils mobilisés, dont l'usage de l'IA déclaré dans l'annexe n° 1.",
         "Soutenance blanche : un enseignant d'UE 13 et un enseignant d'UE technique, rejoints si possible par un professionnel invité ; le tuteur pédagogique de l'étudiant ne siège pas dans son jury.",
       ] },
     ],

@@ -712,7 +712,7 @@ export const actions = {
       const jury = proposerJury(s, e.id, charge);
       charge.set(jury.juryUE13Id, (charge.get(jury.juryUE13Id) ?? 0) + 1);
       charge.set(jury.juryTechniqueId, (charge.get(jury.juryTechniqueId) ?? 0) + 1);
-      // créneau = exposé + entretien + pause (paramètres) ; au-delà de l'heure de fin, on passe au jour ouvré suivant
+      // créneau = exercice 1 (sujet) + exercice 2 (situation) + pause (paramètres) ; au-delà de l'heure de fin, on passe au jour ouvré suivant
       const parJour = Math.max(1, Math.floor((hf * 60 + mf - (h * 60 + m)) / creneau));
       const minutes = h * 60 + m + (i % parJour) * creneau;
       const heure = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;

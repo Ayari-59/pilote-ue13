@@ -570,7 +570,8 @@ export interface Parametres {
   periodesStage: Record<"DCG1" | "DCG2", PeriodeStage>;
   soutenances: {
     dateDebut: string; dateFin: string; heureDebut: string; heureFin: string; salle: string;
-    dureeExposeMin: number; dureeEntretienMin: number; pauseMin: number;
+    /** exercice 1 (sujet) : présentation puis questions ; exercice 2 (situation de communication) : présentation puis questions */
+    dureeExposeMin: number; dureeEntretienMin: number; dureeSituationExposeMin: number; dureeSituationQuestionsMin: number; pauseMin: number;
   };
   visites: {
     /** nombre maximal de visites confiées à un même enseignant (0 = sans limite) */
@@ -625,7 +626,7 @@ export interface ListesEtablissement {
   rubriques?: ListeEtablissement<{ key: string; titre: string; aide: string }>;
   organisation?: ListeEtablissement<{ key: string; titre: string; aide: string }>; // fiche « Mon organisation et mes missions »
   problematique?: ListeEtablissement<{ key: string; titre: string; aide: string }>; // fiche « Thème et problématique »
-  criteres?: ListeEtablissement<{ key: string; libelle: string; bloc: string; max: number }>;
+  criteres?: ListeEtablissement<{ key: string; libelle: string; bloc: string; max: number; famille?: string }>;
   objetsEntretien?: ListeEtablissement<string>;
   competencesUE13?: ListeEtablissement<{ key: string; libelle: string; observable: string }>; // évaluation du tuteur et auto-positionnement
 }

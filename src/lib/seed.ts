@@ -374,7 +374,7 @@ const candidatures: Candidature[] = [
 ];
 
 const soutenances: Soutenance[] = [
-  { id: "so1", etudiantId: "e13", date: "2026-11-24", heure: "09:00", salle: "B204", juryUE13Id: "t2", juryTechniqueId: "t4", grille: { criteres: { structure: 4, oral: 3, temps: 2, problematique: 3, analyse: 3, argumentation: 2, posture: 2 }, commentaire: "Exposé maîtrisé et bien rythmé. Approfondir les limites de la démarche dans la Partie 3.", date: "2026-11-24" } },
+  { id: "so1", etudiantId: "e13", date: "2026-11-24", heure: "09:00", salle: "B204", juryUE13Id: "t2", juryTechniqueId: "t4", grille: { criteres: { "s-normes": 3, "s-valoriser": 2, "s-structurer": 2, "s-concepts": 2, "s-maitrise": 2, "s-demarche": 1, "c-presenter": 1, "c-analyser": 2, "c-justifier": 1 }, commentaire: "Sujet : exposé maîtrisé et bien rythmé ; approfondir les limites de la démarche et préciser l'usage de l'IA déclaré dans l'annexe n° 1. Situation : analyse juste, préconisations à mieux justifier.", date: "2026-11-24" } },
   { id: "so2", etudiantId: "e14", date: "2026-12-08", heure: "10:00", salle: "B204", juryUE13Id: "t1", juryTechniqueId: "t3" },
   { id: "so3", etudiantId: "e16", date: "2026-12-08", heure: "11:00", salle: "B204", juryUE13Id: "t1", juryTechniqueId: "t4" },
 ];

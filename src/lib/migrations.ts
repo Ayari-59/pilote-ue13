@@ -188,13 +188,40 @@ function migrerDepotFiche(g: Guide): Guide | null {
   return null;
 }
 
+/** Soutenance en deux exercices (webinaire de l'inspection, 09/12/2026) : lignes livrées auparavant dans le guide DCG 3 */
+export const SOUTENANCE_AVANT = [
+  "Texte officiel (arrêté du 4 août 2025, art. 9 et 10) : épreuve orale d'1 heure maximum devant une commission composée d'un enseignant et d'un professionnel, qui peut interroger le candidat sur le programme de l'UE 13.",
+  "Règle de l'établissement : 15 minutes d'exposé suivies de 45 minutes d'entretien.",
+] as const;
+
+function migrerSoutenance(g: Guide): Guide | null {
+  if (g.id !== "DCG3") return null;
+  const neuf = GUIDES_INITIAUX.find((x) => x.id === "DCG3")!.sections.find((x) => x.id === "g3-d")!.contenu;
+  let change = false;
+  const sections = g.sections.map((s) => {
+    if (s.id !== "g3-d") return s;
+    const contenu = s.contenu.flatMap((t) => {
+      if (t === SOUTENANCE_AVANT[0]) { change = true; return [neuf[0]]; }
+      if (t === SOUTENANCE_AVANT[1]) { change = true; return [neuf[1], neuf[2]]; }
+      return [t];
+    });
+    return { ...s, contenu };
+  });
+  return change ? { ...g, sections } : null;
+}
+
 /** Guides : renvoie les guides mis à jour et la liste des identifiants modifiés */
 export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies: string[] } {
   const n = actuel(); const modifies: string[] = [];
   const res = guides.map((g0) => {
     const g = migrerDepotFiche(g0) ?? g0;
     const depot = g !== g0;
-    if (g.id === "DCG2" || g.id === "DCG3") { const m = migrerPartie1(g); if (m || depot) modifies.push(g.id); return m ?? g; }
+    if (g.id === "DCG2" || g.id === "DCG3") {
+      const m = migrerPartie1(g) ?? g;
+      const m2 = migrerSoutenance(m) ?? m;
+      if (m2 !== g || depot) modifies.push(g.id);
+      return m2;
+    }
     if (g.id !== "DCG1") return g;
     let change = false;
     const sections = g.sections.map((s) => {
