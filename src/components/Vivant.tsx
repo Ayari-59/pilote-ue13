@@ -159,7 +159,7 @@ export function FriseParcours({ etapes }: { etapes: EtapeParcours[] }) {
               )}
             </span>
             <span className="min-w-0 sm:mt-2.5 sm:pr-3">
-              <span className="block text-sm font-bold text-nuit-900">{e.libelle}</span>
+              <span lang="fr" className="block hyphens-auto break-words text-sm font-bold text-nuit-900">{e.libelle}</span>
               <span className={cx("block text-xs", etat === "encours" ? "font-semibold text-indigo-700" : "text-slate-500")}>
                 {etat === "fait" ? "Fait · " : etat === "encours" ? "En cours · " : "À venir · "}{e.detail}
               </span>

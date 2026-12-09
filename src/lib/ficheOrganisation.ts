@@ -104,3 +104,9 @@ export function avancementFicheOrganisation(f?: FicheOrganisation, deuxStages = 
     total1: attendus1.length,
     vide: !CHAMPS_ORGANISATION.some((c) => (f?.[c.key] ?? "").trim()) && !rempli2 && !(f?.missions ?? []).length };
 }
+
+/** Partie 1, 2e temps (DCG 3) : l'organisation du 2e stage est décrite dans la fiche (seulement le 1.3 si c'est la même) */
+export function partie1Completee(f?: FicheOrganisation) {
+  const av = avancementFicheOrganisation(f, true);
+  return av.total2 > 0 && av.champs2 >= av.total2;
+}
