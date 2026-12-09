@@ -98,21 +98,24 @@ export const COURS_DEMO: SequenceCours[] = [
     id: "sq2-2", promo: "DCG2", titre: "Rédiger le rapport : règles et conformité", objectif: "Respecter la structure, l'anonymisation et la charte des usages de l'IA.",
     seances: [
       s("se2-4", "Partie 1 : présenter l'organisation et les missions", "2027-01-14", ["Présenter sans paraphraser le site web"], ["Organigramme", "Missions confiées"], { programme: ["2.2.1"], livrable: "rapport" }),
-      s("se2-5", "Anonymisation et charte des usages de l'IA", "2027-02-04", ["Anonymiser l'établissement et les personnes", "Remplir l'Annexe n° 1 « Usage de l'IA » (types A à D)"], ["Anonymisation", "Annexe IA"], { programme: ["2.2.1"], livrable: "charte-ia", supports: [sup("charte", "Annexe n° 1 « Usage de l'IA » (modèle SIEC)", "Document")] }),
+      s("se2-5", "Anonymisation et charte des usages de l'IA", "2027-02-04", ["Anonymiser l'établissement et les personnes", "Remplir l'Annexe n° 1 « Usage de l'IA » (types A à D)", "Déclarer un plan construit avec l'IA (type B, pages du sommaire) et un schéma (type A), sans fournir les prompts"], ["Anonymisation", "Annexe IA"], { programme: ["2.2.1"], livrable: "charte-ia", supports: [sup("charte", "Annexe n° 1 « Usage de l'IA » (modèle SIEC)", "Document")] }),
     ],
     qcm: [
       { id: "q8", enonce: "Où place-t-on l'Annexe n° 1 « Usage de l'IA » ?", choix: ["Après la bibliographie, en fin de rapport", "Au début du rapport, même sans usage de l'IA", "Seulement si l'on a utilisé une IA", "Elle est facultative"], bonne: 1, notion: "Annexe IA" },
     ],
   },
   {
-    id: "sq3-1", promo: "DCG3", titre: "Préparer la soutenance", objectif: "Construire un exposé clair et réussir l'entretien avec le jury.",
+    id: "sq3-1", promo: "DCG3", titre: "Préparer la soutenance", objectif: "Réussir les deux exercices de l'oral : le sujet (45 min, sur 15 points) puis la situation de communication (15 min, sur 5 points).",
     seances: [
-      s("se3-1", "Construire l'exposé", "2026-10-06", ["Tenir le temps imparti", "Mettre en valeur la problématique"], ["Structure de l'exposé", "Supports visuels"], { programme: ["2.2.2"], livrable: "soutenance" }),
-      s("se3-2", "L'entretien avec le jury", "2026-11-17", ["Anticiper les questions", "Argumenter"], ["Posture", "Argumentation"], { programme: ["2.2.2"], livrable: "soutenance" }),
-      s("se3-3", "Soutenance blanche : retours et ajustements", "2026-12-08", ["Exploiter la grille d'évaluation"], ["Auto-évaluation"], { programme: ["2.2.2"], livrable: "soutenance", aFaire: "Relire la grille d'évaluation avant votre passage." }),
+      s("se3-1", "Exercice 1 : présenter son sujet en 15 minutes", "2026-10-06", ["Tenir 15 minutes de présentation", "Mettre en valeur la problématique et les observations du stage"], ["Structure de la présentation", "Supports visuels"], { programme: ["2.2.2"], livrable: "soutenance" }),
+      s("se3-4", "Exercice 2 : la situation de communication (5 + 10 min)", "2026-10-20", ["Présenter la situation vécue ou observée en 5 minutes", "Justifier son analyse et ses préconisations pendant 10 minutes de questions"], ["Grille d'analyse d'une situation", "Justification des choix"], { programme: ["2.1", "2.2.2"], livrable: "soutenance" }),
+      s("se3-2", "Exercice 1 : les 30 minutes de questions", "2026-11-17", ["Répondre à des questions qui partent du rapport, sans questions types", "Expliciter sa démarche et ses outils, dont l'usage de l'IA déclaré dans l'annexe n° 1"], ["Argumentation", "Explicitation de la démarche"], { programme: ["2.2.2"], livrable: "soutenance" }),
+      s("se3-3", "Soutenance blanche : retours et ajustements", "2026-12-08", ["Enchaîner les deux exercices en 1 heure au plus", "Exploiter la grille d'évaluation (15 + 5 points)"], ["Auto-évaluation"], { programme: ["2.2.2"], livrable: "soutenance", aFaire: "Relire la grille d'évaluation avant votre passage." }),
     ],
     qcm: [
       { id: "q9", enonce: "Qui compose la commission de l'épreuve officielle de l'UE 13 ?", choix: ["Un enseignant seul", "Un enseignant et un professionnel", "Deux enseignants", "Le tuteur et un enseignant"], bonne: 1, explication: "Arrêté du 4 août 2025, art. 9. L'oral dure une heure au plus.", notion: "Posture" },
+      { id: "q12", enonce: "Combien de temps dure la présentation de la situation de communication (exercice 2) ?", choix: ["5 minutes", "10 minutes", "15 minutes", "30 minutes"], bonne: 0, explication: "Exercice 2 : 5 minutes de présentation puis 10 minutes de questions, sur 5 points (webinaire de l'inspection, décembre 2026).", notion: "Grille d'analyse d'une situation" },
+      { id: "q13", enonce: "À l'oral, le jury vous interroge sur votre usage de l'IA…", choix: ["jamais, l'annexe n° 1 suffit", "toujours : expliciter sa démarche et ses outils, dont l'IA, fait partie des compétences évaluées", "seulement en cas de soupçon de fraude", "pour pénaliser tout usage déclaré"], bonne: 1, explication: "Un usage déclaré et approprié peut être valorisé à l'oral (webinaire de l'inspection, décembre 2026).", notion: "Explicitation de la démarche" },
     ],
   },
 ];
