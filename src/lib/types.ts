@@ -264,6 +264,9 @@ export interface FicheOrganisation {
   // Partie 1 en deux temps : organisation du 2e stage (DCG 2). Les champs ci-dessus décrivent celle du 1er stage.
   memeOrganisation?: boolean; // 2e stage dans la même organisation : seul le 1.3 (service et place) est repris
   organisation2?: Partial<Record<ChampFicheOrganisation, string>>;
+  /** Contexte unique présenté dans le rapport (webinaire de l'inspection, 09/12/2026) : l'organisation où se situe le thème
+   *  ou la situation de communication. Absent : pas encore choisi (ou même organisation pour les deux stages). */
+  contexte?: "stage1" | "stage2";
 }
 export type ChampFicheOrganisation =
   | "formeJuridique" | "secteur" | "effectif" | "chiffreAffaires" | "clientele" | "sources"
@@ -345,7 +348,11 @@ export interface Rapport {
   versions: VersionRapport[];
   annexeCharteIA: boolean; // tableau officiel Charte IA vérifié en annexe 1
   anonymisation: boolean; // établissement de formation anonymisé
+  /** Ordre choisi pour le rapport (la présentation du référentiel n'est pas obligatoire, webinaire de l'inspection) :
+   *  contexte → situation de communication → thème (par défaut) ou contexte → thème → situation de communication */
+  ordre?: OrdreRapport;
 }
+export type OrdreRapport = "situation-theme" | "theme-situation";
 
 export type EtiquetteJournal = "partie1" | "communication" | "problematique";
 export interface EntreeJournal {

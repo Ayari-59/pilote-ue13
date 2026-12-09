@@ -105,8 +105,17 @@ export function avancementFicheOrganisation(f?: FicheOrganisation, deuxStages = 
     vide: !CHAMPS_ORGANISATION.some((c) => (f?.[c.key] ?? "").trim()) && !rempli2 && !(f?.missions ?? []).length };
 }
 
-/** Partie 1, 2e temps (DCG 3) : l'organisation du 2e stage est décrite dans la fiche (seulement le 1.3 si c'est la même) */
+/** Organisation présentée comme contexte du rapport : un seul contexte (webinaire de l'inspection, 09/12/2026).
+ *  Même organisation pour les deux stages : c'est elle. Sinon, le choix de l'élève (indéfini tant qu'il n'a pas choisi). */
+export const contexteRapport = (f?: FicheOrganisation): "stage1" | "stage2" | "meme" | undefined =>
+  f?.memeOrganisation ? "meme" : f?.contexte;
+
+/** Contexte du rapport prêt (DCG 3) : l'organisation retenue est décrite (1.1 à 1.3). Même organisation : le service du
+ *  2e stage (1.3) est repris ; 1er stage : déjà décrit en DCG 2 ; 2e stage : décrit dans la fiche. */
 export function partie1Completee(f?: FicheOrganisation) {
+  const c = contexteRapport(f);
+  if (!c) return false;
   const av = avancementFicheOrganisation(f, true);
+  if (c === "stage1") return av.champs1 >= av.total1;
   return av.total2 > 0 && av.champs2 >= av.total2;
 }

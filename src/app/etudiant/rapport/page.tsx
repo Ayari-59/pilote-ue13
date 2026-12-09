@@ -1,16 +1,17 @@
 "use client";
 import { useState } from "react";
-import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb, Building2 } from "lucide-react";
-import { useAppState } from "@/lib/store";
-import { avancement, partiesDeLAnnee, trameDe, trameWord } from "@/lib/rapport";
+import { FileText, Download, Printer, Route, Info, MessagesSquare, Lightbulb, Building2, ArrowDownUp } from "lucide-react";
+import { actions, useAppState } from "@/lib/store";
+import { avancement, partiesDeLAnnee, trameDe, trameWord, ORDRES_RAPPORT, ordreDe, partiesDansLOrdre } from "@/lib/rapport";
 import { REGLES, contratDe, profilAlternance, libelleUE, pagination, promoLabel, avancementFiche, stagesDe, problematiqueRetenue, etapeProblematique, versionsAnnee, echeanceVersion, joursAvant } from "@/lib/rules";
-import { avancementFicheOrganisation, organisationsDesStages } from "@/lib/ficheOrganisation";
+import { avancementFicheOrganisation, organisationsDesStages, contexteRapport } from "@/lib/ficheOrganisation";
 import { FicheProblematiqueView } from "@/components/FicheProblematique";
 import { avancementFicheProblematique } from "@/lib/ficheProblematique";
 import { FicheOrganisationView } from "@/components/FicheOrganisation";
 import { telechargerDoc } from "@/lib/trames";
-import { Button, Callout, Card, PageHeader, ProgressBar, toast } from "@/components/ui";
+import { Button, Callout, Card, PageHeader, ProgressBar, toast, cx } from "@/components/ui";
 import { FicheObservationView } from "@/components/shared";
+import type { Etudiant } from "@/lib/types";
 import { PartieDetail, SommairePlan } from "@/components/PlanRapport";
 import { DepotRapport } from "@/components/DepotRapport";
 
@@ -50,7 +51,7 @@ export default function RapportEtudiant() {
       <PageHeader eyebrow="Mon espace" icon={FileText} title="Mon rapport de stage"
         subtitle={`Plan balisé du rapport UE 13, consignes et exemples partie par partie, et auto-vérification avant chaque dépôt · ${promoLabel(e.promo)}`}
         actions={<>
-          <Button variant="secondary" icon={Download} onClick={() => { telechargerDoc("trame-rapport-balisee.doc", "Rapport de stage UE 13 — trame balisée", trameWord(trame)); toast("Trame balisée téléchargée (.doc)"); }}>Trame balisée (.doc)</Button>
+          <Button variant="secondary" icon={Download} onClick={() => { telechargerDoc("trame-rapport-balisee.doc", "Rapport de stage UE 13 — trame balisée", trameWord(trame, ordreDe(e))); toast("Trame balisée téléchargée (.doc)"); }}>Trame balisée (.doc)</Button>
           <Button variant="secondary" icon={Printer} onClick={() => window.print()}>Imprimer</Button>
         </>} />
 
@@ -61,7 +62,7 @@ export default function RapportEtudiant() {
           <p className="text-sm text-slate-700">{MESSAGE_ANNEE[e.promo]}</p>
           {profil && <p className="mt-2 text-sm text-violet-800">Vous êtes en alternance ({profil.toLowerCase()}{contrat ? ` chez ${contrat.entreprise}` : ""}) : le rapport garde les mêmes parties et les mêmes limites de pages, mais il s&apos;appuie sur les missions de toute la durée du contrat. Des consignes propres aux alternants sont signalées dans chaque partie.</p>}
           {annee.length > 0 && <div className="mt-3"><ProgressBar value={av.faits} max={av.total} tone={av.pct === 100 ? "emerald" : "indigo"} label={`Auto-vérification : ${av.faits} / ${av.total} points`} /></div>}
-          <p className="mt-3 text-xs text-slate-500">Rapport : {REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie · Partie 1 ≤ {REGLES.pagesMaxP1} p. · Partie 2 ≤ {REGLES.pagesMaxP2} p. · Partie 3 de {REGLES.pagesMinP3} à {REGLES.pagesMaxP3} p.
+          <p className="mt-3 text-xs text-slate-500">Rapport : {REGLES.pagesMaxTotal} pages maximum hors annexes et bibliographie (le respect du nombre de pages est évalué) · repères du référentiel : Partie 1 ≤ {REGLES.pagesMaxP1} p. · Partie 2 ≤ {REGLES.pagesMaxP2} p. · Partie 3 de {REGLES.pagesMinP3} à {REGLES.pagesMaxP3} p.
             {e.rapport.versions.length > 0 && <> · Dernier dépôt : {pag.total} p.</>}</p>
         </Card>
         <Card title="Vos points d'appui" icon={Lightbulb}>
@@ -73,9 +74,11 @@ export default function RapportEtudiant() {
         </Card>
       </div>
 
+      {e.promo !== "DCG1" && <OrdreRapportCard e={e} contexte={contexteRapport(e.ficheOrganisation)} />}
+
       <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
         <Card title="Plan du rapport" icon={FileText} padded={false} className="self-start lg:sticky lg:top-4">
-          <div className="p-2"><SommairePlan parties={trame.parties} actif={partie?.id ?? ""} onChoisir={setActif} etudiant={e} annee={new Set(annee.map((p) => p.id))} /></div>
+          <div className="p-2"><SommairePlan parties={partiesDansLOrdre(trame, ordreDe(e))} actif={partie?.id ?? ""} onChoisir={setActif} etudiant={e} annee={new Set(annee.map((p) => p.id))} /></div>
         </Card>
         <div className="min-w-0 space-y-4">
           {partie ? <PartieDetail key={`${e.id}-${partie.id}`} partie={partie} etudiant={e} alternant={!!profil} /> : <Callout icon={Info}>Aucun plan n&apos;est défini pour le moment.</Callout>}
@@ -106,5 +109,30 @@ export default function RapportEtudiant() {
       </div>
       {depot && !depotEnTete && <div className="mt-5">{depot}</div>}
     </div>
+  );
+}
+
+/** Choix de l'ordre du rapport et rappel du contexte unique (webinaire de l'inspection DCG, décembre 2026) */
+function OrdreRapportCard({ e, contexte }: { e: Etudiant; contexte?: "stage1" | "stage2" | "meme" }) {
+  const ordre = ordreDe(e);
+  return (
+    <Card className="mb-5" title="Présentation de mon rapport" icon={ArrowDownUp}
+      subtitle="Le plan en trois parties du référentiel est une suggestion : il n'est pas obligatoire">
+      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Ordre du rapport">
+        {ORDRES_RAPPORT.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={ordre === o.id}
+            onClick={() => { if (ordre !== o.id) { actions.choisirOrdreRapport(e.id, o.id); toast("Ordre du rapport enregistré"); } }}
+            className={cx("rounded-lg border px-3 py-2 text-left text-sm transition", ordre === o.id ? "border-indigo-600 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")}>
+            <span className="block font-semibold">{o.libelle}</span>
+            <span className="block text-xs text-slate-600">{o.detail}</span>
+          </button>
+        ))}
+      </div>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-600">
+        <li><b>Un seul contexte</b> est présenté : l&apos;organisation de votre thème ou de votre situation de communication. {contexte === "meme" ? "Vos deux stages ont eu lieu dans la même organisation." : contexte ? `Vous avez retenu celle du ${contexte === "stage1" ? "1er" : "2e"} stage.` : e.promo === "DCG3" ? "Choisissez-la dans la fiche « Mon organisation et mes missions » (Mon parcours)." : "Vous la choisirez en DCG 3, dans la fiche « Mon organisation et mes missions »."}</li>
+        <li>L&apos;autre lieu de stage peut servir de comparaison à l&apos;oral. Les schémas sont possibles ; anonymisez le client et les tiers (confidentialité, RGPD).</li>
+        <li>Le plan à gauche et la trame balisée (.doc) suivent l&apos;ordre choisi.</li>
+      </ul>
+    </Card>
   );
 }

@@ -64,10 +64,10 @@ export const REGLES_META: MetaRegle[] = [
   { cle: "candidaturesMinDCG1", groupe: "Stages", libelle: "Candidatures minimales en DCG 1", unite: "candidatures", nature: "etablissement", source: "Démarche de prospection du DCG 1", min: 0, max: 50 },
   { cle: "equivalenceBTSCG", groupe: "Stages", libelle: "Équivalence accordée aux titulaires du BTS CG", unite: "semaines", nature: "etablissement", source: "Hypothèse à confirmer", min: 0, max: 52 },
   { cle: "pagesMaxTotal", groupe: "Rapport", libelle: "Développement (trois parties)", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 200 },
-  { cle: "pagesMaxP1", groupe: "Rapport", libelle: "Partie 1", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 100 },
-  { cle: "pagesMaxP2", groupe: "Rapport", libelle: "Partie 2", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 100 },
-  { cle: "pagesMinP3", groupe: "Rapport", libelle: "Partie 3, minimum", unite: "pages", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 0, max: 200 },
-  { cle: "pagesMaxP3", groupe: "Rapport", libelle: "Partie 3, maximum", unite: "pages", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1", min: 1, max: 200 },
+  { cle: "pagesMaxP1", groupe: "Rapport", libelle: "Partie 1", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1 : repère de la présentation suggérée, non obligatoire (webinaire de l'inspection)", min: 1, max: 100 },
+  { cle: "pagesMaxP2", groupe: "Rapport", libelle: "Partie 2", unite: "pages max.", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1 : repère de la présentation suggérée, non obligatoire (webinaire de l'inspection)", min: 1, max: 100 },
+  { cle: "pagesMinP3", groupe: "Rapport", libelle: "Partie 3, minimum", unite: "pages", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1 : repère de la présentation suggérée, non obligatoire (webinaire de l'inspection)", min: 0, max: 200 },
+  { cle: "pagesMaxP3", groupe: "Rapport", libelle: "Partie 3, maximum", unite: "pages", nature: "officiel", source: "Arrêté du 4 août 2025, annexe 1 : repère de la présentation suggérée, non obligatoire (webinaire de l'inspection)", min: 1, max: 200 },
   { cle: "dureeSoutenanceMax", groupe: "Soutenance", libelle: "Durée maximale de l'épreuve orale", unite: "minutes", nature: "officiel", source: "Arrêté du 4 août 2025, art. 10", min: 10, max: 240 },
   { cle: "gratificationSeuilJours", groupe: "Gratification", libelle: "Seuil de gratification obligatoire", unite: "jours de présence", nature: "legal", source: "Code de l'éducation, art. L124-6", min: 1, max: 365 },
   { cle: "gratificationHoraireMin", groupe: "Gratification", libelle: "Gratification minimale", unite: "€ par heure", nature: "legal", source: "Code de l'éducation, art. D124-6 (15 % du plafond horaire de la Sécurité sociale)", min: 0, max: 100, pas: 0.01 },
@@ -580,7 +580,7 @@ export const pisteChoisie = (e: Etudiant) => ETAPES_PROBLEMATIQUE.indexOf(etapeP
 export const sujetValide = (e: Etudiant) =>
   (e.ficheProblematique?.plan?.length ? e.ficheProblematique.statutPlan === "Validé" : !!pisteRetenue(e));
 
-/** Partie 1, 2e temps (DCG 3) : organisation du 2e stage décrite dans la fiche, ou rapport final déjà remis / validé */
+/** Contexte du rapport prêt (DCG 3) : organisation présentée choisie et décrite dans la fiche, ou rapport final déjà remis / validé */
 export const partie1DeuxiemeTemps = (e: Etudiant) =>
   partie1Completee(e.ficheOrganisation) || versionsAnnee(e).some((v) => v.label === "Définitive") || e.rapport.partie3?.statut === "Validé";
 

@@ -234,9 +234,9 @@ function etapesParcours(s: AppState, e: Etudiant, stages: Stage[], nbCand: numbe
     alt ? etapesContrat[1] : { libelle: "Stage", detail: `${REGLES.semainesParStage.DCG2} semaines`, fait: fini },
     { libelle: "Partie 2", detail: "du rapport validée", fait: e.rapport.partie2.statut === "Validé" },
   ];
-  // Partie 1 en deux temps : le stage de DCG 2 ajoute une organisation (ou seulement le service si c'est la même)
+  // Contexte unique (webinaire de l'inspection, 09/12/2026) : l'élève choisit l'organisation présentée dans le rapport
   return [
-    { libelle: "Partie 1", detail: e.ficheOrganisation?.memeOrganisation ? "complétée avec le service du 2e stage (même organisation)" : "complétée avec l'organisation du 2e stage", fait: partie1DeuxiemeTemps(e) },
+    { libelle: "Contexte", detail: e.ficheOrganisation?.memeOrganisation ? "organisation du rapport à jour (service du 2e stage)" : "organisation présentée dans le rapport choisie et décrite", fait: partie1DeuxiemeTemps(e) },
     { libelle: "Plan", detail: "de la Partie 3 validé par l'équipe", fait: e.ficheProblematique?.statutPlan === "Validé" || e.rapport.partie3?.statut === "Validé" },
     { libelle: `${REGLES.semainesMinimum} semaines`, detail: "justifiées par attestation", fait: semainesValidees(s, e) >= REGLES.semainesMinimum },
     { libelle: "Version déposée", detail: "V1 ou suivante", fait: versionsAnnee(e).length > 0 },
@@ -356,6 +356,7 @@ function FicheForm({ e }: { e: Etudiant }) {
           <Button variant="secondary" icon={MessagesSquare} onClick={() => setOuvert(true)}>{verrou ? "Voir la fiche" : av.remplies ? "Reprendre la fiche" : "Remplir la fiche"}</Button>
         </div>
       ) : <>
+      {!verrou && <div className="mb-3" data-testid="recevabilite-situation"><Callout title="Ma situation est-elle recevable ?">Une interaction entre <b>au moins deux personnes</b> en contexte professionnel (le stage est recommandé, pas obligatoire) : entretien de recrutement, accueil d&apos;un stagiaire, écrit professionnel, échange sur LinkedIn, réunion, présentation d&apos;un logiciel par un expert… <b>Non admis</b> : un échange avec un agent conversationnel (IA), ou le rapport ou le thème comme support de la situation. Anonymisez le client et les tiers.</Callout></div>}
       {fo.commentaire && <div className="mb-3"><Callout tone={fo.statut === "Validé" ? "emerald" : "amber"} title="Retour de l'équipe">{fo.commentaire}</Callout></div>}
       {verrou ? <>
         <div className="mb-3"><Callout icon={Lock}>{fo.statut === "Validé" ? "Fiche validée : elle sert de base à la Partie 2 du rapport." : "Fiche déposée, en attente de validation par l'équipe."}</Callout></div>

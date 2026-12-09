@@ -210,6 +210,47 @@ function migrerSoutenance(g: Guide): Guide | null {
   return change ? { ...g, sections } : null;
 }
 
+/** Contexte unique, plan suggéré et situation recevable (webinaire de l'inspection, 09/12/2026) : textes livrés auparavant */
+export const CONTEXTE_AVANT = {
+  "g2a0": "Présenter chaque organisation d'accueil (activité, structure, environnement, organigramme simplifié) et le service d'accueil : les deux organisations si les stages ont eu lieu dans deux organisations différentes.",
+  "g2a2": "En deux temps : l'organisation du stage de DCG 1 au printemps du DCG 2, puis celle du stage de DCG 2 (ou ce qui a changé, si c'est la même organisation) à la rentrée du DCG 3.",
+  "g2b0": "S'appuyer sur la fiche d'observation validée en DCG 1 (rappel disponible dans votre portail) ou sur une nouvelle situation vécue ou observée.",
+  "g3a3": "Partie 1 : présentation de l'organisation et des missions — 6 pages maximum.",
+  "g3a5": "Partie 3 : partie structurée sur un sujet en rapport avec au moins une UE du DCG et les observations du stagiaire — de 20 à 30 pages, hors annexes et bibliographie.",
+  "d30": "Partie 1, 2e temps : organisation du stage de DCG 2 ajoutée (≤ 6 p. au total)",
+  "g3aTitre": "Structure du rapport (annexe 1 de l'arrêté du 4 août 2025)"
+} as const;
+
+function migrerContexteUnique(g: Guide): Guide | null {
+  const neuf = GUIDES_INITIAUX.find((x) => x.id === g.id);
+  if (!neuf || (g.id !== "DCG2" && g.id !== "DCG3")) return null;
+  const sec = (id: string) => neuf.sections.find((x) => x.id === id)!;
+  let change = false;
+  const remplacer = (contenu: string[], avant: string, apres: string[]) => contenu.flatMap((t) => (t === avant ? (change = true, apres) : [t]));
+  let sections = g.sections, dates = g.dates;
+  if (g.id === "DCG2") {
+    const a = sec("g2-a").contenu, b = sec("g2-b").contenu;
+    sections = g.sections.map((x) => {
+      if (x.id === "g2-a") return { ...x, contenu: remplacer(remplacer(x.contenu, CONTEXTE_AVANT.g2a0, [a[0]]), CONTEXTE_AVANT.g2a2, [a[2]]) };
+      if (x.id === "g2-b" && !x.contenu.includes(b[1])) return { ...x, contenu: remplacer(x.contenu, CONTEXTE_AVANT.g2b0, [b[0], b[1]]) };
+      return x;
+    });
+  } else {
+    const a = sec("g3-a");
+    const ajout = a.contenu.slice(a.contenu.indexOf(CONTEXTE_AVANT.g3a5) + 1);
+    sections = g.sections.map((x) => {
+      if (x.id !== "g3-a") return x;
+      const titre = x.titre === CONTEXTE_AVANT.g3aTitre ? (change = true, a.titre) : x.titre;
+      let contenu = remplacer(x.contenu, CONTEXTE_AVANT.g3a3, [a.contenu.find((t) => t.startsWith("Partie 1 :"))!]);
+      if (!ajout.some((t) => contenu.includes(t))) contenu = remplacer(contenu, CONTEXTE_AVANT.g3a5, [CONTEXTE_AVANT.g3a5, ...ajout]);
+      return { ...x, titre, contenu };
+    });
+    const d30 = neuf.dates.find((d) => d.id === "d3-0")!.libelle;
+    dates = g.dates.map((d) => (d.id === "d3-0" && d.libelle === CONTEXTE_AVANT.d30 ? (change = true, { ...d, libelle: d30 }) : d));
+  }
+  return change ? { ...g, sections, dates } : null;
+}
+
 /** Guides : renvoie les guides mis à jour et la liste des identifiants modifiés */
 export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies: string[] } {
   const n = actuel(); const modifies: string[] = [];
@@ -219,8 +260,9 @@ export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies:
     if (g.id === "DCG2" || g.id === "DCG3") {
       const m = migrerPartie1(g) ?? g;
       const m2 = migrerSoutenance(m) ?? m;
-      if (m2 !== g || depot) modifies.push(g.id);
-      return m2;
+      const m3 = migrerContexteUnique(m2) ?? m2;
+      if (m3 !== g || depot) modifies.push(g.id);
+      return m3;
     }
     if (g.id !== "DCG1") return g;
     let change = false;

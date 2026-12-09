@@ -7,7 +7,7 @@ import { actions, useAppState } from "@/lib/store";
 import { UES, promoLabel, libelleUE, listesValides, parametresDe, stagesDe } from "@/lib/rules";
 import {
   sectionsOrganisation, avancementFicheOrganisation, ficheOrganisationVide, missionComplete, CHAMPS_ORGANISATION,
-  deuxTempsPartie1, organisationsDesStages, SECTIONS_DCG2, type ChampOrganisation,
+  deuxTempsPartie1, organisationsDesStages, SECTIONS_DCG2, contexteRapport, type ChampOrganisation,
 } from "@/lib/ficheOrganisation";
 import { Badge, Button, Callout, Card, Checkbox, Input, Select, Textarea, cx, toast } from "./ui";
 
@@ -44,7 +44,7 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
 
   return (
     <Card id="fiche-organisation" className="scroll-mt-20" title="Mon organisation et mes missions" icon={Building2}
-      subtitle={deux ? "La matière de la Partie 1 (1.1 à 1.4), en deux temps : l'organisation du 1er stage, puis celle du 2e stage" : "À compléter pendant le stage : c'est la matière de la Partie 1 du rapport (1.1 à 1.4)"}
+      subtitle={deux ? "La matière de la Partie 1 (1.1 à 1.4) : vos notes sur les deux stages, puis l'organisation que vous présentez dans le rapport" : "À compléter pendant le stage : c'est la matière de la Partie 1 du rapport (1.1 à 1.4)"}
       actions={<Badge tone={av.remplis === av.total ? "emerald" : av.vide ? "slate" : "amber"}>{av.remplis} / {av.total}</Badge>}>
       {!ouvert ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -59,7 +59,7 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
         <div className="space-y-5">
           {deux && (
             <div className="space-y-2">
-              <p className="text-xs text-slate-500">La Partie 1 présente l&apos;organisation de chacun de vos stages. Si le 2e stage a lieu dans la même organisation, seul le service d&apos;accueil et votre place (1.3) sont à reprendre.</p>
+              <p className="text-xs text-slate-500">Notez ici vos deux stages. Le rapport, lui, ne présente <b>qu&apos;un seul contexte</b> : l&apos;organisation où se situe votre thème ou votre situation de communication ; l&apos;autre lieu de stage peut servir de comparaison à l&apos;oral. Si le 2e stage a lieu dans la même organisation, seul le service d&apos;accueil et votre place (1.3) sont à reprendre.</p>
               <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Organisation décrite">
                 {([1, 2] as const).map((n) => (
                   <button key={n} type="button" aria-pressed={vue === n} onClick={() => setVue(n)}
@@ -70,6 +70,19 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
                 ))}
               </div>
             </div>
+          )}
+          {deux && !f.memeOrganisation && (
+            <fieldset className="rounded-lg border border-indigo-100 bg-indigo-50/40 p-3" data-testid="choix-contexte">
+              <legend className="px-1 text-sm font-semibold text-slate-800">Organisation présentée dans mon rapport (un seul contexte)</legend>
+              <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                {([["stage1", `1er stage${orgs.stage1 ? ` · ${orgs.stage1}` : ""}`], ["stage2", `2e stage${orgs.stage2 ? ` · ${orgs.stage2}` : ""}`]] as const).map(([v, l]) => (
+                  <label key={v} className="inline-flex items-center gap-2">
+                    <input type="radio" name={`contexte-${e.id}`} checked={f.contexte === v} onChange={() => setF({ ...f, contexte: v })} /> {l}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-slate-500">Choisissez l&apos;organisation où se déroule votre thème (Partie 3) ou votre situation de communication. Vous pouvez changer d&apos;avis tant que le rapport n&apos;est pas déposé.</p>
+            </fieldset>
           )}
           {deux && vue === 2 && (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -169,6 +182,7 @@ export function FicheOrganisationView({ fiche, noms }: { fiche?: FicheOrganisati
   ));
   return (
     <div className="space-y-4">
+      {deuxieme && <p className="text-sm text-slate-700" data-testid="contexte-retenu"><span className="font-semibold">Contexte présenté dans le rapport :</span> {(() => { const c = contexteRapport(fiche); return c === "meme" ? "l'organisation des deux stages" : c === "stage1" ? `1er stage${noms?.stage1 ? ` (${noms.stage1})` : ""}` : c === "stage2" ? `2e stage${noms?.stage2 ? ` (${noms.stage2})` : ""}` : "pas encore choisi"; })()}</p>}
       {deuxieme && <p className="text-sm font-semibold text-slate-800">1er stage (DCG 1){noms?.stage1 ? ` · ${noms.stage1}` : ""}</p>}
       {bloc(fiche, sections)}
       {deuxieme && <>

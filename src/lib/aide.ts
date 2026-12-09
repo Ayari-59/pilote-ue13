@@ -347,11 +347,12 @@ export const AIDES: Record<string, Aide> = {
     pour: "Étudiant",
     objectif: "Rédiger votre rapport partie par partie : le plan balisé vous donne, pour chaque partie, l'objectif, les attendus du jury, des consignes et des exemples, les erreurs fréquentes et une liste de points à vérifier avant chaque dépôt.",
     etapes: [
+      "« Présentation de mon rapport » : choisissez l'ordre (contexte → situation → thème, ou contexte → thème → situation). Le plan du référentiel est une suggestion, pas une obligation ; un seul contexte est présenté.",
       "Choisissez une partie dans le plan à gauche : celles marquées « cette année » sont à travailler maintenant.",
       "Dépliez chaque sous-partie pour lire la consigne, l'exemple réussi et la formulation à éviter.",
       "Notez vos idées dans « Mes notes et idées » (enregistrées quand vous quittez le champ).",
       "Avant de déposer une version, cochez les points d'auto-vérification puis indiquez « Relue et vérifiée ».",
-      "« Trame balisée (.doc) » télécharge un document Word avec tous les titres et les consignes, à remplir.",
+      "« Trame balisée (.doc) » télécharge un document Word avec tous les titres et les consignes, dans l'ordre choisi, à remplir.",
     ],
     astuces: ["Le retour de l'équipe sur chaque partie s'affiche en haut de la partie.", "Le dépôt des versions V1, V2 et définitive se fait dans « Mon parcours »."],
   },

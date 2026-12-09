@@ -5,7 +5,7 @@
 import { migrerGuidesFiche, migrerCoursFiche } from "./migrations";
 import { useSyncExternalStore } from "react";
 import type {
-  AppState, Role, StatutValidation, Candidature, FicheObservation, FicheOrganisation, FicheProblematique, EvaluationStage, VersionRapport, RetourVersion,
+  AppState, Role, StatutValidation, Candidature, FicheObservation, FicheOrganisation, OrdreRapport, FicheProblematique, EvaluationStage, VersionRapport, RetourVersion,
   Problematique, Soutenance, RoleSignataire, ConventionStage, ConventionManuelle, GrilleSoutenance, GuideId, StatutInscription, Etudiant, Stage, Promo,
 } from "./types";
 import { creerEtatInitial } from "./seed";
@@ -272,6 +272,10 @@ export const actions = {
   enregistrerFiche: (etudiantId: string, contenu: Omit<FicheObservation, "statut" | "dateDepot" | "commentaire" | "valideLe">, deposer: boolean) => update((d) => {
     const e = findEtu(d, etudiantId);
     e.ficheObservation = { ...e.ficheObservation, ...contenu, ...(deposer ? { statut: "Déposé" as const, dateDepot: today() } : {}) };
+  }),
+  /** Ordre du rapport choisi par l'étudiant (webinaire de l'inspection : présentation du référentiel non obligatoire) */
+  choisirOrdreRapport: (etudiantId: string, ordre: OrdreRapport) => update((d) => {
+    findEtu(d, etudiantId).rapport.ordre = ordre;
   }),
   enregistrerFicheOrganisation: (etudiantId: string, fiche: FicheOrganisation) => update((d) => {
     findEtu(d, etudiantId).ficheOrganisation = { ...fiche, majLe: today() };
