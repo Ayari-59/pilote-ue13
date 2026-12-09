@@ -3,7 +3,7 @@
 // la version de l'établissement est enregistrée dans les paramètres (config « general »).
 // Les éléments marqués `hypothese: true` sont des recommandations d'usage, à aligner sur le texte
 // officiel (arrêté du 4 août 2025, annexe 1) et sur les consignes de l'établissement.
-import type { AppState, Etudiant, Promo, EtatPartie, PartieTrame, SuiviPartie, TrameRapport } from "./types";
+import type { AppState, Etudiant, Promo, EtatPartie, OrdreRapport, PartieTrame, SuiviPartie, TrameRapport } from "./types";
 export type { EtatPartie, BlocTrame, PartieTrame, SuiviPartie, TrameRapport } from "./types";
 import { REGLES, parametresDe } from "./rules";
 
@@ -71,8 +71,8 @@ export const trameRapportDefaut = (): TrameRapport => ({
         { id: "int-accroche", titre: "Accroche et contexte", consigne: "Partez d'un élément concret observé en stage, pas d'une généralité.",
           exemple: "« En juin, le cabinet a émis 340 factures en un mois, contre 210 l'année précédente, sans recrutement supplémentaire. »",
           aEviter: "« De nos jours, la communication est très importante dans les entreprises. »" },
-        { id: "int-parcours", titre: "Le parcours de stage", consigne: "Organisation(s), secteur, durée (3 semaines en DCG 1, 5 semaines en DCG 2), service d'accueil." },
-        { id: "int-annonce", titre: "Annonce du plan", consigne: "Une phrase par partie, qui montre la progression : connaître l'organisation, analyser une situation de communication, traiter une problématique." },
+        { id: "int-parcours", titre: "Le parcours de stage", consigne: "Les stages en une phrase (durées : 3 semaines en DCG 1, 5 semaines en DCG 2), puis l'organisation retenue comme contexte du rapport et pourquoi." },
+        { id: "int-annonce", titre: "Annonce du plan", consigne: "Une phrase par partie, dans l'ordre que vous avez choisi : le contexte, puis la situation de communication et le thème, ou le thème puis la situation de communication." },
       ],
       erreurs: ["Raconter tout le stage au lieu d'annoncer le fil conducteur.", "Une introduction rédigée en premier et jamais reprise : écrivez-la en dernier."],
       verifications: [
@@ -90,16 +90,16 @@ export const trameRapportDefaut = (): TrameRapport => ({
         "Respectez la même limite de pages que les autres candidats : sélectionnez les missions les plus significatives plutôt que de tout lister.",
       ],
       court: "Partie 1",
-      titre: "Présentation de l'organisation et des missions",
+      titre: "Présentation du contexte : l'organisation et les missions",
       promos: ["DCG2", "DCG3"],
       rapportKey: "partie1",
       pagesMax: REGLES.pagesMaxP1,
-      objectif: "Montrer que vous comprenez le fonctionnement de l'organisation d'accueil et la place des missions que vous y avez réalisées.",
+      objectif: "Présenter un seul contexte, l'organisation où se situe votre thème ou votre situation de communication, et montrer la place des missions que vous y avez réalisées.",
       attendus: [
-        "Une présentation analytique de chaque organisation d'accueil (et non une plaquette commerciale) : activité, structure, environnement. Deux organisations si vos stages ont eu lieu dans deux organisations différentes ; sinon, ce qui a changé au 2e stage.",
+        "Une présentation analytique d'une seule organisation (et non une plaquette commerciale) : activité, structure, environnement. C'est celle où se situe votre thème ou votre situation de communication ; l'autre lieu de stage n'est pas présenté, il peut servir de comparaison à l'oral.",
         "Le service d'accueil et votre place dans ce service.",
         "Les missions réalisées en DCG 1 et en DCG 2, reliées aux compétences et aux UE du DCG.",
-        `${REGLES.pagesMaxP1} pages maximum.`,
+        `Repère : ${REGLES.pagesMaxP1} pages maximum (présentation suggérée par le référentiel).`,
       ],
       blocs: [
         { id: "p1-org", titre: "1.1 L'organisation : identité et activité", consigne: "Forme juridique, secteur, activité principale, taille (effectif, chiffre d'affaires ou budget), clientèle. Citez vos sources (site, rapport annuel, Infogreffe, entretien avec le tuteur). Anonymisez si l'organisation le demande.",
@@ -123,6 +123,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
         v("p1-v2", "L'organigramme est titré, sourcé et commenté"),
         v("p1-v3", "Les missions des deux stages sont reliées à des UE du DCG"),
         v("p1-v4", "J'ai respecté l'anonymisation demandée par l'organisation"),
+        v("p1-v6", "Je présente une seule organisation : celle de mon thème ou de ma situation de communication"),
         v("p1-v5", `La partie tient en ${REGLES.pagesMaxP1} pages maximum`),
       ],
     },
@@ -138,12 +139,15 @@ export const trameRapportDefaut = (): TrameRapport => ({
       promos: ["DCG2", "DCG3"],
       rapportKey: "partie2",
       pagesMax: REGLES.pagesMaxP2,
-      objectif: "Présenter une situation de communication vécue ou observée en stage, l'analyser avec les notions de l'UE 13 et en tirer des préconisations.",
+      objectif: "Présenter une situation de communication vécue ou observée en contexte professionnel (de préférence en stage), l'analyser avec les notions de l'UE 13 et en tirer des préconisations.",
       attendus: [
-        "Une situation précise, datée et délimitée (réunion, entretien client, échange entre services, appel, courriel…).",
+        "Une situation précise, datée et délimitée (réunion, entretien de recrutement, accueil d'un stagiaire, échange client, écrit professionnel, échange sur LinkedIn, présentation d'un logiciel par un expert…).",
+        "Une situation recevable : une interaction entre au moins deux personnes. Ne sont pas admis : un échange avec un agent conversationnel (IA), ni le rapport ou le thème comme support de la situation.",
+        "Le client et les tiers anonymisés (confidentialité, RGPD) ; un schéma est possible (schéma de la communication, déroulé), titré et commenté.",
+        "Si votre rapport présente le thème avant la situation, situez rapidement la situation dans son contexte.",
         "Une analyse qui mobilise explicitement les outils de l'UE 13 : schéma de la communication, canal et support, bruits, communication interpersonnelle, en groupe, managériale.",
         "Des préconisations argumentées et réalistes pour l'organisation.",
-        `${REGLES.pagesMaxP2} pages maximum.`,
+        `Repère : ${REGLES.pagesMaxP2} pages maximum (présentation suggérée par le référentiel).`,
       ],
       blocs: [
         { id: "p2-situation", titre: "2.1 Présentation de la situation", consigne: "Reprenez votre fiche d'observation (A, Décrire : intitulé et QQOQCCP) : contexte, acteurs (par fonction), objet de l'échange, déroulé. Restez factuel, au passé, sans jugement.",
@@ -165,7 +169,8 @@ export const trameRapportDefaut = (): TrameRapport => ({
         v("p2-v1", "La situation est datée, délimitée et présentée de façon factuelle"),
         v("p2-v2", "J'ai utilisé au moins trois notions de l'UE 13, chacune appliquée au cas"),
         v("p2-v3", "Chaque préconisation répond à un dysfonctionnement identifié"),
-        v("p2-v4", "Les personnes sont désignées par leur fonction"),
+        v("p2-v4", "Les personnes sont désignées par leur fonction, le client et les tiers sont anonymisés"),
+        v("p2-v6", "La situation met en relation au moins deux personnes : ce n'est ni un échange avec une IA, ni la présentation de mon rapport ou de mon thème"),
         v("p2-v5", `La partie tient en ${REGLES.pagesMaxP2} pages maximum`),
       ],
     },
@@ -188,7 +193,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
         "Un cadre conceptuel appuyé sur des sources identifiées (manuels, textes, articles).",
         "Une analyse du terrain fondée sur des données (documents, chiffres, entretiens, observations).",
         "Des propositions ou une réponse argumentée, avec leurs limites.",
-        `Entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} pages.`,
+        `Repère : entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} pages (présentation suggérée par le référentiel).`,
       ],
       blocs: [
         { id: "p3-intro", titre: "3.0 Introduction de la partie", consigne: "Contexte, intérêt du sujet pour l'organisation, problématique en une question, méthode de travail (sources, entretiens, données), annonce du plan.",
@@ -204,7 +209,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
         "Un thème au lieu d'une question problématisée.",
         "Une partie théorique déconnectée du terrain (cours recopié).",
         "Des affirmations sans données ni sources.",
-        `Moins de ${REGLES.pagesMinP3} pages : l'annexe 1 de l'arrêté fixe la Partie 3 entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} pages.`,
+        `Moins de ${REGLES.pagesMinP3} pages : l'annexe 1 de l'arrêté suggère pour cette partie ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} pages, et le respect du nombre de pages est évalué.`,
         "Des contenus produits par une IA non déclarés dans l'Annexe n° 1 « Usage de l'IA » : sans appropriation personnelle, c'est une fraude (arrêté, art. 9).",
       ],
       verifications: [
@@ -322,10 +327,29 @@ export function avancement(e: Etudiant, parties: PartieTrame[]) {
 export const libellePages = (p: PartieTrame) =>
   p.pagesMin && p.pagesMax ? `${p.pagesMin} à ${p.pagesMax} p.` : p.pagesMax ? `≤ ${p.pagesMax} p.` : p.pagesMin ? `≥ ${p.pagesMin} p.` : p.horsTotal ? "hors total" : "";
 
-/** Trame Word balisée, générée à partir du plan de l'établissement */
-export function trameWord(t: TrameRapport): string {
+/** Les deux ordres admis par l'inspection (webinaire DCG, décembre 2026) : la présentation du référentiel n'est pas obligatoire */
+export const ORDRES_RAPPORT: { id: OrdreRapport; libelle: string; detail: string }[] = [
+  { id: "situation-theme", libelle: "Contexte → situation de communication → thème", detail: "Le contexte présenté est celui de la situation de communication ; c'est l'ordre suggéré par le référentiel." },
+  { id: "theme-situation", libelle: "Contexte → thème → situation de communication", detail: "Le contexte présenté est celui du thème ; la situation de communication vient ensuite, contextualisée rapidement." },
+];
+export const ordreDe = (e?: Etudiant): OrdreRapport => e?.rapport.ordre ?? "situation-theme";
+
+/** Parties dans l'ordre choisi : en « thème puis situation », la partie du thème (Partie 3) passe avant celle de la
+ *  situation (Partie 2). Les libellés restent ceux du référentiel : l'étudiant numérote son rapport comme il l'entend. */
+export function partiesDansLOrdre(t: TrameRapport, ordre: OrdreRapport = "situation-theme"): PartieTrame[] {
+  if (ordre === "situation-theme") return t.parties;
+  const i2 = t.parties.findIndex((p) => p.id === "partie2"), i3 = t.parties.findIndex((p) => p.id === "partie3");
+  if (i2 < 0 || i3 < 0) return t.parties;
+  const res = [...t.parties];
+  res[i2] = t.parties[i3];
+  res[i3] = t.parties[i2];
+  return res;
+}
+
+/** Trame Word balisée, générée à partir du plan de l'établissement, dans l'ordre choisi par l'étudiant */
+export function trameWord(t: TrameRapport, ordre?: OrdreRapport): string {
   const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return t.parties.map((p) => {
+  return partiesDansLOrdre(t, ordre).map((p) => {
     const pages = libellePages(p);
     return `<h1>${esc(p.court === p.titre ? p.titre : `${p.court} — ${p.titre}`)}${pages ? ` <span class="note">(${esc(pages)})</span>` : ""}</h1>
 <p class="consigne"><b>Objectif :</b> ${esc(p.objectif)}</p>

@@ -79,12 +79,13 @@ export const GUIDES_INITIAUX: Guide[] = [
     ],
     sections: [
       { id: "g2-a", titre: "Partie 1 — Présentation de l'organisation et missions (≤ 6 pages)", contenu: [
-        "Présenter chaque organisation d'accueil (activité, structure, environnement, organigramme simplifié) et le service d'accueil : les deux organisations si les stages ont eu lieu dans deux organisations différentes.",
+        "Présenter un seul contexte : l'organisation où se situe votre thème ou votre situation de communication (activité, structure, environnement, organigramme simplifié) et le service d'accueil. L'autre lieu de stage n'est pas présenté ; il peut servir de comparaison à l'oral.",
         "Décrire les missions réalisées lors des stages et les compétences mobilisées.",
-        "En deux temps : l'organisation du stage de DCG 1 au printemps du DCG 2, puis celle du stage de DCG 2 (ou ce qui a changé, si c'est la même organisation) à la rentrée du DCG 3.",
+        "En deux temps : l'organisation du stage de DCG 1 au printemps du DCG 2 ; à la rentrée du DCG 3, vous choisissez l'organisation présentée dans le rapport (celle du 1er ou du 2e stage) et vous mettez la partie à jour.",
       ] },
       { id: "g2-b", titre: "Partie 2 — Analyse d'une situation de communication professionnelle (≤ 4 pages)", contenu: [
-        "S'appuyer sur la fiche d'observation validée en DCG 1 (rappel disponible dans votre portail) ou sur une nouvelle situation vécue ou observée.",
+        "S'appuyer sur la fiche d'observation validée en DCG 1 (rappel disponible dans votre portail) ou sur une nouvelle situation vécue ou observée en contexte professionnel (le stage est recommandé, pas obligatoire).",
+        "Situation recevable : une interaction entre au moins deux personnes en contexte professionnel : entretien de recrutement, accueil d'un stagiaire, écrit professionnel, échange sur LinkedIn, réunion, présentation d'un logiciel par un expert… Ne sont pas admis : un échange avec un agent conversationnel (IA), ni le rapport ou le thème comme support de la situation. Anonymisez le client et les tiers (confidentialité, RGPD).",
         "Présenter la situation, puis l'analyser avec les outils de l'UE 13 (schéma de la communication, typologie des bruits, communication interpersonnelle, en groupe, managériale…).",
         "Formuler des préconisations argumentées.",
       ] },
@@ -116,7 +117,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     titre: "Guide DCG 3 — Partie 3, conformité et soutenance",
     sousTitre: "Troisième année : rédiger la Partie 3, vérifier la conformité du dossier avant inscription SIEC / Cyclades et préparer la soutenance.",
     dates: [
-      { id: "d3-0", libelle: "Partie 1, 2e temps : organisation du stage de DCG 2 ajoutée (≤ 6 p. au total)", date: "2026-09-25" },
+      { id: "d3-0", libelle: "Contexte du rapport : organisation présentée choisie (1er ou 2e stage) et Partie 1 mise à jour (≤ 6 p.)", date: "2026-09-25" },
       { id: "d3-p", libelle: "Plan de la Partie 3 validé par l'équipe (fiche « Thème et problématique »)", date: "2026-09-30" },
       { id: "d3-1", libelle: "Justification des 8 semaines de stage", date: "2026-12-18" },
       { id: "d3-2", libelle: "Dépôt V1 du rapport complet", date: "2026-10-16" },
@@ -125,12 +126,14 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "d3-5", libelle: "Dépôt version définitive", date: "2027-01-29" },
     ],
     sections: [
-      { id: "g3-a", titre: "Structure du rapport (annexe 1 de l'arrêté du 4 août 2025)", contenu: [
+      { id: "g3-a", titre: "Structure du rapport : présentation suggérée par l'annexe 1 de l'arrêté (non obligatoire)", contenu: [
         "En tête : l'attestation (ou les attestations) de l'employeur certifiant la période, le lieu et la nature des missions.",
         "Un développement de 40 pages maximum en trois parties distinctes ; l'introduction et la conclusion générales sont comptées dans ces 40 pages.",
-        "Partie 1 : présentation de l'organisation et des missions — 6 pages maximum.",
+        "Partie 1 : présentation du contexte (une seule organisation, celle du thème ou de la situation de communication) et des missions — 6 pages maximum.",
         "Partie 2 : présentation et analyse d'une situation de communication professionnelle vécue et/ou observée — 4 pages maximum.",
         "Partie 3 : partie structurée sur un sujet en rapport avec au moins une UE du DCG et les observations du stagiaire — de 20 à 30 pages, hors annexes et bibliographie.",
+        "Consignes de l'inspection (webinaire DCG, décembre 2026) : cette présentation est une suggestion, pas une obligation. Deux ordres sont possibles : le contexte, la situation de communication puis le thème ; ou le contexte, le thème puis la situation de communication, contextualisée rapidement. Un seul contexte est présenté.",
+        "Le respect du nombre de pages est évalué (compétence « respecter les normes de communication écrite ») ; les schémas sont possibles ; le client et les tiers sont anonymisés (confidentialité, RGPD).",
       ] },
       { id: "g3-b", titre: "Usage de l'IA et anonymisation", contenu: [
         "L'Annexe n° 1 officielle du SIEC « Usage de l'IA » est jointe au début du rapport : usages de type A à D, pages concernées, engagement daté et signé. Elle est obligatoire même sans usage d'IA.",
