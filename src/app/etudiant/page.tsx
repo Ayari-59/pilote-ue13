@@ -255,7 +255,7 @@ function DocumentsCandidature({ e }: { e: Etudiant }) {
         {(["cv", "lm"] as const).map((t) => (
           <div key={t} className="rounded-lg border border-slate-200 p-4">
             <div className="flex items-center justify-between"><p className="font-medium text-slate-800">{t === "cv" ? "Curriculum vitae" : "Lettre de motivation"}</p><StatutBadge statut={e[t].statut} /></div>
-            <p className="mt-1 text-xs text-slate-500">{e[t].fichier ? <><LienDocument doc={e[t]} /> — déposé le {formatDate(e[t].dateDepot)}</> : "Aucun fichier déposé"}</p>
+            <p className="mt-1 text-xs text-slate-500">{e[t].fichier ? <><LienDocument doc={e[t]} /> — déposé le {formatDate(e[t].dateDepot)}</> : e[t].faitEtValide ? "Validé par l'équipe avant SupStage (aucun fichier à déposer)" : "Aucun fichier déposé"}</p>
             {e[t].commentaire && <p className="mt-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900"><b>Retour de l&apos;équipe :</b> {e[t].commentaire}</p>}
             <BoutonDepot className="mt-3" eleveId={e.id} categorie={t} libelle={e[t].fichier ? "Mettre à jour" : "Déposer"} onDepose={(r) => {
               const ancien = e[t].chemin;

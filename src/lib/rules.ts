@@ -564,7 +564,7 @@ export function conformiteSIEC(s: AppState, e: Etudiant) {
   const sem = semainesValidees(s, e);
   const stages = stagesDe(s, e.id);
   const attestationsOk = stages.length > 0 ? stages.filter(stageTermine).every((st) => st.attestation.statut === "Validée équipe") : e.statutInscription === "Dispensé BTS CG";
-  const lieuxOk = stages.every((st) => etatLieu(st) === "Recevable");
+  const lieuxOk = stages.every((st) => !!st.horsSupStage || etatLieu(st) === "Recevable"); // stage antérieur validé hors SupStage : lieu déjà contrôlé
   const derniere = versionsAnnee(e).slice(-1)[0];
   const points = [
     { id: "sem", libelle: `Cumul de stage ≥ ${REGLES.semainesMinimum} semaines (${sem} sem.)`, ok: sem >= REGLES.semainesMinimum },

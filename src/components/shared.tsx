@@ -57,7 +57,8 @@ export function JaugeSemaines({ s, e, compact }: { s: AppState; e: Etudiant; com
 }
 
 /** Contrôle de validation en un clic avec commentaire */
-export function ValidationControl({ statut, commentaire, onValidate, disabled }: { statut: StatutValidation; commentaire?: string; onValidate: (s: StatutValidation, c?: string) => void; disabled?: boolean }) {
+export function ValidationControl({ statut, commentaire, onValidate, disabled, onFaitEtValide, faitEtValide }: { statut: StatutValidation; commentaire?: string; onValidate: (s: StatutValidation, c?: string) => void; disabled?: boolean;
+  /** reprise en cours d'année : valider sans dépôt ce qui a été fait avant SupStage */ onFaitEtValide?: () => void; faitEtValide?: { le: string; par: string } }) {
   const [com, setCom] = useState(commentaire ?? "");
   const [edit, setEdit] = useState(false);
   return (
@@ -66,7 +67,8 @@ export function ValidationControl({ statut, commentaire, onValidate, disabled }:
       <div className="flex flex-wrap items-center gap-2">
         <StatutBadge statut={statut} />
         <span className="mx-0.5 hidden h-4 w-px bg-slate-200 sm:block" aria-hidden />
-        {statut === "Non déposé" ? <span className="text-xs text-slate-500">En attente du dépôt de l&apos;étudiant</span>
+        {statut === "Non déposé" ? <><span className="text-xs text-slate-500">En attente du dépôt de l&apos;étudiant</span>
+            {onFaitEtValide && <Button size="sm" variant="secondary" icon={CheckCircle2} disabled={disabled} onClick={onFaitEtValide} title="Déjà fait et validé avant SupStage ou sur papier">Fait et validé</Button>}</>
           : statut === "Validé" ? <Button size="sm" variant="ghost" icon={RotateCcw} disabled={disabled} onClick={() => onValidate("Déposé", com || undefined)}>Annuler la validation</Button>
           : <>
               <Button size="sm" variant={statut === "À revoir" ? "secondary" : "primary"} icon={CheckCircle2} disabled={disabled} onClick={() => onValidate("Validé", com || undefined)}>{statut === "À revoir" ? "Valider quand même" : "Valider"}</Button>
@@ -83,6 +85,7 @@ export function ValidationControl({ statut, commentaire, onValidate, disabled }:
           </div>
         </div>
       )}
+      {faitEtValide && statut === "Validé" && <p className="text-xs text-emerald-700">Fait et validé le {formatDate(faitEtValide.le)} par {faitEtValide.par}, hors SupStage.</p>}
       {!edit && commentaire && <p className="rounded-md bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600"><span className="font-medium">Commentaire :</span> {commentaire}</p>}
     </div>
   );

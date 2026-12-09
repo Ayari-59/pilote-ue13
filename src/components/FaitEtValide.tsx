@@ -1,6 +1,6 @@
 "use client";
 // Reprise en cours d'année : l'équipe marque « Fait et validé » ce qui a été fait avant SupStage (ou sur papier)
-// pour les 5 étapes qui, sinon, attendent l'élève ou le tuteur.
+// pour les étapes qui, sinon, attendent l'élève ou le tuteur (dont les années antérieures, le CV et la LM).
 import { useState, type ReactNode } from "react";
 import { CheckCircle2, RotateCcw, ClipboardCheck } from "lucide-react";
 import { actions } from "@/lib/store";
@@ -29,8 +29,34 @@ function Ligne({ libelle, detail, fait, onFait, onAnnuler, controle }: { libelle
 /** Bloc du dossier de l'élève (équipe) : n'affiche que les étapes encore ouvertes ou déjà marquées « Fait et validé » */
 export function FaitEtValideSection({ s, e }: { s: AppState; e: Etudiant }) {
   const [nombre, setNombre] = useState(Math.max(1, REGLES.candidaturesMinDCG1 - nbCandidatures(s, e)));
+  const [semaines, setSemaines] = useState<Record<string, number>>({ ...REGLES.semainesParStage });
   const lignes: ReactNode[] = [];
   const ok = (m: string) => toast(`${m} : fait et validé`);
+  const stages = stagesDe(s, e.id);
+
+  // 0. Années antérieures validées avant SupStage (élève inscrit directement en DCG 2 ou DCG 3)
+  const anterieures = (e.promo === "DCG2" ? ["DCG1"] : e.promo === "DCG3" ? ["DCG1", "DCG2"] : []) as ("DCG1" | "DCG2")[];
+  for (const n of anterieures) {
+    const hors = stages.find((st) => st.niveau === n && st.horsSupStage);
+    if (!hors && stages.some((st) => st.niveau === n)) continue; // stage déjà suivi dans SupStage
+    const nom = n.replace("DCG", "DCG ");
+    const contenu = n === "DCG1" ? `stage n°1, CV, lettre de motivation${ficheRequise(e) ? ", fiche d'observation" : ""}` : "stage n°2";
+    lignes.push(<Ligne key={`annee-${n}`} libelle={hors ? `Année ${nom} validée : stage de ${hors.semaines} semaine${hors.semaines > 1 ? "s" : ""} crédité` : `Année ${nom} déjà validée`}
+      detail={`Tout d'un coup : ${contenu}. Les semaines comptent dans le cumul.`} fait={hors?.horsSupStage}
+      controle={<label className="flex items-center gap-1.5 text-xs text-slate-600">Semaines <Input type="number" min={1} max={52} className="w-20" value={semaines[n] ?? 1} onChange={(ev) => setSemaines({ ...semaines, [n]: Math.max(1, Math.round(Number(ev.target.value) || 1)) })} /></label>}
+      onFait={() => { actions.faitEtValide({ type: "annee", etudiantId: e.id, niveau: n, semaines: semaines[n] ?? 1 }, PAR); ok(`Année ${nom}`); }}
+      onAnnuler={() => actions.faitEtValide({ type: "annee", etudiantId: e.id, niveau: n, semaines: 0 }, PAR, false)} />);
+  }
+
+  // 0 bis. CV et lettre de motivation validés avant SupStage
+  for (const k of ["cv", "lm"] as const) {
+    const doc = e[k];
+    if (!doc.faitEtValide && doc.statut !== "Non déposé") continue; // déjà déposé dans SupStage : validation habituelle
+    const nom = k === "cv" ? "CV" : "Lettre de motivation";
+    lignes.push(<Ligne key={k} libelle={nom} detail="Validé avant SupStage ou sur papier" fait={doc.faitEtValide}
+      onFait={() => { actions.faitEtValide({ type: k, etudiantId: e.id }, PAR); ok(nom); }}
+      onAnnuler={() => actions.faitEtValide({ type: k, etudiantId: e.id }, PAR, false)} />);
+  }
 
   // 1. Fiche d'observation rendue sur papier
   if (ficheRequise(e) && e.promo !== "DCG1" && (e.ficheObservation.faitEtValide || e.ficheObservation.statut !== "Validé"))
@@ -74,7 +100,8 @@ export function FaitEtValideSection({ s, e }: { s: AppState; e: Etudiant }) {
   }
 
   // 4b. Évaluation et visa du tuteur, par stage
-  for (const st of stagesDe(s, e.id)) {
+  for (const st of stages) {
+    if (st.horsSupStage) continue; // déjà couvert par « Année … validée »
     const nom = `${libelleStage(st)} · ${st.entreprise}`;
     // seulement pour un stage commencé : avant, il n'y a rien à reprendre
     if (st.dateDebut > today()) continue;
@@ -89,7 +116,7 @@ export function FaitEtValideSection({ s, e }: { s: AppState; e: Etudiant }) {
   }
 
   if (!lignes.length) return null;
-  const faits = [e.ficheObservation.faitEtValide, e.candidaturesFaitEtValide, e.ficheProblematique?.planFaitEtValide].filter(Boolean).length;
+  const faits = [e.ficheObservation.faitEtValide, e.candidaturesFaitEtValide, e.ficheProblematique?.planFaitEtValide, e.cv.faitEtValide, e.lm.faitEtValide, ...stages.map((st) => st.horsSupStage)].filter(Boolean).length;
   return (
     <SectionFiche titre="Reprise en cours d'année" icone={ClipboardCheck}>
       <details className="group" open={faits > 0} data-testid="reprise-annee">

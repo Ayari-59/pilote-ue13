@@ -11,7 +11,7 @@ import type {
 import { creerEtatInitial } from "./seed";
 import { construireSignature, empreinteDocument } from "./signature";
 import type { AccesUtilisateur, TypeCompte, ImportJournal, Enseignant, TuteurEntreprise } from "./types";
-import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites, partiesAttendues, ouvertureFinStage } from "./rules";
+import { conflitsProfil, PARAMETRES_DEFAUT, attributionAutomatique, proposerJury, uid, today, prochainSignataire, parametresDe, synchroniserRegles, decalerAnnee, anneeSuivanteLibelle, dureeCreneau, repartitionVisites, partiesAttendues, ouvertureFinStage, ficheRequise } from "./rules";
 import { accordTuteurAModifier } from "./ficheProblematique";
 import type { AutoPositionnement, EtiquetteJournal, ListesEtablissement, NomListe, TypeContrat, EntretienSuivi, Parametres, VisiteStage, CompteRenduVisite, SequenceCours, Seance, QuestionQcm, DossierDevoir, SuiviPartie, TrameRapport } from "./types";
 
@@ -252,6 +252,8 @@ export const actions = {
     e[type].statut = statut;
     e[type].commentaire = commentaire;
     e[type].valideLe = statut === "Validé" ? today() : undefined;
+    // une validation « Fait et validé » annulée revient à « Non déposé » : aucun fichier n'a été remis
+    if (statut !== "Validé" && e[type].faitEtValide) e[type] = { statut: "Non déposé", commentaire };
   }),
 
   // Mes candidatures (recherche de stage)
@@ -358,7 +360,8 @@ export const actions = {
    * (fiche papier, plan, candidatures, évaluation ou visa du tuteur, accord sur le sujet, version du rapport).
    * fait = false annule l'enregistrement.
    */
-  faitEtValide: (c: { type: "fiche" | "plan" | "accord"; etudiantId: string } | { type: "candidatures"; etudiantId: string; nombre: number }
+  faitEtValide: (c: { type: "fiche" | "plan" | "accord" | "cv" | "lm"; etudiantId: string } | { type: "candidatures"; etudiantId: string; nombre: number }
+    | { type: "annee"; etudiantId: string; niveau: "DCG1" | "DCG2"; semaines: number }
     | { type: "evaluation" | "visa"; stageId: string } | { type: "version"; etudiantId: string; label: VersionRapport["label"] }, par: string, fait = true) => update((d) => {
     const marque = { le: today(), par };
     if ("stageId" in c) {
@@ -372,6 +375,37 @@ export const actions = {
       return;
     }
     const e = findEtu(d, c.etudiantId);
+    const marquerDoc = (k: "cv" | "lm") => {
+      const doc = e[k];
+      if (fait) { if (doc.statut !== "Validé") e[k] = { ...doc, statut: "Validé", valideLe: today(), dateDepot: doc.dateDepot ?? today(), faitEtValide: marque }; }
+      else if (doc.faitEtValide) e[k] = { statut: "Non déposé", commentaire: doc.commentaire };
+    };
+    const marquerFiche = () => {
+      const f = e.ficheObservation;
+      if (fait) { if (f.statut !== "Validé") { f.statut = "Validé"; f.valideLe = today(); f.dateDepot ??= today(); f.faitEtValide = marque; } }
+      else if (f.faitEtValide) { f.statut = "Non déposé"; f.valideLe = undefined; f.faitEtValide = undefined; }
+    };
+    if (c.type === "cv" || c.type === "lm") { marquerDoc(c.type); return; }
+    if (c.type === "annee") {
+      // Année antérieure validée avant SupStage : stage crédité (attestation vérifiée hors SupStage) ; en DCG 1, aussi CV, LM et fiche d'observation
+      d.stages = d.stages.filter((st) => !(st.etudiantId === e.id && st.niveau === c.niveau && st.horsSupStage));
+      if (!fait) return;
+      const t = today();
+      const rentree = Number(t.slice(0, 4)) - (t.slice(5, 7) < "08" ? 1 : 0); // année de la rentrée en cours
+      const ecart = (Number(e.promo.slice(3)) || 2) - Number(c.niveau.slice(3)); // 1 = l'an dernier
+      const debut = `${rentree - ecart + 1}-06-01`;
+      const fin = new Date(new Date(`${debut}T12:00:00Z`).getTime() + (Math.max(1, c.semaines) * 7 - 1) * 864e5).toISOString().slice(0, 10);
+      d.stages.push({
+        id: uid("s"), etudiantId: e.id, niveau: c.niveau, entreprise: `Stage ${c.niveau.replace("DCG", "DCG ")} (hors SupStage)`, ville: "", secteur: "", missions: "",
+        dateDebut: debut, dateFin: fin, semaines: Math.max(1, c.semaines), convention: "Validé", ficheSignaletique: "Validé",
+        attestation: { statut: "Validée équipe", dateSignature: t, signataire: `${par} (fait et validé hors SupStage)` },
+        pointMiParcours: { fait: true }, visaConfidentialite: true, visaConfidentialiteDate: now(), visaFaitEtValide: marque,
+        evaluation: { competencesTechniques: 0, postureCommunication: 0, autonomie: 0, appreciationGlobale: 0, commentaire: "", date: t, faitEtValide: marque },
+        horsSupStage: marque,
+      });
+      if (c.niveau === "DCG1") { marquerDoc("cv"); marquerDoc("lm"); if (ficheRequise(e)) marquerFiche(); }
+      return;
+    }
     if (c.type === "fiche") {
       const f = e.ficheObservation;
       if (fait) { f.statut = "Validé"; f.valideLe = today(); f.dateDepot ??= today(); f.faitEtValide = marque; }
