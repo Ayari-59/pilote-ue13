@@ -124,7 +124,7 @@ export async function envoyerLien(email: string): Promise<string | null> {
   if (!sb) return "Connexion indisponible.";
   const r = await demanderCode(email.trim().toLowerCase());
   if (r.ok) return null;
-  if (r.status === 429) return "Trop de demandes en peu de temps. Réessayez dans quelques minutes.";
+  if (r.status === 429) return "Plusieurs codes ont déjà été demandés pour cette adresse. Utilisez le dernier e-mail reçu, ou réessayez dans quelques minutes.";
   if (r.status === 0) return "Connexion internet interrompue.";
   return r.message ?? `Envoi impossible (erreur ${r.status}).`;
 }

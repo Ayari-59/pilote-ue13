@@ -20,6 +20,26 @@ export function urlSite(): string {
   return hote(vercel) ?? "http://localhost:3000";
 }
 
+/**
+ * Limite par adresse e-mail (et non par IP) : au plus `max` demandes de code par fenêtre.
+ * Renvoie le nombre de secondes à attendre si la limite est dépassée, sinon null.
+ * Utilise la table « rateLimit » de Better Auth (clé dédiée, purgée avec les autres lignes).
+ */
+export async function limiteParAdresse(email: string, max = 4, fenetre = 300): Promise<number | null> {
+  const maintenant = Date.now();
+  const debut = maintenant - fenetre * 1000;
+  const { rows } = await requeteServeur(
+    `insert into "rateLimit" (id, key, count, "lastRequest") values (gen_random_uuid()::text, $1, 1, $2)
+     on conflict (key) do update set
+       count = case when "rateLimit"."lastRequest" < $3 then 1 else "rateLimit".count + 1 end,
+       "lastRequest" = case when "rateLimit"."lastRequest" < $3 then $2 else "rateLimit"."lastRequest" end
+     returning count, "lastRequest"`,
+    [`otp-adresse:${email.trim().toLowerCase()}`, maintenant, debut]);
+  const r = rows[0] as { count: number; lastRequest: string | number } | undefined;
+  if (!r || r.count <= max) return null;
+  return Math.max(1, Math.ceil((Number(r.lastRequest) + fenetre * 1000 - maintenant) / 1000));
+}
+
 export async function adresseConnue(email: string): Promise<boolean> {
   const { rows } = await requeteServeur(
     `select exists (select 1 from ue13_comptes c join ue13_etablissements e on e.id = c.etablissement_id
@@ -40,13 +60,17 @@ function creer() {
     database: pool(),
     trustedOrigins: origines,
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
+    // Limites par adresse IP. Attention : toute une classe (ou tout un lycée) sort sur Internet
+    // avec UNE SEULE adresse IP. Les limites doivent donc tenir une classe entière qui se connecte
+    // en même temps (≈ 40 étudiants). La protection fine se fait par adresse e-mail
+    // (voir limiteParAdresse) et par code (5 essais au plus, code valable 15 min).
     rateLimit: {
       enabled: true,
       storage: "database",
-      window: 60, max: 60,
+      window: 60, max: 1000,
       customRules: {
-        "/email-otp/send-verification-otp": { window: 300, max: 5 },
-        "/sign-in/email-otp": { window: 300, max: 15 },
+        "/email-otp/send-verification-otp": { window: 300, max: 300 },
+        "/sign-in/email-otp": { window: 300, max: 400 },
       },
     },
     advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip", "x-forwarded-for"] } },
