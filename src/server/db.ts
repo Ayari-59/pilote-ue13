@@ -4,6 +4,7 @@ import "server-only";
 // « ue13_app » et avec son adresse e-mail vérifiée : les règles RLS de la base
 // (deuxième verrou, voir neon/) s'appliquent alors exactement comme avec Supabase.
 import { Pool, type PoolClient } from "pg";
+import { attachDatabasePool } from "@vercel/functions";
 
 const g = globalThis as unknown as { __ue13Pool?: Pool };
 
@@ -11,7 +12,10 @@ export function pool(): Pool {
   if (!g.__ue13Pool) {
     const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
     if (!url) throw new Error("Base de données non configurée (variable DATABASE_URL absente).");
-    g.__ue13Pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000 });
+    // DATABASE_URL (intégration Neon de Vercel) passe déjà par le pooler de Neon (« -pooler »).
+    g.__ue13Pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 15_000 });
+    // Fluid compute : ferme proprement les connexions inactives avant la mise en veille de la fonction
+    attachDatabasePool(g.__ue13Pool);
   }
   return g.__ue13Pool;
 }
