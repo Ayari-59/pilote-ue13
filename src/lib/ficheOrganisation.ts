@@ -119,3 +119,27 @@ export function partie1Completee(f?: FicheOrganisation) {
   if (c === "stage1") return av.champs1 >= av.total1;
   return av.total2 > 0 && av.champs2 >= av.total2;
 }
+
+/** Lieu de stage : 1er stage (DCG 1) ou 2e stage (DCG 2 et après) */
+export type LieuStage = "stage1" | "stage2";
+/** Stage d'une mission : notée au stage de DCG 1 → 1er stage ; sinon 2e stage */
+export const lieuDeMission = (m: Pick<MissionFiche, "niveau">): LieuStage => (m.niveau === "DCG1" ? "stage1" : "stage2");
+
+/** Webinaire de l'inspection (diapositive « lieu de stage ») : à l'écrit, le thème et les missions se rattachent à un
+ *  unique lieu de stage ; l'autre lieu peut servir à l'oral. Tant que le contexte n'est pas choisi (ou même organisation),
+ *  toutes les missions vont au rapport. */
+export function missionsDuRapport(f?: FicheOrganisation): { rapport: MissionFiche[]; oral: MissionFiche[]; lieu?: LieuStage } {
+  const c = contexteRapport(f);
+  const ms = f?.missions ?? [];
+  if (c !== "stage1" && c !== "stage2") return { rapport: ms, oral: [] };
+  return { rapport: ms.filter((m) => lieuDeMission(m) === c), oral: ms.filter((m) => lieuDeMission(m) !== c), lieu: c };
+}
+
+/** Thème situé dans un autre lieu de stage que le contexte retenu pour le rapport (deux organisations) */
+export function lieuThemeDifferent(f?: FicheOrganisation, lieuTheme?: LieuStage) {
+  const c = contexteRapport(f);
+  return !!lieuTheme && (c === "stage1" || c === "stage2") && c !== lieuTheme;
+}
+
+export const libelleLieu = (l: LieuStage, noms?: { stage1?: string; stage2?: string }) =>
+  `${l === "stage1" ? "1er" : "2e"} stage${noms?.[l] ? ` (${noms[l]})` : ""}`;

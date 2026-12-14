@@ -266,6 +266,24 @@ function migrerDiscoursIA(g: Guide): Guide | null {
   return change ? { ...g, sections } : null;
 }
 
+/** Thème et missions rattachés à un seul lieu de stage (webinaire de l'inspection, diapositive « lieu de stage ») : guide DCG 2 */
+export const LIEU_UNIQUE_AVANT = { g2a1: "Décrire les missions réalisées lors des stages et les compétences mobilisées." } as const;
+
+function migrerLieuUnique(g: Guide): Guide | null {
+  if (g.id !== "DCG2") return null;
+  const neuf = GUIDES_INITIAUX.find((x) => x.id === "DCG2")!;
+  const a1 = neuf.sections.find((x) => x.id === "g2-a")!.contenu[1];
+  const c = neuf.sections.find((x) => x.id === "g2-c")!.contenu;
+  const ajoutC = c[c.length - 1];
+  let change = false;
+  const sections = g.sections.map((x) => {
+    if (x.id === "g2-a" && x.contenu.includes(LIEU_UNIQUE_AVANT.g2a1)) { change = true; return { ...x, contenu: x.contenu.map((t) => (t === LIEU_UNIQUE_AVANT.g2a1 ? a1 : t)) }; }
+    if (x.id === "g2-c" && !x.contenu.includes(ajoutC) && x.contenu.includes(c[1])) { change = true; return { ...x, contenu: x.contenu.flatMap((t) => (t === c[1] ? [t, ajoutC] : [t])) }; }
+    return x;
+  });
+  return change ? { ...g, sections } : null;
+}
+
 /** Guides : renvoie les guides mis à jour et la liste des identifiants modifiés */
 export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies: string[] } {
   const n = actuel(); const modifies: string[] = [];
@@ -277,8 +295,9 @@ export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies:
       const m2 = migrerSoutenance(m) ?? m;
       const m3 = migrerContexteUnique(m2) ?? m2;
       const m4 = migrerDiscoursIA(m3) ?? m3;
-      if (m4 !== g || depot) modifies.push(g.id);
-      return m4;
+      const m5 = migrerLieuUnique(m4) ?? m4;
+      if (m5 !== g || depot) modifies.push(g.id);
+      return m5;
     }
     if (g.id !== "DCG1") return g;
     let change = false;

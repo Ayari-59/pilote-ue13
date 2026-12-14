@@ -381,6 +381,7 @@ export interface FicheProblematique {
   uePrincipale?: UE;
   ueSecondaire?: UE;
   perimetre?: string;
+  lieu?: "stage1" | "stage2"; // lieu de stage du thème (deux organisations) : un seul lieu à l'écrit (webinaire, 09/12/2026)
   // B. Faisabilité
   donnees?: string;
   methode?: string;

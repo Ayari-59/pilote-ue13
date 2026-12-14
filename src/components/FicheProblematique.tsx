@@ -4,7 +4,8 @@ import { useState } from "react";
 import { CheckCircle2, Circle, Lightbulb, ListTree, Plus, RotateCcw, Save, Send, Sparkles, Trash2 } from "lucide-react";
 import type { Etudiant, FicheProblematique, SousPartiePlan, UE } from "@/lib/types";
 import { actions, useAppState } from "@/lib/store";
-import { libelleUE, uesProblematique, formatDate, listesValides, parametresDe, partie3Avancee } from "@/lib/rules";
+import { libelleUE, uesProblematique, formatDate, listesValides, parametresDe, partie3Avancee, stagesDe } from "@/lib/rules";
+import { organisationsDesStages, lieuThemeDifferent, libelleLieu, type LieuStage } from "@/lib/ficheOrganisation";
 import {
   sectionsProblematique, avancementFicheProblematique, accordTuteurAModifier, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan, STRUCTURES_PLAN, titresNonReformules, type StructurePlan,
 } from "@/lib/ficheProblematique";
@@ -21,7 +22,11 @@ function BadgeStatutPlan({ f, e }: { f?: FicheProblematique; e?: Etudiant }) {
 
 /** Formulaire côté élève (replié par défaut) */
 export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
-  const ues = uesProblematique(useAppState());
+  const etat = useAppState();
+  const ues = uesProblematique(etat);
+  const orgs = organisationsDesStages(stagesDe(etat, e.id));
+  // Deux organisations différentes : le thème se rattache à un seul lieu de stage (webinaire de l'inspection, 09/12/2026)
+  const choixLieu = e.promo !== "DCG1" && !e.ficheOrganisation?.memeOrganisation && !orgs.identiques;
   const { sections, plan: sectionPlan } = useSections();
   const [f, setF] = useState<FicheProblematique>(() => structuredClone(e.ficheProblematique ?? ficheProblematiqueVide(e)));
   const [ouvert, setOuvert] = useState(false);
@@ -54,7 +59,7 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
       {!ouvert ? (
         <div className={cx("flex flex-wrap items-center justify-between gap-3", enregistree?.statutPlan && enregistree.statutPlan !== "Déposé" && "mt-3")}>
           <p className="text-sm text-slate-600">
-            {partie3Avancee(e) && !enregistree?.statutPlan ? "Votre Partie 3 est rédigée : cette fiche reste disponible si vous voulez y noter votre démarche." : av.vide ? "Partez d'un constat observé en stage, formulez une vraie question, vérifiez que vous aurez les données, puis faites valider votre plan."
+            {partie3Avancee(e) && !enregistree?.statutPlan ? "Votre Partie 3 est rédigée : cette fiche reste disponible si vous voulez y noter votre démarche." : av.vide ? "Partez d'un constat observé en stage (pas d'une expérience personnelle), formulez une vraie question, vérifiez que vous aurez les données, puis faites valider votre plan."
               : f.question?.trim() ? `« ${f.question.trim()} »` : `${av.champs} information${av.champs > 1 ? "s" : ""} renseignée${av.champs > 1 ? "s" : ""}.`}
           </p>
           <Button variant="secondary" icon={Lightbulb} onClick={() => setOuvert(true)}>{partie3Avancee(e) && !enregistree?.statutPlan ? "Voir la fiche" : av.vide ? "Remplir la fiche" : "Compléter la fiche"}</Button>
@@ -98,6 +103,20 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
                         <option value="">Aucune</option>{ues.filter((u) => u.code !== f.uePrincipale).map((u) => <option key={u.code} value={u.code}>{u.code} · {u.libelle}</option>)}
                       </Select></label>
                   </div>
+                )}
+                {s.id === "A" && choixLieu && (
+                  <fieldset className="rounded-lg border border-slate-200 p-3 sm:col-span-2" data-testid="lieu-theme">
+                    <legend className="px-1 text-sm font-semibold text-slate-800">Lieu de stage du thème</legend>
+                    <span className="mb-2 block text-xs text-slate-500">À l&apos;écrit, le thème et les missions présentées se rattachent à un seul lieu de stage : c&apos;est le contexte de votre rapport. L&apos;autre stage peut servir de comparaison à l&apos;oral.</span>
+                    <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                      {(["stage1", "stage2"] as LieuStage[]).map((l) => (
+                        <label key={l} className="inline-flex items-center gap-2">
+                          <input type="radio" name={`lieu-theme-${e.id}`} checked={f.lieu === l} onChange={() => setF({ ...f, lieu: l })} /> {libelleLieu(l, orgs)}
+                        </label>
+                      ))}
+                    </div>
+                    {lieuThemeDifferent(e.ficheOrganisation, f.lieu) && <div className="mt-2" data-testid="lieu-incoherent"><Callout tone="amber">Votre fiche « Mon organisation et mes missions » retient le {libelleLieu(e.ficheOrganisation!.contexte!, orgs)} comme contexte du rapport. Le thème doit se situer dans le même lieu : changez l&apos;un ou l&apos;autre.</Callout></div>}
+                  </fieldset>
                 )}
                 {s.id === "B" && (
                   <div className="rounded-lg border border-slate-200 p-3 sm:col-span-2">
@@ -194,6 +213,7 @@ export function FicheProblematiqueView({ fiche, statut = true }: { fiche?: Fiche
               <div className="contents">
                 <dt className="text-slate-500">UE mobilisées</dt>
                 <dd className="text-slate-800">{fiche.uePrincipale ? `${fiche.uePrincipale} · ${libelleUE(fiche.uePrincipale)}` : <span className="italic text-slate-400">Non renseigné</span>}{fiche.ueSecondaire && ` ; ${fiche.ueSecondaire} · ${libelleUE(fiche.ueSecondaire)}`}</dd>
+                {fiche.lieu && <><dt className="text-slate-500">Lieu de stage du thème</dt><dd className="text-slate-800" data-testid="lieu-theme-vue">{libelleLieu(fiche.lieu)}</dd></>}
               </div>
             )}
             {s.id === "B" && (

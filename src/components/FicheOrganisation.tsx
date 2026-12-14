@@ -7,7 +7,7 @@ import { actions, useAppState } from "@/lib/store";
 import { UES, promoLabel, libelleUE, listesValides, parametresDe, stagesDe } from "@/lib/rules";
 import {
   sectionsOrganisation, avancementFicheOrganisation, ficheOrganisationVide, missionComplete, CHAMPS_ORGANISATION,
-  deuxTempsPartie1, organisationsDesStages, SECTIONS_DCG2, contexteRapport, type ChampOrganisation,
+  deuxTempsPartie1, organisationsDesStages, SECTIONS_DCG2, contexteRapport, lieuDeMission, missionsDuRapport, lieuThemeDifferent, libelleLieu, type ChampOrganisation,
 } from "@/lib/ficheOrganisation";
 import { Badge, Button, Callout, Card, Checkbox, Input, Select, Textarea, cx, toast } from "./ui";
 
@@ -81,7 +81,9 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
                   </label>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-slate-500">Choisissez l&apos;organisation où se déroule votre thème (Partie 3) ou votre situation de communication. Vous pouvez changer d&apos;avis tant que le rapport n&apos;est pas déposé.</p>
+              <p className="mt-1 text-xs text-slate-500">Choisissez l&apos;organisation où se déroule votre thème (Partie 3) ou votre situation de communication. À l&apos;écrit, le thème et les missions présentées se rattachent à ce seul lieu de stage ; les missions de l&apos;autre stage restent utiles pour l&apos;oral. Vous pouvez changer d&apos;avis tant que le rapport n&apos;est pas déposé.</p>
+              {e.ficheProblematique?.lieu && !f.contexte && <p className="mt-1 text-xs text-indigo-800" data-testid="contexte-suggere">Votre fiche « Thème et problématique » situe le thème au {libelleLieu(e.ficheProblematique.lieu, orgs)}.</p>}
+              {lieuThemeDifferent(f, e.ficheProblematique?.lieu) && <div className="mt-2" data-testid="lieu-incoherent"><Callout tone="amber">Votre thème se situe au {libelleLieu(e.ficheProblematique!.lieu!, orgs)} : à l&apos;écrit, le thème et les missions se rattachent à un seul lieu de stage. Choisissez le même lieu ici, ou changez le lieu du thème.</Callout></div>}
             </fieldset>
           )}
           {deux && vue === 2 && (
@@ -123,7 +125,8 @@ export function FicheOrganisationForm({ e }: { e: Etudiant }) {
               {f.missions.map((m, i) => (
                 <div key={m.id} className={cx("rounded-lg border p-3", missionComplete(m) ? "border-slate-200" : "border-amber-200 bg-amber-50/30")}>
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-800">Mission {i + 1}</span>
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">Mission {i + 1}
+                      {deux && !f.memeOrganisation && f.contexte && lieuDeMission(m) !== f.contexte && <span data-testid="mission-oral"><Badge tone="slate">Autre lieu de stage : pour l&apos;oral</Badge></span>}</span>
                     <button type="button" onClick={() => setF({ ...f, missions: f.missions.filter((x) => x.id !== m.id) })} className="text-slate-400 hover:text-rose-600" aria-label={`Supprimer la mission ${i + 1}`}><Trash2 className="h-4 w-4" /></button>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-6">
@@ -167,6 +170,7 @@ export function FicheOrganisationView({ fiche, noms }: { fiche?: FicheOrganisati
   const { sections, missions } = useSections();
   if (!fiche || avancementFicheOrganisation(fiche).vide) return <p className="text-sm italic text-slate-500">Fiche non remplie.</p>;
   const deuxieme = !!fiche.memeOrganisation || CHAMPS_ORGANISATION.some((c) => (fiche.organisation2?.[c.key] ?? "").trim());
+  const repartition = missionsDuRapport(fiche);
   const bloc = (valeurs: Partial<Record<ChampOrganisation, string>>, secs: typeof sections) => secs.map((sec) => (
     <div key={sec.id}>
       <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{sec.titre}</p>
@@ -191,6 +195,7 @@ export function FicheOrganisationView({ fiche, noms }: { fiche?: FicheOrganisati
       </>}
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{missions.titre}</p>
+        {repartition.oral.length > 0 && repartition.lieu && <p className="mt-1 text-sm text-slate-700" data-testid="missions-oral">Dans le rapport : {repartition.rapport.length ? `${repartition.rapport.length === 1 ? "la mission" : `les ${repartition.rapport.length} missions`} du ${libelleLieu(repartition.lieu, noms)}` : `aucune mission notée au ${libelleLieu(repartition.lieu, noms)}`}. {repartition.oral.length === 1 ? "L'autre mission (autre lieu de stage) ne va pas" : `Les ${repartition.oral.length} autres (autre lieu de stage) ne vont pas`} dans le rapport : gardez-{repartition.oral.length === 1 ? "la" : "les"} pour une comparaison à l&apos;oral.</p>}
         {fiche.missions.length === 0 ? <p className="mt-1 text-sm italic text-slate-400">Aucune mission notée.</p> : (
           <div className="mt-1 overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -198,10 +203,10 @@ export function FicheOrganisationView({ fiche, noms }: { fiche?: FicheOrganisati
                 <tr><th className="px-2 py-1.5">Mission</th><th className="px-2 py-1.5">Stage · période</th><th className="px-2 py-1.5">UE</th><th className="px-2 py-1.5">Compétence</th><th className="px-2 py-1.5">Difficulté</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {fiche.missions.map((m) => (
-                  <tr key={m.id}>
+                {[...repartition.rapport, ...repartition.oral].map((m) => (
+                  <tr key={m.id} className={cx(repartition.oral.includes(m) && "bg-slate-50 text-slate-500")}>
                     <td className="px-2 py-1.5 text-slate-800">{m.mission || "—"}</td>
-                    <td className="px-2 py-1.5 text-slate-600">{promoLabel(m.niveau)}{m.periode ? ` · ${m.periode}` : ""}</td>
+                    <td className="px-2 py-1.5 text-slate-600">{promoLabel(m.niveau)}{m.periode ? ` · ${m.periode}` : ""}{repartition.oral.includes(m) && <span className="block text-xs italic">pour l&apos;oral</span>}</td>
                     <td className="whitespace-nowrap px-2 py-1.5 text-slate-600" title={m.ue ? libelleUE(m.ue) : undefined}>{m.ue ?? "—"}</td>
                     <td className="px-2 py-1.5 text-slate-600">{m.competence || "—"}</td>
                     <td className="px-2 py-1.5 text-slate-600">{m.difficulte || "—"}</td>

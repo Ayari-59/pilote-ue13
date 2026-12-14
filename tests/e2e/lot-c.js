@@ -85,7 +85,7 @@ const jour = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); re
   await role('etudiant', 'e8'); await p.reload(); await p.waitForTimeout(1500); await sansCollant();
   const fp = p.locator('#fiche-problematique');
   await fp.getByRole('button', { name: /Compléter la fiche|Remplir la fiche/ }).click(); await p.waitForTimeout(300);
-  ok('P3 : choix de 3 structures', await fp.getByRole('radio').count() === 3);
+  ok('P3 : choix de 3 structures', await fp.getByRole('radio').count() - await fp.getByTestId('lieu-theme').getByRole('radio').count() === 3);
   await fp.getByRole('radio', { name: /Étude comparative/ }).check();
   await fp.getByRole('button', { name: /Proposer un plan|Proposer à nouveau/ }).click(); await p.waitForTimeout(300);
   const titres = await fp.getByRole('textbox', { name: 'Titre' }).evaluateAll((els) => els.map((x) => x.value));
