@@ -80,7 +80,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     sections: [
       { id: "g2-a", titre: "Partie 1 — Présentation de l'organisation et missions (≤ 6 pages)", contenu: [
         "Présenter un seul contexte : l'organisation où se situe votre thème ou votre situation de communication (activité, structure, environnement, organigramme simplifié) et le service d'accueil. L'autre lieu de stage n'est pas présenté ; il peut servir de comparaison à l'oral.",
-        "Décrire les missions réalisées lors des stages et les compétences mobilisées.",
+        "Décrire les missions réalisées dans cette organisation et les compétences mobilisées : à l'écrit, le thème et les missions se rattachent à un seul lieu de stage ; les missions de l'autre stage peuvent servir de comparaison à l'oral.",
         "En deux temps : l'organisation du stage de DCG 1 au printemps du DCG 2 ; à la rentrée du DCG 3, vous choisissez l'organisation présentée dans le rapport (celle du 1er ou du 2e stage) et vous mettez la partie à jour.",
       ] },
       { id: "g2-b", titre: "Partie 2 — Analyse d'une situation de communication professionnelle (≤ 4 pages)", contenu: [
@@ -92,6 +92,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "g2-c", titre: "Choix de la problématique (Partie 3)", contenu: [
         "Proposer 3 pistes de problématique reliées à au moins une UE du DCG (par exemple UE 2, 4, 6, 9, 10, 11) et ancrées dans les observations de terrain (annexe 1 de l'arrêté du 4 août 2025).",
         "L'équipe valide ou demande une reformulation ; la piste retenue détermine l'attribution du tuteur pédagogique.",
+        "Consignes de l'inspection (webinaire DCG, décembre 2026) : le thème se rattache au lieu de stage présenté dans le rapport ; l'expérience personnelle ne peut pas, a priori, servir de base au thème.",
       ] },
       { id: "g2-d", titre: "Consignes rédactionnelles", hypothese: true, contenu: [
         "Règle de l'établissement : police lisible 12 pt, interligne 1,5, marges 2,5 cm, pagination continue.",
