@@ -62,7 +62,9 @@ async function nouvelleSeance(p, titre, consigne) {
   ok('cours en ligne : plus de bandeau « Maquette »', !(await p.locator('main').innerText()).includes('Contenu d\'exemple'));
   const choixTxt = await p.locator('main').innerText();
   ok('choix proposé : Google Drive, OneDrive et Nuage (tous autorisés par défaut)', ['Relier mon Google Drive', 'Relier mon OneDrive', 'Relier mon Nuage'].every((x) => choixTxt.includes(x)));
-  ok('Google Drive conseillé (stockage de l\'établissement)', (await p.locator('li', { hasText: 'Google Drive' }).first().innerText()).includes('Conseillé'));
+  const cartes = p.getByRole('list', { name: 'Services de dépôt' }).locator('li');
+  ok('Nuage apps.education.fr en premier, marqué « Recommandé » (même si les documents sont sur Google Drive)', (await cartes.first().innerText()).includes('Nuage') && (await cartes.first().innerText()).includes('Recommandé'));
+  ok('Google Drive : pas de badge (le Nuage est le service recommandé)', !(await cartes.nth(1).innerText()).includes('Recommandé') && !(await cartes.nth(1).innerText()).includes('Conseillé'));
   await p.screenshot({ path: C + '1-choisir-service.png' });
   await p.getByRole('button', { name: 'Relier mon Google Drive' }).click();
   await p.waitForSelector('text=Dépôt des devoirs dans votre Google Drive', { timeout: 10000 });

@@ -10,7 +10,7 @@ interface Etablissement { id: string; nom: string; ville: string | null; actif: 
 interface Stats { etablissement_id: string; enseignants: number; etudiants: number; tuteurs: number; admins: number; derniere_activite: string | null }
 interface CompteAdmin { etablissement_id: string; ref_id: string; email: string; actif: boolean; admin: boolean; invitation_le: string | null; derniere_connexion: string | null }
 
-const STOCKAGE: Record<string, string> = { supabase: "Stockage intégré", lien: "Liens de partage", google_drive: "Google Drive", onedrive: "OneDrive / Teams", dropbox: "Dropbox" };
+const STOCKAGE: Record<string, string> = { nuage: "Nuage apps.education.fr", supabase: "Stockage intégré", lien: "Liens de partage", google_drive: "Google Drive", onedrive: "OneDrive / Teams", dropbox: "Dropbox" };
 const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.trim());
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "etab";
 const message = (e: unknown) => (e as { message?: string })?.message ?? String(e);

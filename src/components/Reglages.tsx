@@ -3,7 +3,7 @@
 // et repris dans les pages métier (Calendrier & échéances…). Chaque bloc écrit dans parametres.
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen, Lightbulb, Compass } from "lucide-react";
+import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen, Lightbulb, Compass, ShieldCheck } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, dureeOral, BLOC_SUJET, FAMILLES_COMPETENCE, echeances, formatDate, formatDateHeure, incoherencesRegles,
@@ -543,7 +543,7 @@ export function CarteRapportsDestinataire() {
   };
   const choix = "flex items-start gap-2.5 rounded-lg p-3 ring-1 cursor-pointer";
   return (
-    <Card title="Destinataire des rapports de stage" icon={FolderOpen} subtitle="Les rapports déposés par les élèves (DCG 2 et DCG 3) partent dans le Google Drive, OneDrive ou Nuage relié par cet enseignant, dans « SupStage › promo › Rapports de stage ».">
+    <Card title="Destinataire des rapports de stage" icon={FolderOpen} subtitle="Les rapports déposés par les élèves (DCG 2 et DCG 3) partent dans le Nuage, Google Drive ou OneDrive relié par cet enseignant, dans « SupStage › promo › Rapports de stage ».">
       <fieldset className="space-y-2">
         <legend className="sr-only">Qui reçoit les rapports</legend>
         <label className={cx(choix, !referent ? "bg-sky-50/60 ring-sky-300" : "ring-slate-200")}>
@@ -564,7 +564,7 @@ export function CarteRapportsDestinataire() {
       </fieldset>
       {referent && (
         <div className="mt-3 space-y-2">
-          <p className="text-xs text-slate-500">{referent.prenom} {referent.nom} doit avoir relié son Drive, OneDrive ou Nuage dans la page <b>Cours UE 13</b>, avec son adresse {referent.email || "e-mail"}. Les dossiers sont créés dès cette liaison ; sinon, au premier rapport déposé.</p>
+          <p className="text-xs text-slate-500">{referent.prenom} {referent.nom} doit avoir relié son Nuage (recommandé), Google Drive ou OneDrive dans la page <b>Cours UE 13</b>, avec son adresse {referent.email || "e-mail"}. Les dossiers sont créés dès cette liaison ; sinon, au premier rapport déposé.</p>
           <Button size="sm" variant="secondary" icon={FolderOpen} disabled={occupe} onClick={() => void preparer()}>{occupe ? "Création…" : "Créer les dossiers maintenant"}</Button>
           {dossiers && <ul className="text-sm">{dossiers.map((d) => <li key={d.promo}><a href={d.url} target="_blank" rel="noopener noreferrer" className="font-medium text-sky-800 hover:underline">Ouvrir « {promoLabel(d.promo as "DCG2")} › Rapports de stage »</a></li>)}</ul>}
         </div>
@@ -577,9 +577,9 @@ export function CarteRapportsDestinataire() {
 // Dossiers des devoirs : services que les enseignants peuvent relier
 // --------------------------------------------------------------------------------------
 const SERVICES_DEVOIRS: { id: ServiceDevoirs; libelle: string; detail: string }[] = [
+  { id: "nuage", libelle: "Nuage apps.education.fr", detail: "Recommandé : service gratuit de l'Éducation nationale, fichiers des élèves gardés par le ministère, sans compte Google ni Microsoft. L'enseignant colle une fois un mot de passe d'application." },
   { id: "google_drive", libelle: "Google Drive", detail: "Comptes Google personnels ou Google Workspace de l'établissement." },
   { id: "onedrive", libelle: "OneDrive", detail: "Comptes Microsoft (OneDrive, Microsoft 365 / Teams)." },
-  { id: "nuage", libelle: "Nuage apps.education.fr", detail: "Espace de l'Éducation nationale ; l'enseignant colle un mot de passe d'application." },
 ];
 export function CarteDevoirsServices() {
   const s = useAppState();
@@ -598,7 +598,7 @@ export function CarteDevoirsServices() {
           return (
             <li key={x.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <Checkbox checked={on} label={<span className="font-medium text-slate-900">{x.libelle}</span>}
+                <Checkbox checked={on} label={<span className="inline-flex flex-wrap items-center gap-1.5 font-medium text-slate-900">{x.libelle}{x.id === "nuage" && <Badge tone="emerald" icon={ShieldCheck}>Recommandé</Badge>}</span>}
                   disabled={on && services.length === 1}
                   onChange={(v) => { ecrire(v ? [...services, x.id] : services.filter((y) => y !== x.id), defaut); toast(`${x.libelle} ${v ? "autorisé" : "retiré"} pour les devoirs`, "info"); }} />
                 <p className="ml-7 text-xs text-slate-500">{x.detail}</p>

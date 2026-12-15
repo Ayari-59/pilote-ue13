@@ -248,6 +248,7 @@ export const AIDES: Record<string, Aide> = {
       "« Séance » ajoute une séance : date, durée, objectifs, notions, livrable préparé, travail à faire et supports (liens).",
       "Cochez « Visible par les élèves » pour publier la séance ; sinon elle reste en brouillon.",
       "Pour demander un devoir, cochez « Demander un devoir » dans la séance : consigne, date limite, forme du rendu (lien, texte ou les deux).",
+      "Pour recevoir les fichiers des élèves, reliez une fois votre espace dans le bandeau en haut de la page. Le Nuage apps.education.fr est recommandé : gratuit, fourni par l'Éducation nationale, sans compte Google ni Microsoft. SupStage y crée un dossier par devoir.",
       "Le badge « Devoir : x/y rendus » ouvre la liste des rendus : lisez, puis « Valider » ou « À revoir » avec un commentaire.",
       "« QCM » permet d'écrire les questions d'auto-évaluation ; rattachez chaque question à une notion.",
       "La carte « Notions les moins maîtrisées » classe les notions selon le taux d'erreurs aux QCM : à reprendre en classe.",

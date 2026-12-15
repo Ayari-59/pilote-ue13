@@ -9,12 +9,14 @@ import type { DossierDevoir, Promo, ServiceDevoirs } from "./types";
 import { parametresDe, promoLabel } from "./rules";
 
 export type ServiceDossier = ServiceDevoirs;
-export const SERVICES_DOSSIERS: ServiceDossier[] = ["google_drive", "onedrive", "nuage"];
+/** Le Nuage apps.education.fr vient en premier : c'est le service recommandé */
+export const SERVICES_DOSSIERS: ServiceDossier[] = ["nuage", "google_drive", "onedrive"];
+export const SERVICE_RECOMMANDE: ServiceDossier = "nuage";
 export const LIBELLE_SERVICE: Record<ServiceDossier, string> = { google_drive: "Google Drive", onedrive: "OneDrive", nuage: "Nuage" };
 export const DETAIL_SERVICE: Record<ServiceDossier, string> = {
   google_drive: "Compte Google personnel ou d'établissement",
   onedrive: "Compte Microsoft (OneDrive, Teams)",
-  nuage: "Nuage apps.education.fr de l'Éducation nationale",
+  nuage: "Nuage apps.education.fr : service gratuit de l'Éducation nationale, fichiers gardés par le ministère, sans compte Google ni Microsoft",
 };
 export const EXTENSIONS_RENDU = ".pdf,.doc,.docx,.odt,.ppt,.pptx,.odp,.xls,.xlsx,.ods,.jpg,.jpeg,.png";
 export const TAILLE_MAX_RENDU = 20 * 1024 * 1024;
@@ -26,8 +28,7 @@ const etab = () => { const s = getStatutCloud(); return s.etat === "pret" ? s.et
 export function reglageDevoirs(): { services: ServiceDossier[]; defaut: ServiceDossier | null } {
   const r = parametresDe(getState()).devoirs;
   const services = r?.services ? SERVICES_DOSSIERS.filter((x) => r.services.includes(x)) : [...SERVICES_DOSSIERS];
-  const st = getStatutCloud();
-  const voulu = r?.defaut ?? (st.etat === "pret" ? st.etab?.stockage : undefined);
+  const voulu = r?.defaut ?? SERVICE_RECOMMANDE;
   return { services, defaut: services.includes(voulu as ServiceDossier) ? (voulu as ServiceDossier) : services[0] ?? null };
 }
 
@@ -125,7 +126,7 @@ export type ResultatDossier = { ok: true; dossier: DossierDevoir } | { ok: false
 export async function creerDossier(seanceId: string, chemin: string[]): Promise<ResultatDossier> {
   const service = enCache?.actif ?? null;
   if (demo()) {
-    if (!service) return { ok: false, message: "Reliez d'abord votre Google Drive, OneDrive ou Nuage.", nonRelie: true };
+    if (!service) return { ok: false, message: "Reliez d'abord votre Nuage, Google Drive ou OneDrive.", nonRelie: true };
     const url = { google_drive: "https://drive.google.com/drive/my-drive", onedrive: "https://onedrive.live.com/", nuage: "https://nuage.apps.education.fr/" }[service];
     return { ok: true, dossier: { service, url, proprietaire: enCache?.compte ?? undefined, creeLe: new Date().toISOString() } };
   }

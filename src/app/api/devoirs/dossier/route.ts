@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     if (!b.seanceId || !/^[A-Za-z0-9_-]{1,64}$/.test(b.seanceId) || !chemin.length) throw new ErreurCloud("Devoir incomplet.");
     const { services } = await reglageServices(p.etab);
     const l = (await liaisons(p.etab, p.email)).find((x) => x.actif && services.includes(x.service));
-    if (!l) throw new ErreurCloud("Reliez d'abord votre Google Drive, OneDrive ou Nuage (bandeau en haut de la page Cours).", 409, "non_relie");
+    if (!l) throw new ErreurCloud("Reliez d'abord votre Nuage, Google Drive ou OneDrive (bandeau en haut de la page Cours).", 409, "non_relie");
     if (!serviceConfigure(l.service)) throw new ErreurCloud(`${LIBELLE[l.service]} n'est pas encore configuré sur le serveur.`, 503);
     return Response.json(await creerDossierDevoir(l, b.seanceId, chemin));
   } catch (e) { return reponseErreur(e); }

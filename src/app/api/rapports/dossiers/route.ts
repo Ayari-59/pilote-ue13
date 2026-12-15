@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     if (!p.equipe) throw new ErreurCloud("Réservé à l'équipe pédagogique.", 403);
     if (!(await referentRapports(p.etab))) throw new ErreurCloud("Aucun référent des rapports n'est choisi : enregistrez d'abord le réglage.", 409);
     const dossiers = await preparerDossiersRapports(p.etab);
-    if (!dossiers) throw new ErreurCloud("Le référent des rapports n'a pas encore relié son Google Drive, OneDrive ou Nuage (page Cours UE 13).", 409, "non_relie");
+    if (!dossiers) throw new ErreurCloud("Le référent des rapports n'a pas encore relié son Nuage, Google Drive ou OneDrive (page Cours UE 13).", 409, "non_relie");
     return Response.json({ dossiers });
   } catch (e) { return reponseErreur(e); }
 }
