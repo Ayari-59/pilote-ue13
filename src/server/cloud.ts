@@ -58,6 +58,19 @@ export function dechiffrer(v: string): string {
   return Buffer.concat([d.update(ct), d.final()]).toString("utf8");
 }
 
+/** Jeton signé (HMAC) et horodaté : référence d'un document ou envoi en cours, infalsifiable côté navigateur */
+export function signerJeton(usage: string, donnees: object): string {
+  const p = Buffer.from(JSON.stringify(donnees)).toString("base64url");
+  return `${p}.${createHmac("sha256", cle(`jeton-${usage}`)).update(p).digest("base64url")}`;
+}
+export function lireJeton<T>(usage: string, v: string): T | null {
+  const [p, s] = (v ?? "").split(".");
+  if (!p || !s) return null;
+  const a = Buffer.from(createHmac("sha256", cle(`jeton-${usage}`)).update(p).digest("base64url")), b = Buffer.from(s);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try { return JSON.parse(Buffer.from(p, "base64url").toString("utf8")) as T; } catch { return null; }
+}
+
 export interface EtatOAuth { email: string; etab: string; service: ServiceOAuth; nonce: string; retour: string; exp: number }
 const signer = (p: string) => createHmac("sha256", cle("etat")).update(p).digest("base64url");
 export function emballerEtat(e: EtatOAuth): string {

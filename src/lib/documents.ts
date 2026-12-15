@@ -1,5 +1,6 @@
 "use client";
-// Dépôt et consultation des documents : stockage intégré (Vercel Blob privé) ou lien de partage.
+// Dépôt et consultation des documents : Nuage apps.education.fr de l'enseignant référent (recommandé),
+// stockage intégré (Vercel Blob privé) ou lien de partage.
 // En démonstration, seul le nom du fichier est conservé.
 import { clientBase, getStatutCloud } from "./cloud";
 
@@ -20,22 +21,29 @@ export interface RefDocument { fichier: string; chemin?: string; lien?: string }
 
 export type ModeDepot = "demo" | "fichier" | "lien";
 export const LIBELLE_STOCKAGE: Record<string, string> = {
-  supabase: "Stockage intégré (PDF ≤ 5 Mo)", lien: "Liens de partage uniquement",
+  nuage: "Nuage apps.education.fr", supabase: "Stockage intégré (PDF ≤ 5 Mo)", lien: "Liens de partage uniquement",
   google_drive: "Google Drive", onedrive: "OneDrive / Teams", dropbox: "Dropbox",
 };
 
 export function modeDepot(): ModeDepot {
   const st = getStatutCloud();
   if (st.etat !== "pret" || !st.etab) return "demo";
-  return st.etab.stockage === "supabase" ? "fichier" : "lien";
+  return st.etab.stockage === "supabase" || st.etab.stockage === "nuage" ? "fichier" : "lien";
 }
 
 const nettoyer = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-80);
+
+/** Mode « nuage » : pas de quota SupStage, jusqu'à 20 Mo */
+export const TAILLE_MAX_NUAGE = 20 * 1024 * 1024;
+const enNuage = () => { const st = getStatutCloud(); return st.etat === "pret" && st.etab?.stockage === "nuage"; };
+/** Documents gardés dans le Nuage : référence signée par le serveur */
+const PREFIXE_NUAGE = "cloud:";
 
 export function verifierFichier(f: File, categorie?: string): string | null {
   if (categorie === "rapport") {
     if (!estWord(f) && f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) return "Format refusé : déposez votre rapport en PDF, Word (.docx, .doc) ou OpenDocument (.odt).";
   } else if (!TYPES_ACCEPTES.includes(f.type) && !/\.(pdf|jpe?g|png)$/i.test(f.name)) return "Format refusé : déposez un PDF (ou une photo JPEG / PNG pour une attestation scannée).";
+  if (enNuage()) return f.size > TAILLE_MAX_NUAGE ? `Fichier trop lourd (${(f.size / 1024 / 1024).toFixed(1)} Mo) : 20 Mo maximum.` : null;
   if (f.size > TAILLE_MAX) return `Fichier trop lourd (${(f.size / 1024 / 1024).toFixed(1)} Mo) : 5 Mo maximum. Compressez le PDF (par ex. « Enregistrer sous… PDF réduit ») ou déposez un lien de partage.`;
   return null;
 }
@@ -47,6 +55,7 @@ export async function televerser(f: File, eleveId: string, categorie: string): P
   const st = getStatutCloud();
   if (st.etat !== "pret" || !st.etab || !clientBase()) return { fichier: f.name };
   const err = verifierFichier(f, categorie); if (err) return err;
+  if (st.etab.stockage === "nuage") return televerserNuage(f, st.etab.id, eleveId, categorie);
   const chemin = `${st.etab.id}/${eleveId}/${categorie}/${Date.now()}-${nettoyer(f.name)}`;
   const ext = (/\.([a-z]+)$/i.exec(f.name)?.[1] ?? "").toLowerCase();
   const type = categorie === "rapport" && TYPES_WORD[ext] ? TYPES_WORD[ext]
@@ -72,8 +81,38 @@ export async function televerser(f: File, eleveId: string, categorie: string): P
   return { fichier: f.name, chemin };
 }
 
+/** Envoi au serveur, en morceaux, qui dépose le fichier dans le Nuage de l'enseignant référent */
+async function televerserNuage(f: File, etab: string, eleveId: string, categorie: string): Promise<RefDocument | string> {
+  const r = await fetch("/api/documents/depot", {
+    method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin",
+    body: JSON.stringify({ etab, eleve: eleveId, categorie, nom: f.name, taille: f.size }),
+  }).catch(() => null);
+  const j = (await r?.json().catch(() => null)) as { jeton?: string; morceau?: number; error?: string } | null;
+  if (!r?.ok || !j?.jeton || !j.morceau) return j?.error ?? "Dépôt impossible : vérifiez votre connexion.";
+  let chemin: string | undefined;
+  for (let debut = 0; debut < f.size; debut += j.morceau) {
+    const morceau = f.slice(debut, Math.min(debut + j.morceau, f.size));
+    let rep: Response | null = null;
+    for (let essai = 0; essai < 3 && !rep?.ok; essai++) {
+      rep = await fetch(`/api/documents/depot?jeton=${encodeURIComponent(j.jeton)}&debut=${debut}`, {
+        method: "PUT", credentials: "same-origin", headers: { "content-type": "application/octet-stream" }, body: morceau,
+      }).catch(() => null);
+      if (rep && rep.status < 500) break; // erreur définitive : inutile de réessayer
+    }
+    const x = (await rep?.json().catch(() => null)) as { fini?: boolean; chemin?: string; error?: string } | null;
+    if (!rep?.ok) return x?.error ?? "Envoi interrompu : vérifiez votre connexion et recommencez.";
+    if (x?.fini) chemin = x.chemin;
+  }
+  return chemin ? { fichier: f.name, chemin } : "Envoi incomplet : recommencez le dépôt.";
+}
+
+/** Adresse SupStage qui sert le document (Nuage du référent ou stockage intégré) */
+const urlDocument = (chemin: string) => chemin.startsWith(PREFIXE_NUAGE)
+  ? `/api/documents/fichier?ref=${encodeURIComponent(chemin)}` : `/api/fichiers?chemin=${encodeURIComponent(chemin)}`;
+
 /** Supprime un ancien fichier remplacé (sans bloquer en cas d'échec) */
 export async function supprimerFichier(chemin?: string) {
+  if (chemin?.startsWith(PREFIXE_NUAGE)) { await fetch(urlDocument(chemin), { method: "DELETE", credentials: "same-origin" }).catch(() => undefined); return; }
   if (!chemin || !clientBase()) return;
   await fetch(`/api/fichiers?chemin=${encodeURIComponent(chemin)}`, { method: "DELETE", credentials: "same-origin" }).catch(() => undefined);
 }
@@ -83,8 +122,8 @@ export const lienValide = (u: string) => /^https:\/\/[^\s]+\.[^\s]+/i.test(u.tri
 /** Ouvre un document (fichier servi par le serveur après contrôle des droits, ou lien de partage) */
 export async function ouvrirDocument(d: { chemin?: string; lien?: string }): Promise<string | null> {
   if (d.lien) { window.open(d.lien, "_blank", "noopener"); return null; }
-  if (!d.chemin || !clientBase()) return "Document non disponible (démonstration).";
-  const url = `/api/fichiers?chemin=${encodeURIComponent(d.chemin)}`;
+  if (!d.chemin || (!clientBase() && !d.chemin.startsWith(PREFIXE_NUAGE))) return "Document non disponible (démonstration).";
+  const url = urlDocument(d.chemin);
   const w = window.open("about:blank", "_blank"); // ouvert tout de suite pour ne pas être bloqué
   const r = await fetch(url, { method: "HEAD", credentials: "same-origin" }).catch(() => null);
   if (!r || !r.ok) { w?.close(); return "Ouverture impossible : fichier introuvable ou accès refusé."; }
