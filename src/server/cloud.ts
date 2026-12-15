@@ -18,7 +18,8 @@ import { urlSite } from "./auth";
 
 export type Service = "google_drive" | "onedrive" | "nuage";
 export type ServiceOAuth = Exclude<Service, "nuage">;
-export const SERVICES: Service[] = ["google_drive", "onedrive", "nuage"];
+/** Ordre d'affichage : le Nuage apps.education.fr (service recommandé) en premier */
+export const SERVICES: Service[] = ["nuage", "google_drive", "onedrive"];
 export const LIBELLE: Record<Service, string> = { google_drive: "Google Drive", onedrive: "OneDrive", nuage: "Nuage" };
 export const estService = (x: unknown): x is Service => SERVICES.includes(x as Service);
 
@@ -154,14 +155,14 @@ export async function delier(etab: string, email: string, service: Service) {
 }
 
 /** Services que l'établissement autorise (réglage « devoirs ») et service conseillé.
- *  Sans réglage : tous les services ; conseillé = Google Drive ou OneDrive si c'est le stockage des documents. */
+ *  Sans réglage : tous les services ; conseillé = le Nuage apps.education.fr (recommandé). */
 export async function reglageServices(etab: string): Promise<{ services: Service[]; defaut: Service | null }> {
   const { rows } = await requeteServeur(
     `select (select data->'parametres'->'devoirs' from ue13_objets where etablissement_id = $1 and collection = 'config' and id = 'general') as devoirs,
             (select stockage from ue13_etablissements where id = $1) as stockage`, [etab]);
   const d = rows[0]?.devoirs as { services?: unknown[]; defaut?: unknown } | null;
   const services = Array.isArray(d?.services) ? SERVICES.filter((s) => d!.services!.includes(s)) : [...SERVICES];
-  const voulu = d?.defaut ?? rows[0]?.stockage;
+  const voulu = d?.defaut ?? "nuage";
   return { services, defaut: estService(voulu) && services.includes(voulu) ? voulu : services[0] ?? null };
 }
 

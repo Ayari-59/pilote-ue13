@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2, FolderOpen, FolderPlus, Link2, Loader2, Repeat, ShieldCheck, Unlink, UploadCloud, X } from "lucide-react";
 import { actions, getState } from "@/lib/store";
 import type { Seance, SequenceCours } from "@/lib/types";
-import { DETAIL_SERVICE, EXTENSIONS_RENDU, LIBELLE_SERVICE, cheminDossier, choisirService, creerDossier, delierCompte, deposerRendu, rafraichirLiaison, relierCompte, relierNuage, useLiaison, type EtatService } from "@/lib/devoirsCloud";
+import { DETAIL_SERVICE, SERVICE_RECOMMANDE, EXTENSIONS_RENDU, LIBELLE_SERVICE, cheminDossier, choisirService, creerDossier, delierCompte, deposerRendu, rafraichirLiaison, relierCompte, relierNuage, useLiaison, type EtatService } from "@/lib/devoirsCloud";
 import { Badge, Button, Field, Input, cx, toast } from "./ui";
 
 const CLE_PLUS_TARD = "supstage-bandeau-drive-plus-tard";
@@ -101,16 +101,17 @@ export function BandeauStockageDevoirs({ pour = "devoirs" }: { pour?: "devoirs" 
       </div>
       <ul aria-label="Services de dépôt" className="mt-3 grid gap-2 sm:grid-cols-3">
         {l.services.map((x) => (
-          <li key={x.service} className={cx("flex flex-col rounded-lg bg-white p-3 ring-1", x.actif ? "ring-emerald-300" : "ring-slate-200")}>
+          <li key={x.service} className={cx("flex flex-col rounded-lg bg-white p-3", x.actif ? "ring-1 ring-emerald-300" : x.service === SERVICE_RECOMMANDE ? "ring-2 ring-emerald-400" : "ring-1 ring-slate-200")}>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-sm font-semibold text-slate-900">{LIBELLE_SERVICE[x.service]}</span>
-              {l.defaut === x.service && l.services.length > 1 && <Badge tone="sky">Conseillé</Badge>}
+              {x.service === SERVICE_RECOMMANDE && l.services.length > 1 && <Badge tone="emerald" icon={ShieldCheck}>Recommandé</Badge>}
+              {l.defaut === x.service && x.service !== SERVICE_RECOMMANDE && l.services.length > 1 && <Badge tone="sky">Conseillé par l&apos;établissement</Badge>}
             </div>
             <p className="mt-0.5 flex-1 text-xs text-slate-500">{DETAIL_SERVICE[x.service]}{x.relie && x.compte ? ` · relié : ${x.compte}` : ""}</p>
             <div className="mt-2">
               {x.actif ? <Badge tone="emerald" icon={CheckCircle2}>Utilisé actuellement</Badge>
                 : !x.configure ? <p className="text-xs text-slate-500">Pas encore activé sur le serveur.</p>
-                : <Button size="sm" variant={x.relie || l.defaut === x.service ? "primary" : "secondary"} icon={Link2} disabled={occupe}
+                : <Button size="sm" variant={x.relie || x.service === SERVICE_RECOMMANDE || l.defaut === x.service ? "primary" : "secondary"} icon={Link2} disabled={occupe}
                     onClick={() => void utiliser(x)}>{x.relie ? `Utiliser ${LIBELLE_SERVICE[x.service]}` : `Relier mon ${LIBELLE_SERVICE[x.service]}`}</Button>}
             </div>
           </li>
@@ -177,7 +178,7 @@ export function InfoDossierEditeur({ seq, seance }: { seq: SequenceCours; seance
       <FolderOpen className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
       {d ? <span>Les élèves déposent leur fichier dans le dossier du devoir ({LIBELLE_SERVICE[d.service]}{d.proprietaire ? ` de ${d.proprietaire}` : ""}).</span>
         : l.actif ? <span>À l&apos;enregistrement, un dossier <b>SupStage › {cheminDossier(seq.promo, getState().anneeUniversitaire, seance.titre || "titre de la séance").join(" › ")}</b> sera créé dans votre {LIBELLE_SERVICE[l.actif]}. Chaque élève y déposera son fichier, nommé « NOM Prénom ».</span>
-        : <span>Reliez votre Google Drive, OneDrive ou Nuage (bandeau en haut de la page) pour qu&apos;un dossier de dépôt soit créé pour ce devoir. Sans cela, les élèves rendent un lien ou un texte.</span>}
+        : <span>Reliez votre Nuage, Google Drive ou OneDrive (bandeau en haut de la page) pour qu&apos;un dossier de dépôt soit créé pour ce devoir. Sans cela, les élèves rendent un lien ou un texte.</span>}
     </p>
   );
 }
