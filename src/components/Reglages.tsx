@@ -554,7 +554,7 @@ export function CarteRapportsDestinataire() {
         <label className={cx(choix, referent ? "bg-sky-50/60 ring-sky-300" : "ring-slate-200")}>
           <input type="radio" name="dest-rapports" className="mt-1" checked={!!referent} onChange={() => { const e = s.enseignants.find((x) => x.fonction !== "Enseignant technique") ?? s.enseignants[0]; if (e) choisir(e.id); }} disabled={!s.enseignants.length} />
           <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">Un seul enseignant reçoit tous les rapports</span>
-            <span className="block text-xs text-slate-500">Par exemple l&apos;enseignant de l&apos;UE 13 ; il peut ensuite partager le dossier avec les tuteurs pédagogiques.</span>
+            <span className="block text-xs text-slate-500">Par exemple l&apos;enseignant de l&apos;UE 13. Les tuteurs pédagogiques lisent les rapports de leurs élèves dans SupStage (page <b>Rapports reçus</b>) : aucun partage à faire. Pour qu&apos;ils les voient aussi dans le Nuage, partagez le dossier « Rapports de stage » depuis votre Nuage.</span>
             {referent && (
               <Select className="mt-2 max-w-sm" aria-label="Enseignant qui reçoit les rapports" value={referent.id} onChange={(ev) => choisir(ev.target.value)}>
                 {s.enseignants.map((x) => <option key={x.id} value={x.id}>{x.prenom} {x.nom} — {x.fonction}</option>)}
