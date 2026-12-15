@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { emailSession } from "@/server/auth";
 import { ErreurCloud, LIBELLE, deballerEtat, terminerLiaison } from "@/server/cloud";
+import { preparerDossiersRapports, referentRapports } from "@/server/rapports";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +21,8 @@ export async function GET(req: Request) {
   try {
     if ((await emailSession(req.headers)) !== etat.email) throw new ErreurCloud("Session SupStage différente : reconnectez-vous puis recommencez.");
     const compte = await terminerLiaison(etat, u.searchParams.get("code") ?? "");
+    // Référent des rapports : ses dossiers « Rapports de stage » sont créés tout de suite
+    if ((await referentRapports(etat.etab))?.email === etat.email.toLowerCase()) await preparerDossiersRapports(etat.etab).catch((e) => console.error("[rapports/dossiers]", e));
     return vers(`cloud=ok&compte=${encodeURIComponent(compte ?? "")}`);
   } catch (e) {
     if (!(e instanceof ErreurCloud)) console.error("[cloud/retour]", e);

@@ -76,3 +76,17 @@ export async function deposerRapportCloud(f: File, version: VersionRapport["labe
   }
   return { ok: true, nom: j.nom ?? f.name, lien: lienRapportCloud(eleveId, version) };
 }
+
+/** Crée à l'avance les dossiers « Rapports de stage » (DCG 2 et DCG 3) chez le référent des rapports */
+export async function preparerDossiersRapports(): Promise<{ ok: true; dossiers: { promo: string; url: string }[] } | { ok: false; message: string }> {
+  if (demo()) {
+    await new Promise((ok) => setTimeout(ok, 200));
+    return { ok: true, dossiers: [{ promo: "DCG2", url: "https://nuage.apps.education.fr/" }, { promo: "DCG3", url: "https://nuage.apps.education.fr/" }] };
+  }
+  const r = await fetch("/api/rapports/dossiers", {
+    method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ etab: etab() }),
+  }).catch(() => null);
+  const j = (await r?.json().catch(() => null)) as { dossiers?: { promo: string; url: string }[]; error?: string } | null;
+  if (!r?.ok || !j?.dossiers) return { ok: false, message: j?.error ?? "Création des dossiers impossible : vérifiez votre connexion." };
+  return { ok: true, dossiers: j.dossiers };
+}
