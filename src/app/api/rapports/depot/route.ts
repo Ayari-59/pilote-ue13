@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     const type = TYPES[ext];
     if (!type || (b.version === "Définitive" && ext !== "pdf")) throw new ErreurCloud(b.version === "Définitive" ? "La version définitive se dépose en PDF." : "Format refusé : PDF, Word (.docx, .doc) ou OpenDocument (.odt).", 415);
     const c = await cibleRapport(p.etab, p.eleve);
-    if (!c) throw new ErreurCloud("Votre tuteur pédagogique n'a pas relié de Drive : déposez votre rapport dans SupStage.", 409, "sans_drive");
+    if (!c) throw new ErreurCloud("L'enseignant qui reçoit les rapports n'a pas relié de Drive : déposez votre rapport dans SupStage.", 409, "sans_drive");
     const d = await creerDossier(c.liaison, cheminRapports(c));
     const nom = `${nomSur(`${c.nom.toUpperCase()} ${c.prenom} — ${b.version}`)}.${ext}`;
     const session = await ouvrirSessionEnvoi(c.liaison, d.id, nom, taille, type);

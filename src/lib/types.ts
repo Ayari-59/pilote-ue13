@@ -608,6 +608,8 @@ export interface Parametres {
   textes?: TextesEtablissement;
   /** dossiers des devoirs : services que les enseignants peuvent relier, et celui conseillé (absent : tous) */
   devoirs?: { services: ServiceDevoirs[]; defaut?: ServiceDevoirs };
+  /** destinataire des rapports déposés par les élèves (absent : tuteur pédagogique de chaque élève) */
+  rapports?: { destinataire: "referent"; referentId: string };
 }
 
 export interface TextesEtablissement {

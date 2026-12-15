@@ -23,6 +23,7 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
 - Alternants, en mode démonstration : `node alternance.js` (49).
 - Dépôt du rapport (étudiant Word/PDF → Rapports reçus → retour → soutenances blanches), en mode démonstration : `node depot-rapport.js` (27).
 - Rapport déposé dans le Drive du tuteur pédagogique (`depot-rapport-cloud.js`, 21 contrôles) : même serveur que `dossiers-devoirs.js` (faux Google / Microsoft / Nuage), base vierge.
+- Un seul enseignant reçoit tous les rapports dans son Nuage (réglage, dossiers créés dès la liaison, élève suivi par un autre tuteur, retour au réglage par défaut) : `node rapports-referent.js` (15), même serveur, base vierge.
 - Statistiques, sur le site statique de démonstration : `node statistiques.js` (22).
 - Fiche d'observation en 3 temps (étudiant, ancienne fiche, équipe, mobile), sur le site statique de démonstration : `node fiche-qqoqccp.js` (49).
 - Fiche « Mon organisation et mes missions » (préparation de la Partie 1 : élève DCG 1/2, rappel dans « Mon rapport », dossier équipe, mobile), sur le site statique (8080) et l'application Next en démonstration (3013) : `node fiche-organisation.js` (14).

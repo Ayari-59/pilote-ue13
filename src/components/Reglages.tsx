@@ -7,9 +7,10 @@ import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, S
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, dureeOral, BLOC_SUJET, FAMILLES_COMPETENCE, echeances, formatDate, formatDateHeure, incoherencesRegles,
-  parametresDe, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, MODULES, TEXTES_DEFAUT, VARIABLES_TEXTES, type CleRegle, type CritereSoutenance, type MetaRegle,
+  parametresDe, promoLabel, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, MODULES, TEXTES_DEFAUT, VARIABLES_TEXTES, type CleRegle, type CritereSoutenance, type MetaRegle,
 } from "@/lib/rules";
 import { clientBase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
+import { preparerDossiersRapports } from "@/lib/rapportsCloud";
 import { Badge, Button, Callout, Card, Checkbox, Field, Input, Select, Textarea, toast, cx } from "@/components/ui";
 import type { IdentiteEtablissement, NomListe, ServiceDevoirs, TextesEtablissement } from "@/lib/types";
 
@@ -513,6 +514,61 @@ export function CarteModules() {
           );
         })}
       </ul>
+    </Card>
+  );
+}
+
+// --------------------------------------------------------------------------------------
+// Rapports de stage : qui les reçoit dans son Drive / OneDrive / Nuage
+// --------------------------------------------------------------------------------------
+export function CarteRapportsDestinataire() {
+  const s = useAppState();
+  const r = parametresDe(s).rapports;
+  const referent = r?.destinataire === "referent" ? s.enseignants.find((x) => x.id === r.referentId) ?? null : null;
+  const [occupe, setOccupe] = useState(false);
+  const [dossiers, setDossiers] = useState<{ promo: string; url: string }[] | null>(null);
+  const choisir = (id: string | null) => {
+    actions.majParametres((x) => { x.rapports = id ? { destinataire: "referent", referentId: id } : undefined; });
+    setDossiers(null);
+    const e = id ? s.enseignants.find((x) => x.id === id) : null;
+    toast(e ? `Tous les rapports iront chez ${e.prenom} ${e.nom}` : "Chaque rapport ira chez le tuteur pédagogique de l'élève", "info");
+  };
+  const preparer = async () => {
+    setOccupe(true);
+    const res = await preparerDossiersRapports();
+    setOccupe(false);
+    if (!res.ok) { toast(res.message, "error"); return; }
+    setDossiers(res.dossiers);
+    toast("Dossiers « Rapports de stage » créés");
+  };
+  const choix = "flex items-start gap-2.5 rounded-lg p-3 ring-1 cursor-pointer";
+  return (
+    <Card title="Destinataire des rapports de stage" icon={FolderOpen} subtitle="Les rapports déposés par les élèves (DCG 2 et DCG 3) partent dans le Google Drive, OneDrive ou Nuage relié par cet enseignant, dans « SupStage › promo › Rapports de stage ».">
+      <fieldset className="space-y-2">
+        <legend className="sr-only">Qui reçoit les rapports</legend>
+        <label className={cx(choix, !referent ? "bg-sky-50/60 ring-sky-300" : "ring-slate-200")}>
+          <input type="radio" name="dest-rapports" className="mt-1" checked={!referent} onChange={() => choisir(null)} />
+          <span><span className="block text-sm font-medium text-slate-900">Le tuteur pédagogique de chaque élève</span>
+            <span className="block text-xs text-slate-500">Chaque enseignant reçoit les rapports des élèves qu&apos;il suit (Répartition des tutorats).</span></span>
+        </label>
+        <label className={cx(choix, referent ? "bg-sky-50/60 ring-sky-300" : "ring-slate-200")}>
+          <input type="radio" name="dest-rapports" className="mt-1" checked={!!referent} onChange={() => { const e = s.enseignants.find((x) => x.fonction !== "Enseignant technique") ?? s.enseignants[0]; if (e) choisir(e.id); }} disabled={!s.enseignants.length} />
+          <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">Un seul enseignant reçoit tous les rapports</span>
+            <span className="block text-xs text-slate-500">Par exemple l&apos;enseignant de l&apos;UE 13 ; il peut ensuite partager le dossier avec les tuteurs pédagogiques.</span>
+            {referent && (
+              <Select className="mt-2 max-w-sm" aria-label="Enseignant qui reçoit les rapports" value={referent.id} onChange={(ev) => choisir(ev.target.value)}>
+                {s.enseignants.map((x) => <option key={x.id} value={x.id}>{x.prenom} {x.nom} — {x.fonction}</option>)}
+              </Select>
+            )}</span>
+        </label>
+      </fieldset>
+      {referent && (
+        <div className="mt-3 space-y-2">
+          <p className="text-xs text-slate-500">{referent.prenom} {referent.nom} doit avoir relié son Drive, OneDrive ou Nuage dans la page <b>Cours UE 13</b>, avec son adresse {referent.email || "e-mail"}. Les dossiers sont créés dès cette liaison ; sinon, au premier rapport déposé.</p>
+          <Button size="sm" variant="secondary" icon={FolderOpen} disabled={occupe} onClick={() => void preparer()}>{occupe ? "Création…" : "Créer les dossiers maintenant"}</Button>
+          {dossiers && <ul className="text-sm">{dossiers.map((d) => <li key={d.promo}><a href={d.url} target="_blank" rel="noopener noreferrer" className="font-medium text-sky-800 hover:underline">Ouvrir « {promoLabel(d.promo as "DCG2")} › Rapports de stage »</a></li>)}</ul>}
+        </div>
+      )}
     </Card>
   );
 }
