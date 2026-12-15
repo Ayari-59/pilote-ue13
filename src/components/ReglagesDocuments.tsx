@@ -11,9 +11,9 @@ import { parametresDe } from "@/lib/rules";
 const declares = servicesDisponibles();
 const OPTIONS: { id: string; titre: string; detail: string; dispo: boolean }[] = [
   { id: "nuage", titre: "Nuage apps.education.fr", detail: "Chacun dépose son fichier (PDF, JPEG, PNG, 20 Mo max.) depuis son ordinateur ou son téléphone ; SupStage le range dans le Nuage de l'enseignant référent, sans quota SupStage ni compte pour les étudiants.", dispo: true },
+  { id: "google_drive", titre: "Google Drive", detail: "Aucun fichier stocké : chacun choisit son document dans son Google Drive, le lien de partage est récupéré automatiquement.", dispo: declares.includes("google_drive" as ServiceCloud) },
   { id: "supabase", titre: "Stockage intégré", detail: "Fichiers déposés dans l'application : PDF, JPEG ou PNG, 5 Mo max., dans la limite du quota. Un lien de partage reste possible.", dispo: true },
   { id: "lien", titre: "Liens de partage uniquement", detail: "Aucun fichier stocké : chacun colle le lien de son document (Drive, OneDrive, Dropbox, Moodle…).", dispo: true },
-  { id: "google_drive", titre: "Google Drive", detail: "Aucun fichier stocké : chacun choisit son document dans son Google Drive, le lien de partage est récupéré automatiquement.", dispo: declares.includes("google_drive" as ServiceCloud) },
   { id: "onedrive", titre: "OneDrive / Teams", detail: "Aucun fichier stocké : choix du document dans OneDrive ou SharePoint/Teams (compte de l'établissement), lien de partage créé automatiquement.", dispo: declares.includes("onedrive" as ServiceCloud) },
   { id: "dropbox", titre: "Dropbox", detail: "Aucun fichier stocké : choix du document dans Dropbox, lien de partage récupéré automatiquement.", dispo: declares.includes("dropbox" as ServiceCloud) },
 ];
@@ -36,10 +36,14 @@ export function ReglagesDocuments() {
   return (
     <Card title="Documents de l'établissement" icon={HardDrive} className="mb-5"
       actions={etab.stockage === "nuage" ? undefined : <Badge tone={pct >= 100 ? "rose" : pct >= 80 ? "amber" : "emerald"}>{usage === null ? "…" : `${(usage / 1024 / 1024).toFixed(1)} Mo / ${etab.quota_mo} Mo`}</Badge>}>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {OPTIONS.filter((o) => o.id !== "dropbox" || o.dispo).map((o) => (
+      {/* En haut : les deux modes prioritaires (Nuage recommandé, Google Drive), en grand ; en bas : les autres */}
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+        {OPTIONS.filter((o) => o.id !== "dropbox" || o.dispo).map((o, i, liste) => (
           <button key={o.id} type="button" disabled={!o.dispo} onClick={() => void choisir(o.id)}
             className={cx("rounded-lg p-3 text-left ring-1 transition disabled:cursor-not-allowed disabled:opacity-60",
+              i < 2 ? "lg:col-span-3" : liste.length - 2 === 3 ? "lg:col-span-2" : "lg:col-span-3",
+              // tablette (2 colonnes) : une dernière carte seule prend toute la largeur
+              i === liste.length - 1 && liste.length % 2 === 1 && "sm:col-span-2",
               etab.stockage === o.id ? "bg-indigo-50 ring-2 ring-indigo-500" : o.id === "nuage" ? "ring-2 ring-emerald-400 hover:bg-slate-50" : "ring-slate-200 hover:bg-slate-50")}>
             <p className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
               {o.id === "supabase" ? <HardDrive className="h-4 w-4" /> : o.id === "lien" ? <Link2 className="h-4 w-4" /> : <Cloud className="h-4 w-4" />}{o.titre}
