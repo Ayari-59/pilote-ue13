@@ -124,7 +124,7 @@ export default function ImportListes() {
               ))}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {([["eleves", "Élèves", "Nom, prénom, classe, e-mail", GraduationCap], ["entreprises", "Entreprises & tuteurs", "Entreprise, tuteur, fonction, contact", Building2]] as const).map(([id, titre, desc, Icon]) => (
+              {([["eleves", "Élèves", "Nom, prénom, classe, e-mail", GraduationCap], ["entreprises", "Entreprises et tuteurs", "Entreprise, tuteur, fonction, contact", Building2]] as const).map(([id, titre, desc, Icon]) => (
                 <button key={id} type="button" onClick={() => { setType(id); reset(); }}
                   className={cx("flex items-start gap-3 rounded-lg p-4 text-left ring-1 ring-inset transition", type === id ? "bg-indigo-50 ring-2 ring-indigo-500" : "bg-white ring-slate-200 hover:bg-slate-50")}>
                   <Icon className={cx("h-5 w-5", type === id ? "text-indigo-600" : "text-slate-500")} />

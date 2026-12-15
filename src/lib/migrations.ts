@@ -284,6 +284,44 @@ function migrerLieuUnique(g: Guide): Guide | null {
   return change ? { ...g, sections } : null;
 }
 
+/** Audit de la langue (15/12/2026, lots 1 et 2) : textes livrés auparavant → textes corrigés.
+ *  Seules les lignes restées identiques au texte livré sont remplacées (une ligne modifiée par l'équipe est conservée). */
+export const LANGUE_AVANT: Record<string, string> = {
+  "Trame CV & lettre de motivation":
+    "Trame CV et lettre de motivation",
+  "Grille d'observation Com. Pro DCG 1":
+    "Grille d'observation DCG 1 (communication professionnelle)",
+  "Guide DCG 1 — Employabilité, immersion & observation":
+    "Guide DCG 1 — Employabilité, immersion et observation",
+  "Fiche d'observation Com. Pro DCG 1 — décrire, analyser, préconiser":
+    "Fiche d'observation DCG 1 (communication professionnelle) — décrire, analyser, préconiser",
+  "J'ai commencé ma fiche d'observation Com. Pro pendant le stage (décrire avec le QQOQCCP)":
+    "J'ai commencé ma fiche d'observation pendant le stage (décrire avec le QQOQCCP)",
+  "Dépôt de la fiche d'observation Com. Pro du stage de DCG 1 (décrire, analyser, préconiser)":
+    "Dépôt de la fiche d'observation du stage de DCG 1 (décrire, analyser, préconiser)",
+  "Consignes de l'inspection (webinaire DCG, décembre 2026) : l'annexe n° 1 n'est pas évaluée en elle-même, et un usage de l'IA déclaré et approprié n'est pas pénalisé. Il peut au contraire être valorisé à l'oral : le jury interroge toujours la démarche et les outils mobilisés, dont l'IA.":
+    "Consignes de l'inspection (webinaire DCG, décembre 2026) : l'Annexe n° 1 « Usage de l'IA » n'est pas évaluée en elle-même, et un usage de l'IA déclaré et approprié n'est pas pénalisé. Il peut au contraire être valorisé à l'oral : le jury interroge toujours la démarche et les outils mobilisés, dont l'IA.",
+  "Texte officiel (arrêté du 4 août 2025, art. 9 et 10) : épreuve orale d'1 heure maximum devant une commission composée d'un enseignant et d'un professionnel.":
+    "Texte officiel (arrêté du 4 août 2025, art. 9 et 10) : épreuve orale d'une heure maximum devant une commission composée d'un enseignant et d'un professionnel.",
+  "Accès sans mot de passe via un lien sécurisé personnel (Magic Link) transmis par l'équipe pédagogique.":
+    "Accès sans mot de passe via un lien de connexion personnel transmis par l'équipe pédagogique.",
+  "Distinguer informer, convaincre, négocier":
+    "Distinguer : informer, convaincre, négocier",
+};
+
+/** Remplace, dans tout l'objet, les chaînes égales à un texte livré auparavant. Renvoie null si rien ne change. */
+function corrigerLangue<T>(objet: T): T | null {
+  let change = false;
+  const visiter = (v: unknown): unknown => {
+    if (typeof v === "string") { const n = LANGUE_AVANT[v]; if (n !== undefined) { change = true; return n; } return v; }
+    if (Array.isArray(v)) return v.map(visiter);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, visiter(x)]));
+    return v;
+  };
+  const r = visiter(objet) as T;
+  return change ? r : null;
+}
+
 /** Guides : renvoie les guides mis à jour et la liste des identifiants modifiés */
 export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies: string[] } {
   const n = actuel(); const modifies: string[] = [];
@@ -312,7 +350,8 @@ export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies:
     modifies.push(g.id);
     return { ...g, sections, checklist };
   });
-  return { guides: res, modifies };
+  const corriges = res.map((g) => { const l = corrigerLangue(g); if (l && !modifies.includes(g.id)) modifies.push(g.id); return l ?? g; });
+  return { guides: corriges, modifies };
 }
 
 /** Préparation de l'oral en deux exercices (webinaire de l'inspection, 09/12/2026) : séquence DCG 3 et séance se2-5 livrées auparavant */
@@ -378,5 +417,6 @@ export function migrerCoursFiche(cours: SequenceCours[]): { cours: SequenceCours
     modifies.push(q.id);
     return { ...q, objectif, seances, qcm };
   });
-  return { cours: res, modifies };
+  const corriges = res.map((q) => { const l = corrigerLangue(q); if (l && !modifies.includes(q.id)) modifies.push(q.id); return l ?? q; });
+  return { cours: corriges, modifies };
 }

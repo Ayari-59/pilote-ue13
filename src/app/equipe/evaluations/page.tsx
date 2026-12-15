@@ -38,7 +38,7 @@ export default function Evaluations() {
     { id: "stage", titre: "Stage", tri: (st) => st.entreprise, rendu: (st) => <span><Badge tone="indigo">{promoLabel(st.niveau)}</Badge> <span className="text-slate-700">{st.entreprise}</span></span> },
     ...(vue === "ue13" ? colsUE13 : []),
     ...(vue === "ue13" ? [] : [{ id: "tech", titre: "Technique", tri: (st) => st.evaluation!.competencesTechniques, rendu: (st) => note(st.evaluation!.competencesTechniques) },
-    { id: "com", titre: "Posture & com.", tri: (st) => st.evaluation!.postureCommunication, rendu: (st) => note(st.evaluation!.postureCommunication) },
+    { id: "com", titre: "Posture et communication", tri: (st) => st.evaluation!.postureCommunication, rendu: (st) => note(st.evaluation!.postureCommunication) },
     { id: "auto", titre: "Autonomie", tri: (st) => st.evaluation!.autonomie, rendu: (st) => note(st.evaluation!.autonomie) },
     { id: "glob", titre: "Globale", tri: (st) => st.evaluation!.appreciationGlobale, rendu: (st) => note(st.evaluation!.appreciationGlobale) }] as Colonne<Stage>[]),
     { id: "date", titre: "Reçue le", tri: (st) => st.evaluation!.date, rendu: (st) => <span className="text-xs text-slate-500">{formatDate(st.evaluation!.date)}</span>, mobile: "masque" },

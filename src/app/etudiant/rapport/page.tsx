@@ -16,7 +16,7 @@ import { PartieDetail, SommairePlan } from "@/components/PlanRapport";
 import { DepotRapport } from "@/components/DepotRapport";
 
 const MESSAGE_ANNEE = {
-  DCG1: "En DCG 1, vous n'écrivez pas encore le rapport : votre fiche d'observation Com. Pro prépare la Partie 2. Parcourez le plan pour savoir où vous allez.",
+  DCG1: "En DCG 1, vous n'écrivez pas encore le rapport : votre fiche d'observation prépare la Partie 2. Parcourez le plan pour savoir où vous allez.",
   DCG2: "En DCG 2, vous rédigez les Parties 1 et 2 et vous choisissez la problématique de la Partie 3.",
   DCG3: "En DCG 3, vous rédigez la Partie 3, puis vous assemblez et vérifiez le rapport complet avant le dépôt.",
 } as const;

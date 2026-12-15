@@ -23,7 +23,7 @@ export default function GuidesEquipe() {
   if (!guide) return null;
   return (
     <div>
-      <PageHeader eyebrow="Ressources pédagogiques" icon={BookOpen} title="Guides & circulaires par période"
+      <PageHeader eyebrow="Ressources pédagogiques" icon={BookOpen} title="Guides et circulaires par période"
         subtitle="Contenu réglementaire par période, modifiable par l'équipe (dates limites, consignes locales), imprimable en PDF et diffusable avec horodatage."
         actions={<>
           <Button variant={edition ? "primary" : "secondary"} icon={edition ? Eye : Pencil} onClick={() => setEdition((v) => !v)}>{edition ? "Terminer l'édition" : "Mode édition"}</Button>
@@ -31,7 +31,7 @@ export default function GuidesEquipe() {
           <Button icon={Megaphone} onClick={() => { setCible(CIBLES[tab][0]); setDiff(true); }}>Diffuser</Button>
         </>} />
       <Tabs active={tab} onChange={(t) => setTab(t)} tabs={[
-        { id: "DCG1", label: "DCG 1" }, { id: "DCG2", label: "DCG 2" }, { id: "DCG3", label: "DCG 3" }, { id: "TUTEUR", label: "Livret Tuteur Pro" },
+        { id: "DCG1", label: "DCG 1" }, { id: "DCG2", label: "DCG 2" }, { id: "DCG3", label: "DCG 3" }, { id: "TUTEUR", label: "Livret du tuteur en entreprise" },
       ]} />
       <GuideView guide={guide} edition={edition} />
       <Modal open={diff} onClose={() => setDiff(false)} title={`Diffuser « ${guide.titre} »`}

@@ -5,9 +5,9 @@
 import type { Guide } from "./types";
 
 export const TRAMES: Record<string, { titre: string; description: string }> = {
-  "cv-lm": { titre: "Trame CV & lettre de motivation", description: "Modèle de CV une page et structure de LM (vous / moi / nous)." },
+  "cv-lm": { titre: "Trame CV et lettre de motivation", description: "Modèle de CV une page et structure de LM (vous / moi / nous)." },
   "fiche-signaletique": { titre: "Fiche signalétique de stage", description: "Coordonnées de l'organisation, du tuteur et descriptif des missions." },
-  "grille-observation": { titre: "Grille d'observation Com. Pro DCG 1", description: "La fiche d'observation d'une situation de communication : décrire (QQOQCCP), analyser, préconiser." },
+  "grille-observation": { titre: "Grille d'observation DCG 1 (communication professionnelle)", description: "La fiche d'observation d'une situation de communication : décrire (QQOQCCP), analyser, préconiser." },
   "trame-p1-p2": { titre: "Trame Partie 1 / Partie 2", description: "Plan type : présentation de l'organisation et des missions ; analyse d'une situation de communication." },
   "charte-ia": { titre: "Annexe n° 1 — Usage de l'IA (modèle SIEC)", description: "Tableau officiel des usages de l'IA (types A à D, pages concernées) et engagement signé, à placer au début du rapport." },
   "attestation": { titre: "Modèle d'attestation de stage", description: "Attestation de l'employeur ou du dirigeant avec les 7 mentions exigées par le SIEC (fonction, missions, dates, cachet, date d'édition, signature)." },
@@ -17,7 +17,7 @@ export const TRAMES: Record<string, { titre: string; description: string }> = {
 export const GUIDES_INITIAUX: Guide[] = [
   {
     id: "DCG1",
-    titre: "Guide DCG 1 — Employabilité, immersion & observation",
+    titre: "Guide DCG 1 — Employabilité, immersion et observation",
     sousTitre: "Première année : construire son projet, décrocher un premier stage de 3 semaines et observer une situation de communication professionnelle.",
     dates: [
       { id: "d1-1", libelle: "Dépôt CV et lettre de motivation (V1)", date: "2026-10-16" },
@@ -43,7 +43,7 @@ export const GUIDES_INITIAUX: Guide[] = [
         "Au-delà de 2 mois de présence (consécutifs ou non, soit plus de 44 jours) dans le même organisme au cours d'une même année d'enseignement, la gratification devient obligatoire : 15 % du plafond horaire de la Sécurité sociale, soit 4,50 € par heure en 2026 (Code de l'éducation, art. L124-6).",
         "La convention tripartite (étudiant, organisme d'accueil, établissement) doit être signée avant le premier jour du stage.",
       ] },
-      { id: "g1-d", titre: "Fiche d'observation Com. Pro DCG 1 — décrire, analyser, préconiser", contenu: [
+      { id: "g1-d", titre: "Fiche d'observation DCG 1 (communication professionnelle) — décrire, analyser, préconiser", contenu: [
         "Intitulé : une phrase courte qui résume la situation observée, sans nom de personne.",
         "A. Décrire (QQOQCCP, réponses courtes et factuelles) : Qui ? Quoi ? Où ? Quand ? Comment ? Combien ? Pourquoi ?",
         "B. Analyser avec le schéma de la communication : 1. les acteurs (rôles, relations, intérêts) ; 2. le message (contenu, forme, compréhension) ; 3. le canal (adapté ou non) ; 4. les freins et bruits (techniques, sémantiques, psychologiques, culturels) ; 5. les résultats obtenus.",
@@ -60,7 +60,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "c1-3", libelle: "Ma convention de stage est signée par les trois parties" },
       { id: "c1-4", libelle: "J'ai transmis la fiche signalétique de stage" },
       { id: "c1-5", libelle: "J'ai remis l'attestation de stage signée par l'employeur" },
-      { id: "c1-6", libelle: "J'ai commencé ma fiche d'observation Com. Pro pendant le stage (décrire avec le QQOQCCP)" },
+      { id: "c1-6", libelle: "J'ai commencé ma fiche d'observation pendant le stage (décrire avec le QQOQCCP)" },
     ],
     trames: ["cv-lm", "fiche-signaletique", "grille-observation", "attestation"],
     diffusions: [{ date: "2026-09-14T09:30:00.000Z", cible: "Étudiants DCG 1", auteur: "Claire Morel" }],
@@ -70,7 +70,7 @@ export const GUIDES_INITIAUX: Guide[] = [
     titre: "Guide DCG 2 — Stage n°2, Parties 1 & 2 et choix de la problématique",
     sousTitre: "Deuxième année : compléter le quota de stage, rédiger les Parties 1 et 2 et proposer trois pistes de problématique.",
     dates: [
-      { id: "d2-0", libelle: "Dépôt de la fiche d'observation Com. Pro du stage de DCG 1 (décrire, analyser, préconiser)", date: "2026-10-09" },
+      { id: "d2-0", libelle: "Dépôt de la fiche d'observation du stage de DCG 1 (décrire, analyser, préconiser)", date: "2026-10-09" },
       { id: "d2-1", libelle: "Stage DCG 2 (5 semaines, à partir du premier lundi de juin)", date: "2027-06-07" },
       { id: "d2-2", libelle: "Dépôt des 3 pistes de problématique", date: "2027-03-12" },
       { id: "d2-3", libelle: "Dépôt Partie 1, 1er temps : organisation du stage de DCG 1 (≤ 6 p.)", date: "2027-04-09" },
@@ -139,7 +139,7 @@ export const GUIDES_INITIAUX: Guide[] = [
       { id: "g3-b", titre: "Usage de l'IA et anonymisation", contenu: [
         "L'Annexe n° 1 officielle du SIEC « Usage de l'IA » est jointe au début du rapport : usages de type A à D, pages concernées, engagement daté et signé. Elle est obligatoire même sans usage d'IA.",
         "Texte officiel (arrêté du 4 août 2025, art. 9) : l'usage d'une IA générative sans travail personnel d'appropriation constitue une fraude. La charte du SIEC prévoit une note éliminatoire et une convocation devant une commission disciplinaire en cas d'usage frauduleux ou non déclaré.",
-        "Consignes de l'inspection (webinaire DCG, décembre 2026) : l'annexe n° 1 n'est pas évaluée en elle-même, et un usage de l'IA déclaré et approprié n'est pas pénalisé. Il peut au contraire être valorisé à l'oral : le jury interroge toujours la démarche et les outils mobilisés, dont l'IA.",
+        "Consignes de l'inspection (webinaire DCG, décembre 2026) : l'Annexe n° 1 « Usage de l'IA » n'est pas évaluée en elle-même, et un usage de l'IA déclaré et approprié n'est pas pénalisé. Il peut au contraire être valorisé à l'oral : le jury interroge toujours la démarche et les outils mobilisés, dont l'IA.",
         "Remplir l'annexe : un plan construit avec l'IA se déclare en type B, avec les pages du sommaire ; un schéma réalisé avec l'IA se déclare en type A. Les prompts (requêtes saisies) ne sont pas exigés.",
         "Règle de l'établissement : l'établissement de formation est anonymisé dans l'ensemble du rapport (page de garde, en-têtes, remerciements).",
       ] },
@@ -149,7 +149,7 @@ export const GUIDES_INITIAUX: Guide[] = [
         "Admis parallèle — Rattrapage P1/P2 : réalisation d'un stage de mise à niveau et production accélérée des Parties 1 et 2 (fiche d'observation réalisée pendant ce stage).",
       ] },
       { id: "g3-d", titre: "Soutenance", contenu: [
-        "Texte officiel (arrêté du 4 août 2025, art. 9 et 10) : épreuve orale d'1 heure maximum devant une commission composée d'un enseignant et d'un professionnel.",
+        "Texte officiel (arrêté du 4 août 2025, art. 9 et 10) : épreuve orale d'une heure maximum devant une commission composée d'un enseignant et d'un professionnel.",
         "Consignes de l'inspection (webinaire DCG, décembre 2026) : deux exercices distincts. Exercice 1 : présentation d'un sujet en rapport avec au moins une UE du DCG et les observations du stage, 45 minutes au plus (15 min de présentation, 30 min de questions), sur 15 points. Exercice 2 : présentation d'une situation de communication professionnelle, 15 minutes au plus (5 min de présentation, 10 min de questions), sur 5 points.",
         "Les questions du jury partent du rapport et de la situation présentée : pas de questions décontextualisées ni de questions types. Le jury interroge systématiquement la démarche méthodologique et les outils mobilisés, dont l'usage de l'IA déclaré dans l'annexe n° 1.",
         "Soutenance blanche : un enseignant d'UE 13 et un enseignant d'UE technique, rejoints si possible par un professionnel invité ; le tuteur pédagogique de l'étudiant ne siège pas dans son jury.",
@@ -191,7 +191,7 @@ export const GUIDES_INITIAUX: Guide[] = [
         "Vous pouvez demander l'anonymisation de l'organisation ou de certaines données.",
       ] },
       { id: "gt-d", titre: "Accès à l'espace tuteur", hypothese: true, contenu: [
-        "Accès sans mot de passe via un lien sécurisé personnel (Magic Link) transmis par l'équipe pédagogique.",
+        "Accès sans mot de passe via un lien de connexion personnel transmis par l'équipe pédagogique.",
         "Le lien est strictement personnel ; contactez l'équipe en cas de perte ou de changement de tuteur.",
       ] },
     ],

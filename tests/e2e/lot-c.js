@@ -134,8 +134,8 @@ const jour = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); re
   const onglet = p.getByRole('tab', { name: 'Listes de référence', exact: true }); if (await onglet.count()) { await onglet.first().click(); await p.waitForTimeout(500); }
   ok('Réglages : liste « Compétences UE 13 observées en stage »', (await p.locator('main').innerText()).includes('Compétences UE 13 observées en stage'));
   const ongletE = p.getByRole('tab', { name: /Établissement/ }); if (await ongletE.count()) { await ongletE.first().click(); await p.waitForTimeout(500); }
-  const sw = p.getByRole('switch', { name: 'Module Auto-positionnement des élèves' });
-  ok('Réglages : module « Auto-positionnement » désactivable', await sw.count() === 1);
+  const sw = p.getByRole('switch', { name: 'Module Autopositionnement des étudiants' });
+  ok('Réglages : module « Autopositionnement » désactivable', await sw.count() === 1);
   if (await sw.count()) {
     await sw.click(); await p.waitForTimeout(300);
     await role('etudiant', 'e7'); await p.goto(N + '/etudiant'); await p.waitForTimeout(1500);

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
+import { Typographie } from "@/components/Typographie";
 
 export const metadata: Metadata = {
   title: "SupStage — suivi de stage DCG (UE 13)",
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <AppShell>{children}</AppShell>
+        <Typographie />
       </body>
     </html>
   );

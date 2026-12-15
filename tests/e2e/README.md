@@ -14,6 +14,12 @@ visites, import École Directe, sélecteurs Drive/OneDrive) **sur la vraie pile*
    Pour `selecteurs.js`, construire aussi avec `NEXT_PUBLIC_GOOGLE_CLIENT_ID=x`, `NEXT_PUBLIC_GOOGLE_API_KEY=test-key`,
    `NEXT_PUBLIC_GOOGLE_APP_ID=123`, `NEXT_PUBLIC_ONEDRIVE_CLIENT_ID=test-od`.
 
+## Espaces insécables (audit de la langue, 15/12/2026)
+Les textes affichés utilisent des espaces insécables (« Partie 3 », « échéance : », « « … » »). Les anciens tests comparent
+avec des espaces ordinaires : lancez-les avec `NODE_OPTIONS="--require ./espaces-normaux.js" node <test>.js`.
+`typographie.js` (site statique, 50 contrôles) se lance **sans** ce module : il vérifie la typographie de 30 écrans,
+les pluriels « (s) », les corrections de langue et la mise à jour des guides et cours déjà enregistrés. À lancer avant chaque mise en production.
+
 ## Lancer (base vierge à chaque série)
 - Série 1 : `node e2e.js` (26 contrôles), puis `node cal.js` (10).
 - Série 2 : `node multi.js` (17), `node import-ecoledirecte.js` (17), `node visites.js` (16), `node signature.js` (27), `node selecteurs.js` (9).

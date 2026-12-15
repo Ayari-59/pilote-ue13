@@ -59,7 +59,7 @@ const CLES = ['qui', 'quoi', 'ou', 'quand', 'comment', 'combien', 'pourquoi', 'a
   const t = await fiche.innerText();
   ok('3 temps affichés : Décrire, Analyser, Préconiser', /Décrire la situation : QQOQCCP/i.test(t) && /Analyser la situation/i.test(t) && /Préconiser/i.test(t));
   ok('QQOQCCP en réponses courtes (7 champs sur une ligne), 6 zones de texte', (await fiche.locator('textarea').count()) === 6);
-  for (const q of ['Les acteurs', 'Le message', 'Le canal', 'Freins & bruits', 'Les résultats', 'Mes préconisations']) ok(`rubrique « ${q} »`, t.includes(q));
+  for (const q of ['Les acteurs', 'Le message', 'Le canal', 'Freins et bruits', 'Les résultats', 'Mes préconisations']) ok(`rubrique « ${q} »`, t.includes(q));
   for (const q of ['Qui ?', 'Quoi ?', 'Où ?', 'Quand ?', 'Comment ?', 'Combien ?', 'Pourquoi ?']) ok(`question « ${q} »`, t.includes(q));
   const deposer = fiche.getByRole('button', { name: 'Déposer la fiche' });
   await fiche.screenshot({ path: SORTIE + '/1-etudiant-fiche-vide.png' });
@@ -87,7 +87,7 @@ const CLES = ['qui', 'quoi', 'ou', 'quand', 'comment', 'combien', 'pourquoi', 'a
   ok('reprise : Cadre & acteurs → Qui ?', (await valeur('Qui ?')) === 'a'.repeat(30));
   ok('reprise : Canal & support → Comment ?', (await valeur('Comment ?')) === 'b'.repeat(30));
   ok('reprise : Nature → Quoi ?', (await valeur('Quoi ?')) === 'c'.repeat(30));
-  ok('reprise : Leviers & freins → Freins & bruits', (await valeur('Freins & bruits')) === 'd'.repeat(30));
+  ok('reprise : Leviers & freins → Freins et bruits', (await valeur('Freins et bruits')) === 'd'.repeat(30));
   ok('reprise : Bilan → Préconisations', (await valeur('Mes préconisations')) === 'e'.repeat(30));
   ok('reprise : rubriques sans équivalent laissées vides', (await valeur('Les acteurs')) === '' && (await valeur('Où ?')) === '');
   await p.locator('#fiche summary').click();

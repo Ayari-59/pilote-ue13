@@ -2,15 +2,16 @@
 // Génération côté client des trames modèles (format Word compatible .doc, ouvrable dans Word/LibreOffice)
 import { TRAMES } from "./guides";
 import { RUBRIQUES_FICHE, BLOCS_FICHE, REGLES } from "./rules";
+import { typographieHtml } from "./typographie";
 
-const wrap = (titre: string, body: string) => `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${titre}</title>
+const wrap = (titre: string, body: string) => typographieHtml(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${titre}</title>
 <style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4;margin:2cm}h1{font-size:18pt;color:#3730a3}h2{font-size:13pt;color:#334155;border-bottom:1px solid #cbd5e1;padding-bottom:2pt;margin-top:16pt}h3{font-size:11pt;color:#1D4F91;margin:10pt 0 2pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #94a3b8;padding:6pt;vertical-align:top}th{background:#eef2ff;text-align:left}.zone{min-height:60pt}.note{color:#64748b;font-size:9pt}.consigne{color:#1D4F91;font-style:italic;font-size:10pt}</style></head><body>
-<h1>${titre}</h1><p class="note">UE 13 — Communication professionnelle · DCG · Référentiel session 2027 · Trame modèle</p>${body}</body></html>`;
+<h1>${titre}</h1><p class="note">UE 13 — Communication professionnelle · DCG · Référentiel session 2027 · Trame modèle</p>${body}</body></html>`);
 
 const lignes = (labels: string[]) => `<table>${labels.map((l) => `<tr><th style="width:35%">${l}</th><td class="zone">&nbsp;</td></tr>`).join("")}</table>`;
 
 const CONTENUS: Record<string, () => string> = {
-  "cv-lm": () => `<h2>CV (1 page)</h2>${lignes(["Identité & coordonnées", "Titre / objectif (ex. Stage DCG 1 – 3 semaines)", "Formation", "Expériences professionnelles", "Compétences (logiciels, langues)", "Centres d'intérêt"])}
+  "cv-lm": () => `<h2>CV (1 page)</h2>${lignes(["Identité et coordonnées", "Titre / objectif (ex. Stage DCG 1 – 3 semaines)", "Formation", "Expériences professionnelles", "Compétences (logiciels, langues)", "Centres d'intérêt"])}
 <h2>Lettre de motivation</h2>${lignes(["Accroche personnalisée (VOUS : l'organisation)", "MOI : ce que j'apporte (formation, qualités)", "NOUS : ce que nous ferons ensemble (missions, dates du stage)", "Formule de politesse et demande d'entretien"])}`,
   "fiche-signaletique": () => `${lignes(["Raison sociale", "Adresse", "Secteur / activité", "Effectif", "Service d'accueil", "Tuteur entreprise (nom, fonction, mail, téléphone)", "Dates du stage", "Durée (semaines)", "Missions prévues", "Horaires", "Gratification éventuelle"])}`,
   "grille-observation": () => `<h2>Intitulé de la situation observée</h2><table><tr><td class="zone" style="height:24pt">&nbsp;</td></tr></table>${BLOCS_FICHE.map((b) => `<h2>${b.lettre}. ${b.titre}</h2>${RUBRIQUES_FICHE.filter((r) => r.bloc === b.key).map((r) => `<h3>${r.titre}</h3><p class="note">${r.aide}</p><table><tr><td class="zone" style="height:${b.key === "decrire" ? 30 : b.key === "preconiser" ? 120 : 80}pt">&nbsp;</td></tr></table>`).join("")}`).join("")}<p class="note">Respect du secret professionnel : anonymisez les personnes et les données sensibles.</p>`,

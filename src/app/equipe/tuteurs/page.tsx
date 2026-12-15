@@ -15,7 +15,7 @@ export default function Tuteurs() {
 
   const lien = (token: string) => `${typeof window !== "undefined" ? window.location.origin + window.location.pathname.replace(/\/equipe\/tuteurs\/?$/, "/") : ""}${process.env.NEXT_PUBLIC_STATIC_SITE ? "#magic-" : "magic/"}${token}`;
   const copier = async (token: string) => {
-    try { await navigator.clipboard.writeText(lien(token)); toast("Magic Link copié dans le presse-papiers"); }
+    try { await navigator.clipboard.writeText(lien(token)); toast("Lien de connexion copié dans le presse-papiers"); }
     catch { toast(lien(token), "info"); }
   };
 
@@ -32,7 +32,7 @@ export default function Tuteurs() {
   return (
     <div>
       <PageHeader eyebrow="Relations entreprises" icon={Building2} title="Tuteurs entreprise"
-        subtitle="Annuaire des tuteurs reliés aux stages DCG 1 et DCG 2, suivi du point mi-parcours, statut de l'évaluation de fin de stage et accès externe par Magic Link." />
+        subtitle="Annuaire des tuteurs reliés aux stages DCG 1 et DCG 2, suivi du point mi-parcours, statut de l'évaluation de fin de stage et accès par lien de connexion personnel." />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <FilterChips value={f} onChange={setF} options={[{ value: "tous", label: "Tous", count: s.tuteurs.length }, { value: "mi", label: "Mi-parcours à faire" }, { value: "eval", label: "Évaluation en attente" }]} />
         <SearchInput value={q} onChange={setQ} placeholder="Nom, organisation…" />
@@ -51,7 +51,7 @@ export default function Tuteurs() {
                 <p className="mt-3 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Connexion par lien e-mail à l&apos;adresse ci-dessus (accès géré dans Administration).</p>
               ) : <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2">
                 <code className="flex-1 truncate text-xs text-slate-600">/magic/{t.magicToken}</code>
-                <Button size="sm" variant="secondary" icon={Copy} onClick={() => copier(t.magicToken)}>Copier le Magic Link</Button>
+                <Button size="sm" variant="secondary" icon={Copy} onClick={() => copier(t.magicToken)}>Copier le lien de connexion</Button>
                 <Button size="sm" variant="ghost" icon={RefreshCw} onClick={() => { actions.regenererMagicLink(t.id); toast("Nouveau lien généré, l'ancien est révoqué"); }} aria-label="Régénérer" />
                 <Link href={`/magic/${t.magicToken}`} className="inline-flex min-h-6 items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"><ExternalLink className="h-3.5 w-3.5" />Tester</Link>
               </div>}

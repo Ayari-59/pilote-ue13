@@ -24,7 +24,7 @@ export function GuideView({ guide: enregistre, edition = false, etudiant }: { gu
   return (
     <article className="space-y-5">
       <header className="rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Guide & circulaire · UE 13 · Session 2027</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Guide et circulaire · UE 13 · Session 2027</p>
         <h2 className="mt-1 text-xl font-semibold text-slate-900">{guide.titre}</h2>
         <p className="mt-1 text-sm text-slate-600">{guide.sousTitre}</p>
         {derniereDiffusion && <p className="mt-2 text-xs text-slate-500"><Megaphone className="mr-1 inline h-3.5 w-3.5" />Diffusé le {formatDateHeure(derniereDiffusion.date)} à : {derniereDiffusion.cible}</p>}
@@ -32,7 +32,7 @@ export function GuideView({ guide: enregistre, edition = false, etudiant }: { gu
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          <Card title="Calendrier & dates limites" icon={CalendarDays}>
+          <Card title="Calendrier et dates limites" icon={CalendarDays}>
             <ul className="divide-y divide-slate-100">
               {guide.dates.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
@@ -46,7 +46,7 @@ export function GuideView({ guide: enregistre, edition = false, etudiant }: { gu
           </Card>
 
           {(edition || ressources.length > 0) && (
-            <Card title="Cours & ressources" icon={Library} subtitle="Supports hébergés par l'établissement (Drive, OneDrive, Teams, Dropbox, Moodle…) : aucun fichier lourd n'est stocké dans l'application.">
+            <Card title="Cours et ressources" icon={Library} subtitle="Supports hébergés par l'établissement (Drive, OneDrive, Teams, Dropbox, Moodle…) : aucun fichier lourd n'est stocké dans l'application.">
               {ressources.length === 0 ? <p className="text-sm text-slate-500">Aucune ressource pour l&apos;instant.</p> : (
                 <ul className="divide-y divide-slate-100">
                   {ressources.map((r) => (
@@ -100,7 +100,7 @@ export function GuideView({ guide: enregistre, edition = false, etudiant }: { gu
         </div>
 
         <div className="space-y-5">
-          <Card title="Checklist de la période" icon={ListChecks}>
+          <Card title="Étapes de la période" icon={ListChecks}>
             {etudiant && <div className="mb-3"><ProgressBar value={faits} max={guide.checklist.length} label={`${faits} / ${guide.checklist.length} étapes`} /></div>}
             <ul className="space-y-2">
               {guide.checklist.map((c) => (

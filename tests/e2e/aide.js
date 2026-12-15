@@ -7,11 +7,11 @@ let fails = 0; const ok = (l, c) => { if (!c) fails++; console.log((c ? 'OK  ' :
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(B); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ue13-demo', '1'); }); await p.reload(); await p.waitForTimeout(1000);
   await p.getByRole('button', { name: /Voir la démonstration/ }).click().catch(() => {});
-  const ecrans = [['Admin', '/admin', 'Utilisateurs & accès'], ['Admin', '/admin/import', 'Import École Directe'],
-    ['Équipe', '/equipe', "Vue d'ensemble & alertes"], ['Équipe', '/equipe/dcg1', 'Parcours DCG 1'], ['Équipe', '/equipe/conventions', 'Conventions de stage'],
+  const ecrans = [['Admin', '/admin', 'Utilisateurs et accès'], ['Admin', '/admin/import', 'Import École Directe'],
+    ['Équipe', '/equipe', "Vue d'ensemble et alertes"], ['Équipe', '/equipe/dcg1', 'Parcours DCG 1'], ['Équipe', '/equipe/conventions', 'Conventions de stage'],
     ['Équipe', '/equipe/dcg2', 'Parcours DCG 2'], ['Équipe', '/equipe/dcg3', 'Parcours DCG 3'], ['Équipe', '/equipe/soutenances', 'Soutenances blanches'], ['Équipe', '/equipe/tutorats', 'Répartition des tutorats'],
-    ['Équipe', '/equipe/visites', 'Visites de stage'], ['Équipe', '/equipe/tuteurs', 'Tuteurs entreprise'], ['Équipe', '/equipe/guides', 'Guides & circulaires'],
-    ['Équipe', '/equipe/calendrier', 'Calendrier & échéances'], ['Étudiant', '/etudiant', 'Mon parcours'], ['Étudiant', '/etudiant/guides', 'Guides de ma promotion'],
+    ['Équipe', '/equipe/visites', 'Visites de stage'], ['Équipe', '/equipe/tuteurs', 'Tuteurs entreprise'], ['Équipe', '/equipe/guides', 'Guides et circulaires'],
+    ['Équipe', '/equipe/calendrier', 'Calendrier et échéances'], ['Étudiant', '/etudiant', 'Mon parcours'], ['Étudiant', '/etudiant/guides', 'Guides de ma promotion'],
     ['Tuteur', '/tuteur', 'Mon stagiaire'], ['Tuteur', '/tuteur/livret', "Livret d'accueil tuteur"]];
   let role = '';
   for (const [r, chemin, titre] of ecrans) {

@@ -82,7 +82,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   await role('equipe'); await p.goto(N + '/equipe/dcg2'); await p.waitForTimeout(1500); await sansCollant();
   await p.getByTestId('fiche-e9').click(); await p.waitForTimeout(400);
   const modal = p.getByRole('dialog');
-  ok('Parcours DCG 2 : la fiche s\'ouvre', /Fiche d'observation Com\. Pro/.test(await modal.innerText()) && /rentrée de DCG 2/.test(await modal.innerText()));
+  ok('Parcours DCG 2 : la fiche s\'ouvre', /Fiche d'observation —/.test(await modal.innerText()) && /rentrée de DCG 2/.test(await modal.innerText()));
   await modal.screenshot({ path: SORTIE + '/3-equipe-dcg2-validation.png' }).catch(() => {});
   await modal.getByRole('button', { name: 'Valider', exact: true }).click(); await p.waitForTimeout(500);
   ok('Parcours DCG 2 : fiche validée', (await lire('e9')).ficheObservation.statut === 'Validé');

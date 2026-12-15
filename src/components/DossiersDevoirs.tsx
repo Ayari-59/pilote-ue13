@@ -65,8 +65,8 @@ export function BandeauStockageDevoirs({ pour = "devoirs" }: { pour?: "devoirs" 
         <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
           <FolderOpen className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
           <p className="min-w-0 break-words text-emerald-900" title={rapports
-              ? "Chaque version déposée par vos tutorés arrive aussi dans « SupStage › promo › Rapports de stage », nommée « NOM Prénom — V1 ». Le même service reçoit vos devoirs."
-              : "Chaque devoir a son dossier « SupStage › promo › devoir ». Les élèves y déposent leur fichier depuis SupStage, sans compte ni partage à régler."}>
+              ? "Chaque version déposée par vos tutorés arrive aussi dans « SupStage › promotion › Rapports de stage », nommée « NOM Prénom — V1 ». Le même service reçoit vos devoirs."
+              : "Chaque devoir a son dossier « SupStage › promotion › devoir ». Les élèves y déposent leur fichier depuis SupStage, sans compte ni partage à régler."}>
             <b>{rapports ? "Rapports de vos tutorés" : "Dépôt des devoirs"} dans votre {nom}</b>{actif.compte && <> · {actif.compte}</>}{rapports ? " (dossier « Rapports de stage »)" : " (un dossier par devoir)"}
           </p>
         </div>

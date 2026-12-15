@@ -4,9 +4,9 @@
 import type { AppState, Etudiant, LivrableLie, Promo, Seance, SequenceCours } from "./types";
 
 export const LIVRABLES: Record<LivrableLie, { libelle: string; ancre: string }> = {
-  "cv-lm": { libelle: "CV & lettre de motivation", ancre: "CV & lettre de motivation" },
+  "cv-lm": { libelle: "CV et lettre de motivation", ancre: "CV et lettre de motivation" },
   candidatures: { libelle: "Mes candidatures (5 minimum)", ancre: "Mes candidatures" },
-  observation: { libelle: "Fiche d'observation Com. Pro", ancre: "Ma fiche d'observation" },
+  observation: { libelle: "Fiche d'observation (communication professionnelle)", ancre: "Ma fiche d'observation" },
   problematiques: { libelle: "Pistes de problématique", ancre: "Mes pistes de problématique" },
   rapport: { libelle: "Rapport de stage (dépôt versionné)", ancre: "Dépôt versionné du rapport" },
   "charte-ia": { libelle: "Annexe n° 1 : Usage de l'IA (début du rapport)", ancre: "Dépôt versionné du rapport" },
@@ -60,7 +60,7 @@ export const COURS_DEMO: SequenceCours[] = [
     id: "sq1-2", promo: "DCG1", titre: "Observer une situation de communication professionnelle", objectif: "Préparer l'observation menée en stage : décrire, analyser, préconiser.",
     seances: [
       s("se1-5", "Le schéma de la communication et les bruits", "2027-01-12", ["Identifier émetteur, récepteur, message, canal", "Repérer les bruits"], ["Bruits techniques, sémantiques, psychologiques, culturels", "Rétroaction"], { programme: ["2.1", "2.2.2"], livrable: "observation", supports: [sup("schema", "Diaporama : schéma de la communication", "Diaporama")] }),
-      s("se1-6", "Canaux, supports et situations", "2027-01-26", ["Choisir un canal adapté à une situation", "Distinguer informer, convaincre, négocier"], ["Oral, écrit, numérique", "Situations de communication"], { programme: ["2.1"], livrable: "observation" }),
+      s("se1-6", "Canaux, supports et situations", "2027-01-26", ["Choisir un canal adapté à une situation", "Distinguer : informer, convaincre, négocier"], ["Oral, écrit, numérique", "Situations de communication"], { programme: ["2.1"], livrable: "observation" }),
       s("se1-7", "La fiche d'observation : décrire, analyser, préconiser", "2027-03-09", ["Décrire une situation avec le QQOQCCP", "L'analyser avec le schéma de la communication", "Formuler des préconisations argumentées", "Anonymiser ses observations"], ["QQOQCCP : Qui, Quoi, Où, Quand, Comment, Combien, Pourquoi", "Acteurs, message, canal, freins et bruits, résultats", "Préconisations", "Secret professionnel"], { programme: ["2.1"], livrable: "observation", aFaire: "Lire la grille et préparer vos questions pour le tuteur.", publiee: false }),
     ],
     qcm: [

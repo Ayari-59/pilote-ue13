@@ -27,15 +27,15 @@ const NAV: Record<Role, ItemNav[]> = {
     { href: "/plateforme", label: "Établissements", icon: Landmark, groupe: "Plateforme", court: "Établissements", mobile: true },
   ],
   admin: [
-    { href: "/admin", label: "Utilisateurs & accès", icon: KeyRound, groupe: "Paramètres", court: "Accès", mobile: true },
+    { href: "/admin", label: "Utilisateurs et accès", icon: KeyRound, groupe: "Paramètres", court: "Accès", mobile: true },
     { href: "/admin/reglages", label: "Réglages de l'établissement", icon: SlidersHorizontal, court: "Réglages", mobile: true },
-    { href: "/admin/import", label: "Import ÉD / Pronote", icon: Upload, court: "Import", mobile: true },
-    { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays, court: "Calendrier", mobile: true },
+    { href: "/admin/import", label: "Import École Directe ou Pronote", icon: Upload, court: "Import", mobile: true },
+    { href: "/equipe/calendrier", label: "Calendrier et échéances", icon: CalendarDays, court: "Calendrier", mobile: true },
     { href: "/equipe", label: "Espace équipe pédagogique", icon: LayoutDashboard, groupe: "Accès rapide" },
   ],
   equipe: [
     { href: "/equipe", label: "Tableau de bord", icon: LayoutDashboard, groupe: "Pilotage", court: "Accueil", mobile: true },
-    { href: "/equipe/calendrier", label: "Calendrier & échéances", icon: CalendarDays },
+    { href: "/equipe/calendrier", label: "Calendrier et échéances", icon: CalendarDays },
     { href: "/equipe/statistiques", label: "Statistiques", icon: BarChart3 },
     { href: "/equipe/etudiants", label: "Tous les étudiants", icon: Users, groupe: "Parcours étudiants", court: "Étudiants", mobile: true },
     { href: "/equipe/dcg1", label: "Parcours DCG 1", icon: Briefcase },
@@ -47,11 +47,11 @@ const NAV: Record<Role, ItemNav[]> = {
     { href: "/equipe/conventions", label: "Conventions de stage", icon: FileSignature, groupe: "Gestion administrative", court: "Conventions", mobile: true },
     { href: "/equipe/visites", label: "Visites de stage", icon: MapPin, groupe: "Suivi des stages", court: "Visites", mobile: true },
     { href: "/equipe/tutorats", label: "Répartition des tutorats", icon: Scale },
-    { href: "/equipe/rapport", label: "Rapports & plan", icon: ListTree, groupe: "Évaluation pédagogique" },
+    { href: "/equipe/rapport", label: "Rapports et plan", icon: ListTree, groupe: "Évaluation pédagogique" },
     { href: "/equipe/soutenances", label: "Soutenances blanches", icon: Mic },
     { href: "/equipe/evaluations", label: "Évaluations", icon: Award },
     { href: "/equipe/cours", label: "Cours UE 13", icon: Library, groupe: "Ressources pédagogiques" },
-    { href: "/equipe/guides", label: "Guides & circulaires", icon: BookOpen },
+    { href: "/equipe/guides", label: "Guides et circulaires", icon: BookOpen },
   ],
   etudiant: [
     { href: "/etudiant", label: "Mon parcours", icon: ClipboardList, groupe: "Mon espace", court: "Parcours", mobile: true },
@@ -213,8 +213,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         {role === "tuteur" && !autorises && (
           <div className="mt-3">
-            <label className="mb-1 flex items-center gap-1 px-1 text-xs text-slate-400"><Link2 className="h-3 w-3" /> Connexion Magic Link simulée</label>
-            <select aria-label="Connexion Magic Link simulée" value={s.session.tuteurId} onChange={(e) => actions.setTuteurCourant(e.target.value)}
+            <label className="mb-1 flex items-center gap-1 px-1 text-xs text-slate-400"><Link2 className="h-3 w-3" /> Connexion simulée (démonstration)</label>
+            <select aria-label="Connexion simulée (démonstration)" value={s.session.tuteurId} onChange={(e) => actions.setTuteurCourant(e.target.value)}
               className="w-full rounded-lg border-0 bg-white/[0.06] px-2 py-1.5 text-sm text-white ring-1 ring-white/10 focus:ring-indigo-400 [&>*]:text-slate-900">
               {s.tuteurs.map((t) => <option key={t.id} value={t.id}>{t.prenom} {t.nom} — {t.entreprise}</option>)}
             </select>

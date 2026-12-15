@@ -12,7 +12,7 @@ const ONGLETS: { id: Onglet; label: string; icon: typeof Scale }[] = [
   { id: "listes", label: "Listes de référence", icon: ListChecks },
   { id: "calendrier", label: "Calendrier", icon: CalendarDays },
   { id: "soutenances", label: "Soutenances", icon: Mic },
-  { id: "suivi", label: "Visites & alternance", icon: MapPin },
+  { id: "suivi", label: "Visites et alternance", icon: MapPin },
   { id: "rapport", label: "Rapport", icon: ListTree },
   { id: "textes", label: "Textes", icon: Mail },
 ];
