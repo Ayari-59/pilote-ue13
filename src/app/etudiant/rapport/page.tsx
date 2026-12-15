@@ -130,6 +130,7 @@ function OrdreRapportCard({ e, contexte }: { e: Etudiant; contexte?: "stage1" | 
       </div>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-600">
         <li><b>Un seul contexte</b> est présenté : l&apos;organisation de votre thème ou de votre situation de communication. {contexte === "meme" ? "Vos deux stages ont eu lieu dans la même organisation." : contexte ? `Vous avez retenu celle du ${contexte === "stage1" ? "1er" : "2e"} stage.` : e.promo === "DCG3" ? "Choisissez-la dans la fiche « Mon organisation et mes missions » (Mon parcours)." : "Vous la choisirez en DCG 3, dans la fiche « Mon organisation et mes missions »."}</li>
+        <li><b>Un seul lieu de stage à l&apos;écrit</b> : le thème et les missions présentées se rattachent à ce lieu. L&apos;expérience personnelle ne peut pas, a priori, servir de base au thème.</li>
         <li>L&apos;autre lieu de stage peut servir de comparaison à l&apos;oral. Les schémas sont possibles ; anonymisez le client et les tiers (confidentialité, RGPD).</li>
         <li>Le plan à gauche et la trame balisée (.doc) suivent l&apos;ordre choisi.</li>
       </ul>
