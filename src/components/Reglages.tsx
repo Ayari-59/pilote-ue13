@@ -161,7 +161,7 @@ export function CarteRapport() {
       <div className="space-y-3">
         <Checkbox checked={!!p.ue13EnPartie3} onChange={(v) => { actions.majParametres((x) => { x.ue13EnPartie3 = v || undefined; }); toast(v ? "Les étudiants peuvent rattacher leur problématique à l'UE 13" : "UE 13 retirée des choix de problématique", "info"); }}
           label="Autoriser l'UE 13 comme UE de rattachement de la problématique (Partie 3)" />
-        <p className="text-xs text-slate-500">L&apos;annexe 1 demande un sujet « directement en rapport avec au moins une UE du DCG » sans exclure l&apos;UE 13. Désactivé par défaut, en attendant l&apos;avis de l&apos;inspection.</p>
+        <p className="text-xs text-slate-500">L&apos;annexe de l&apos;arrêté du 4 août 2025 demande un sujet « directement en rapport avec au moins une UE du DCG » sans exclure l&apos;UE 13. Désactivé par défaut, en attendant l&apos;avis de l&apos;inspection.</p>
         <p className="text-sm text-slate-700">Plan du rapport : {p.trameRapport ? <>plan de l&apos;établissement{p.trameRapport.majLe ? `, modifié le ${formatDateHeure(p.trameRapport.majLe)}` : ""}</> : "plan par défaut de SupStage"}.</p>
         <Link href="/equipe/rapport" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline">Modifier le plan, les consignes et les vérifications <ArrowRight className="h-3.5 w-3.5" /></Link>
       </div>
@@ -359,7 +359,7 @@ export function ListesReference() {
         verifier={(b) => b.some((x) => !x.titre.trim()) ? "Chaque élément doit avoir un titre." : null}
         ligne={(x, maj, i) => <LigneLibelleFiche x={x} maj={maj} i={i} fiche="organisation" />} />
 
-      <EditeurListe nom="rubriques" titre="Fiche d'observation Com. Pro (Partie 2, DCG 1)" icon={ClipboardList} enVigueur={l.rubriques} reference={ref.rubriques} fixe
+      <EditeurListe nom="rubriques" titre="Fiche d'observation (Partie 2, DCG 1)" icon={ClipboardList} enVigueur={l.rubriques} reference={ref.rubriques} fixe
         description="Les rubriques restent les mêmes (7 questions QQOQCCP pour décrire, 5 rubriques pour analyser, 1 pour préconiser ; les fiches déjà rédigées sont conservées) ; vous adaptez leur titre et la consigne vue par l'étudiant."
         ligne={(x, maj, i) => (
           <div className="space-y-2">
@@ -482,7 +482,7 @@ export function CarteIdentite() {
           {champ("telephone", "Téléphone", undefined, "tel")}
           {champ("email", "E-mail de contact", "Adresse du secrétariat ou de la coordination.", "email")}
           {champ("representantNom", "Signataire des conventions", "Chef d'établissement ou délégataire, nommé dans les conventions.")}
-          {champ("representantFonction", "Fonction du signataire", "Ex. Proviseur, Directeur des formations.")}
+          {champ("representantFonction", "Fonction du signataire", "Ex. : proviseur, directeur des formations.")}
         </div>
       </div>
       <p className="mt-4 text-xs text-slate-500">Les conventions déjà signées gardent le texte figé à leur première signature ; les nouvelles reprennent ces informations.</p>

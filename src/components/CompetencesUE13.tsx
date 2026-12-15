@@ -47,7 +47,7 @@ export function AutoPositionnementCard({ e }: { e: Etudiant }) {
   const precedents = (["DCG1", "DCG2", "DCG3"] as Promo[]).filter((p) => p !== promo && e.autoPositionnement?.[p]);
 
   return (
-    <Card id="auto-positionnement" className="scroll-mt-20" title="Mon auto-positionnement (UE 13)" icon={Compass}
+    <Card id="auto-positionnement" className="scroll-mt-20" title="Mon autopositionnement (UE 13)" icon={Compass}
       subtitle={`${LIBELLE_AUTO_POSITIONNEMENT[promo]} : où en êtes-vous en communication professionnelle ? Cela nourrit la conclusion du rapport et l'entretien.`}
       actions={enregistre ? <Badge tone="emerald">Fait le {formatDate(enregistre.date)}</Badge> : <Badge>À faire</Badge>}>
       {!ouvert ? (

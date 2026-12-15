@@ -79,7 +79,7 @@ let fails = 0; const ok = (l, c, d) => { if (!c) fails++; console.log((c ? 'OK  
   ok('Chloé : 3 candidatures hors SupStage enregistrées', e.candidaturesFaitEtValide?.nombre === 3);
   await p.keyboard.press('Escape');
   t = await voir('etudiant', 'e5', 'etudiant');
-  ok('Chloé (élève) : « dont 3 faite(s) et validée(s) hors SupStage »', /dont 3 faite\(s\) et validée\(s\) hors SupStage/.test(t));
+  ok('Chloé (élève) : « dont 3 faites et validées hors SupStage »', /dont 3 faites et validées hors SupStage/.test(t));
 
   // DCG 2 : fiche d'observation rendue sur papier
   d = await dossier('Sarah');

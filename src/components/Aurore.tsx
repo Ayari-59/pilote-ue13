@@ -30,8 +30,8 @@ export function FondAurore({ espace = "connexion", intensite = 1, interne = fals
 
 const PARCOURS = [
   { titre: "Candidatures", texte: "CV, lettres, envois", couleur: "#5c8bc4", x: 30, y: 170, label: "bas" },
-  { titre: "Stage & convention", texte: "signée, visitée, attestée", couleur: "#3FD1BB", x: 300, y: 60, label: "haut" },
-  { titre: "Rapport & soutenance", texte: "plan, dépôts, jury", couleur: "#b3a8e6", x: 560, y: 150, label: "bas" },
+  { titre: "Stage et convention", texte: "signée, visitée, attestée", couleur: "#3FD1BB", x: 300, y: 60, label: "haut" },
+  { titre: "Rapport et soutenance", texte: "plan, dépôts, jury", couleur: "#b3a8e6", x: 560, y: 150, label: "bas" },
 ] as const;
 const TRACE = "M30 170 C 160 170, 170 60, 300 60 S 450 170, 560 150 S 690 60, 730 60";
 

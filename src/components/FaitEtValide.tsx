@@ -60,7 +60,7 @@ export function FaitEtValideSection({ s, e }: { s: AppState; e: Etudiant }) {
 
   // 1. Fiche d'observation rendue sur papier
   if (ficheRequise(e) && e.promo !== "DCG1" && (e.ficheObservation.faitEtValide || e.ficheObservation.statut !== "Validé"))
-    lignes.push(<Ligne key="fiche" libelle="Fiche d'observation Com. Pro" detail="Rendue sur papier ou avant SupStage" fait={e.ficheObservation.faitEtValide}
+    lignes.push(<Ligne key="fiche" libelle="Fiche d'observation" detail="Rendue sur papier ou avant SupStage" fait={e.ficheObservation.faitEtValide}
       onFait={() => { actions.faitEtValide({ type: "fiche", etudiantId: e.id }, PAR); ok("Fiche d'observation"); }}
       onAnnuler={() => actions.faitEtValide({ type: "fiche", etudiantId: e.id }, PAR, false)} />);
 

@@ -8,7 +8,7 @@ import { emailProvisoire, emailValide } from "@/lib/import";
 import { ReglagesDocuments } from "@/components/ReglagesDocuments";
 import { accesDe, cleAcces, formatDateHeure, promoLabel, UES, LIBELLES_PROFIL } from "@/lib/rules";
 import type { Promo, StatutInscription, TypeCompte, UE, Enseignant, TypeContrat } from "@/lib/types";
-import { Badge, Button, Callout, Card, Checkbox, Field, FilterChips, Input, Modal, PageHeader, SearchInput, Select, StatCard, Tabs, toast, cx } from "@/components/ui";
+import { Badge, Button, Callout, Card, Checkbox, Field, FilterChips, Input, Modal, PageHeader, SearchInput, Select, StatCard, Tabs, toast, cx, LIBELLE_INSCRIPTION } from "@/components/ui";
 
 type Ligne = { type: TypeCompte; id: string; nom: string; email: string; detail: string; tuteurToken?: string };
 type FiltreEtat = "tous" | "actifs" | "desactives" | "jamais" | "sansemail";
@@ -63,7 +63,7 @@ export default function Administration() {
 
   return (
     <div>
-      <PageHeader eyebrow="Paramètres" icon={KeyRound} title="Utilisateurs & accès"
+      <PageHeader eyebrow="Paramètres" icon={KeyRound} title="Utilisateurs et accès"
         subtitle="Administration des comptes : enseignants (dont droits d'administration), élèves et tuteurs d'entreprise. Activez, désactivez et invitez les utilisateurs ; importez les listes depuis École Directe ou Pronote."
         actions={<Link href="/admin/import" className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"><Upload className="h-4 w-4" />Importer (École Directe / Pronote)</Link>} />
 
@@ -187,7 +187,7 @@ function AjoutModal({ type, onClose }: { type: TypeCompte; onClose: () => void }
         {type === "etudiant" && <>
           <Field label="Promotion"><Select value={f.promo} onChange={(e) => setF({ ...f, promo: e.target.value as Promo })}>{(["DCG1", "DCG2", "DCG3"] as const).map((p) => <option key={p} value={p}>{promoLabel(p)}</option>)}</Select></Field>
           <div className="sm:col-span-2"><Field label="Profil" hint="Parcours scolaire (stages avec convention) ou alternant (contrat) : un élève ne peut pas être les deux."><Select value={f.alternance} onChange={(e) => setF({ ...f, alternance: e.target.value as "" | TypeContrat })}>{LIBELLES_PROFIL.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</Select></Field></div>
-          <Field label="Statut d'inscription"><Select value={f.statut} onChange={(e) => setF({ ...f, statut: e.target.value as StatutInscription })}>{(["Inscrit cursus complet", "Dispensé BTS CG", "Admis parallèle - Rattrapage P1/P2"] as const).map((x) => <option key={x}>{x}</option>)}</Select></Field>
+          <Field label="Statut d'inscription"><Select value={f.statut} onChange={(e) => setF({ ...f, statut: e.target.value as StatutInscription })}>{(["Inscrit cursus complet", "Dispensé BTS CG", "Admis parallèle - Rattrapage P1/P2"] as const).map((x) => <option key={x} value={x}>{LIBELLE_INSCRIPTION[x]}</option>)}</Select></Field>
         </>}
         {type === "enseignant" && <>
           <Field label="Fonction"><Select value={f.fonctionE} onChange={(e) => setF({ ...f, fonctionE: e.target.value as Enseignant["fonction"] })}>{(["Coordination UE 13", "Enseignant UE 13", "Enseignant technique"] as const).map((x) => <option key={x}>{x}</option>)}</Select></Field>

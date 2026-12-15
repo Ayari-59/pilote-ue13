@@ -26,7 +26,7 @@ export const AIDES: Record<string, Aide> = {
     faq: [{ q: "Un établissement suspendu perd-il ses données ?", r: "Non. Ses utilisateurs ne peuvent plus se connecter, mais tout est conservé et revient à la réactivation." }],
   },
   "/admin": {
-    titre: "Utilisateurs & accès",
+    titre: "Utilisateurs et accès",
     pour: "Administrateur de l'établissement",
     objectif: "Gérer tous les comptes de l'établissement : enseignants, élèves et tuteurs entreprise. Vous activez, désactivez, corrigez les adresses et envoyez les invitations de connexion.",
     etapes: [
@@ -42,7 +42,7 @@ export const AIDES: Record<string, Aide> = {
     ],
     astuces: ["Un compte « Jamais invité » ne peut pas encore se connecter : pensez à l'inviter.", "Les droits d'administration se donnent dans l'onglet Enseignants."],
     faq: [
-      { q: "Un élève n'a pas reçu son lien.", r: "Vérifiez son adresse, demandez-lui de regarder ses courriers indésirables, puis renvoyez l'invitation. Le lien est valable une heure." },
+      { q: "Un élève n'a pas reçu son lien.", r: "Vérifiez son adresse, demandez-lui de regarder ses courriers indésirables, puis renvoyez l'invitation. Le lien et le code sont valables 15 minutes." },
       { q: "Désactiver supprime-t-il les données ?", r: "Non. Le compte ne peut plus se connecter, mais son dossier reste intact et peut être réactivé." },
     ],
   },
@@ -61,7 +61,7 @@ export const AIDES: Record<string, Aide> = {
     faq: [{ q: "Les colonnes ne sont pas reconnues.", r: "Rechargez la page (Ctrl+Maj+R) pour être sûr d'avoir la dernière version, puis associez les colonnes à la main dans l'étape 3." }],
   },
   "/equipe": {
-    titre: "Vue d'ensemble & alertes",
+    titre: "Vue d'ensemble et alertes",
     pour: "Équipe pédagogique",
     objectif: "Tableau de bord : voir d'un coup d'œil la situation de toutes les promotions et ce qui demande une action aujourd'hui.",
     etapes: [
@@ -160,7 +160,7 @@ export const AIDES: Record<string, Aide> = {
     astuces: ["Les conventions urgentes (début de stage proche) sont signalées en orange puis en rouge.", "Après la première signature, le texte est figé : pour corriger une erreur, utilisez « Annuler et recréer » (le journal des signatures est conservé)."],
     faq: [
       { q: "Quelle est la valeur de cette signature ?", r: "C'est une signature électronique simple (eIDAS art. 25, Code civil art. 1367) : identité par lien e-mail, consentement, nom recopié, horodatage serveur, empreinte SHA-256 du texte. Le dossier de preuve contient le certificat." },
-      { q: "Le tuteur ne peut pas signer.", r: "L'élève doit signer d'abord. Vérifiez aussi que le tuteur a bien reçu son invitation (Utilisateurs & accès > Tuteurs entreprise)." },
+      { q: "Le tuteur ne peut pas signer.", r: "L'élève doit signer d'abord. Vérifiez aussi que le tuteur a bien reçu son invitation (Utilisateurs et accès > Tuteurs entreprise)." },
     ],
   },
   "/equipe/dcg2": {
@@ -174,7 +174,7 @@ export const AIDES: Record<string, Aide> = {
       "« Pistes de problématiques » : « Retenir » celle qui sera travaillée en DCG 3, ou « À revoir » avec un commentaire. Sous les pistes, la fiche « Thème et problématique » de l'élève : « Valider le plan » ou « Plan à revoir » avec un commentaire.",
       "Le plan de la Partie 3 suit l'une des trois structures proposées à l'élève (ou la sienne) ; un plan dont les titres d'exemple n'ont pas été reformulés ne peut pas être déposé.",
     ],
-    astuces: ["Les versions déposées (fichiers) se retrouvent aussi dans « Rapports & plan › Rapports reçus »."],
+    astuces: ["Les versions déposées (fichiers) se retrouvent aussi dans « Rapports et plan › Rapports reçus »."],
   },
   "/equipe/dcg3": {
     titre: "Parcours DCG 3",
@@ -198,7 +198,7 @@ export const AIDES: Record<string, Aide> = {
       "Le jour J, ouvrez la grille d'entraînement de l'établissement et notez chaque compétence des deux exercices, puis ajoutez l'appréciation du jury. Pas de questions types : partez du rapport et de la situation présentée.",
       "« Synthèse » produit la fiche à imprimer ou enregistrer en PDF.",
     ],
-    astuces: ["Les durées des deux exercices (présentation et questions) et le battement se règlent dans Calendrier & échéances."],
+    astuces: ["Les durées des deux exercices (présentation et questions) et le battement se règlent dans Calendrier et échéances."],
   },
   "/equipe/tutorats": {
     titre: "Répartition des tutorats",
@@ -209,7 +209,7 @@ export const AIDES: Record<string, Aide> = {
       "Attribuez un tuteur élève par élève, ou lancez l'attribution automatique équitable.",
       "Vérifiez l'aperçu, puis appliquez.",
     ],
-    astuces: ["La capacité de tutorat se règle dans la fiche de chaque enseignant (Utilisateurs & accès)."],
+    astuces: ["La capacité de tutorat se règle dans la fiche de chaque enseignant (Utilisateurs et accès)."],
   },
   "/equipe/visites": {
     titre: "Visites de stage",
@@ -234,7 +234,7 @@ export const AIDES: Record<string, Aide> = {
     objectif: "Retrouver les maîtres de stage, leurs coordonnées et leurs stagiaires, et consigner le point mi-parcours.",
     etapes: [
       "Chaque carte présente un tuteur, son entreprise et ses stagiaires.",
-      "« Copier le Magic Link » donne son lien d'accès personnel (à envoyer s'il a perdu son invitation).",
+      "« Copier le lien de connexion » donne son lien d'accès personnel (à envoyer s'il a perdu son invitation).",
       "Rédigez la synthèse de l'échange mi-parcours, puis « Enregistrer ».",
     ],
   },
@@ -256,7 +256,7 @@ export const AIDES: Record<string, Aide> = {
       { nom: "Séance", texte: "Tout le contenu de la séance. Le livrable choisi apparaît chez l'élève avec un lien direct ; les boutons Drive / OneDrive remplissent le lien du support." },
       { nom: "Auto-évaluation", texte: "Questions à 2 à 4 choix, avec la bonne réponse cochée et une explication facultative affichée après correction." },
     ],
-    astuces: ["Le score des QCM n'est pas une note : c'est un indicateur de compréhension.", "Au passage à l'année suivante (Calendrier & échéances), la progression est reconduite avec toutes les dates décalées d'un an."],
+    astuces: ["Le score des QCM n'est pas une note : c'est un indicateur de compréhension.", "Au passage à l'année suivante (Calendrier et échéances), la progression est reconduite avec toutes les dates décalées d'un an."],
   },
   "/etudiant/cours": {
     titre: "Mes cours UE 13",
@@ -272,18 +272,18 @@ export const AIDES: Record<string, Aide> = {
     astuces: ["Votre score au QCM n'est pas une note ; l'équipe voit seulement la réussite moyenne."],
   },
   "/equipe/guides": {
-    titre: "Guides & circulaires",
+    titre: "Guides et circulaires",
     pour: "Équipe pédagogique",
-    objectif: "Diffuser aux élèves et aux tuteurs les consignes de chaque période (DCG 1, 2, 3 et tuteurs), avec checklist et trames modèles.",
+    objectif: "Diffuser aux élèves et aux tuteurs les consignes de chaque période (DCG 1, 2, 3 et tuteurs), avec une liste d'étapes à cocher et des trames modèles.",
     etapes: [
       "Choisissez le guide de la période.",
       "« Diffuser » : sélectionnez les destinataires, puis « Diffuser maintenant ».",
       "« Imprimer / PDF » pour une version papier.",
-      "En « Mode édition », ajoutez des liens vers vos cours hébergés ailleurs (Drive, OneDrive, Moodle…) dans « Cours & ressources » ; les boutons « Choisir dans Google Drive / OneDrive » remplissent le lien pour vous.",
+      "En « Mode édition », ajoutez des liens vers vos cours hébergés ailleurs (Drive, OneDrive, Moodle…) dans « Cours et ressources » ; les boutons « Choisir dans Google Drive / OneDrive » remplissent le lien pour vous.",
     ],
   },
   "/equipe/rapport": {
-    titre: "Rapports & plan",
+    titre: "Rapports et plan",
     pour: "Équipe pédagogique",
     objectif: "Retrouver les rapports déposés par les étudiants et leur renvoyer un retour, définir le plan balisé du rapport de stage que voient les étudiants (consignes, exemples, erreurs fréquentes, points d'auto-vérification) et suivre l'avancement de la rédaction de chacun.",
     etapes: [
@@ -304,7 +304,7 @@ export const AIDES: Record<string, Aide> = {
     ],
   },
   "/equipe/calendrier": {
-    titre: "Calendrier & échéances",
+    titre: "Calendrier et échéances",
     pour: "Équipe pédagogique",
     objectif: "Paramétrer l'année : échéances par promotion, périodes de stage, délais d'alerte, durées des soutenances et passage à l'année suivante.",
     etapes: [
@@ -339,8 +339,8 @@ export const AIDES: Record<string, Aide> = {
   "/etudiant/guides": {
     titre: "Guides de ma promotion",
     pour: "Étudiant",
-    objectif: "Les consignes de votre période, une checklist personnelle et les trames modèles à télécharger.",
-    etapes: ["Lisez le guide de votre promotion.", "Cochez la checklist au fur et à mesure.", "Téléchargez les trames (CV, lettre, fiche d'observation, rapport).", "« Imprimer » pour une version papier."],
+    objectif: "Les consignes de votre période, une liste d'étapes à cocher et les trames modèles à télécharger.",
+    etapes: ["Lisez le guide de votre promotion.", "Cochez les étapes au fur et à mesure.", "Téléchargez les trames (CV, lettre, fiche d'observation, rapport).", "« Imprimer » pour une version papier."],
   },
   "/etudiant/rapport": {
     titre: "Mon rapport de stage",
@@ -364,7 +364,7 @@ export const AIDES: Record<string, Aide> = {
       "Si vous suivez plusieurs stagiaires, choisissez-le dans les onglets en haut.",
       "Convention : lisez-la, cochez le consentement, recopiez votre nom, puis « Signer électroniquement ».",
       "En fin de stage : remplissez l'évaluation (1 à 5) et « Transmettre l'évaluation ».",
-      "Confirmez la fin du stage, puis faites signer par l'employeur ou le dirigeant l'attestation officielle (modèle pré-rempli téléchargeable) : c'est elle qui justifie les semaines, après vérification par l'équipe.",
+      "Confirmez la fin du stage, puis faites signer par l'employeur ou le dirigeant l'attestation officielle (modèle prérempli téléchargeable) : c'est elle qui justifie les semaines, après vérification par l'équipe.",
       "Quand le rapport est prêt, donnez votre visa de confidentialité.",
     ],
     astuces: ["Votre accès se fait par un lien personnel envoyé par e-mail : aucun mot de passe à retenir.", "Le « Livret d'accueil tuteur » explique votre rôle et le calendrier."],
@@ -380,7 +380,7 @@ export const AIDES: Record<string, Aide> = {
 
 /** Aide générale, affichée sous l'aide de l'écran. */
 export const AIDE_GENERALE: { q: string; r: string }[] = [
-  { q: "Comment me connecter ?", r: "Saisissez votre adresse e-mail sur l'écran de connexion : vous recevez un lien, valable une heure, qui ouvre votre espace. Aucun mot de passe." },
+  { q: "Comment me connecter ?", r: "Saisissez votre adresse e-mail sur l'écran de connexion : vous recevez un e-mail avec un lien et un code à 6 chiffres, valables 15 minutes, qui ouvrent votre espace. Aucun mot de passe." },
   { q: "Mes modifications sont-elles enregistrées ?", r: "Oui, automatiquement. « Enregistrement… » s'affiche quelques instants pendant l'envoi." },
   { q: "L'affichage semble ancien ou incomplet.", r: "Rechargez la page avec Ctrl+Maj+R (Cmd+Maj+R sur Mac). La version affichée en bas du menu indique la date de mise à jour." },
   { q: "Imprimer ou enregistrer en PDF ?", r: "Utilisez les boutons « Imprimer / PDF », puis choisissez « Enregistrer au format PDF » comme imprimante." },

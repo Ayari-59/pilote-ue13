@@ -93,7 +93,7 @@ export function DepotRapport({ e }: { e: Etudiant }) {
       {e.rapport.versions.length > 0 && (
         <div className="mb-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Versions déposées">
           <table className="min-w-full text-sm">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1.5">Version</th><th>Déposée le</th><th>Délai</th><th>Fichier</th><th>P1</th><th>P2</th><th>P3</th><th>Total</th><th>Annexes</th><th>Checklist</th></tr></thead>
+            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1.5">Version</th><th>Déposée le</th><th>Délai</th><th>Fichier</th><th>P1</th><th>P2</th><th>P3</th><th>Total</th><th>Annexes</th><th>Vérifications</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {e.rapport.versions.map((v) => { const an = v.annee ?? e.promo; const err = controlePagination(v.pagesP1, v.pagesP2, v.pagesP3, an === "DCG2"); return [
                 <tr key={v.id} className={an !== e.promo ? "text-slate-500" : undefined}>
@@ -102,7 +102,7 @@ export function DepotRapport({ e }: { e: Etudiant }) {
                   <td className="text-xs"><BadgeDelai v={v} e={e} /></td>
                   <td className="text-xs text-slate-500"><LienDocument doc={v} />{v.pagesPdf ? ` (${v.pagesPdf} p.)` : ""}</td>
                   <td>{v.pagesP1}</td><td>{v.pagesP2}</td><td>{v.pagesP3}</td><td className={err.length ? "font-semibold text-rose-600" : "font-semibold"}>{v.pagesP1 + v.pagesP2 + v.pagesP3}</td><td className="text-xs">{v.pagesAnnexes}</td>
-                  <td>{v.checklist.attestations && v.checklist.anonymisation && v.checklist.charteIA ? <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-label="Checklist complète" /> : <AlertTriangle className="h-4 w-4 text-amber-500" aria-label="Checklist incomplète" />}</td>
+                  <td>{v.checklist.attestations && v.checklist.anonymisation && v.checklist.charteIA ? <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-label="Vérifications complètes" /> : <AlertTriangle className="h-4 w-4 text-amber-500" aria-label="Vérifications incomplètes" />}</td>
                 </tr>,
                 v.retour ? <tr key={`${v.id}-retour`}><td colSpan={10} className="pb-2"><RetourEnseignant v={v} /></td></tr> : null,
               ]; })}
@@ -162,13 +162,13 @@ export function DepotRapport({ e }: { e: Etudiant }) {
         </div>
 
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-slate-700">Auto-checklist pré-dépôt</p>
+          <p className="text-sm font-semibold text-slate-700">Vérifications avant dépôt</p>
           <div className="space-y-2.5 rounded-lg border border-slate-200 p-4">
             <Checkbox checked={chk.attestations} onChange={(v) => setChk({ ...chk, attestations: v })} label={<>Mes attestations de stage sont collectées {stagesOk ? <Badge tone="emerald">vérifié au dossier</Badge> : <Badge tone="rose">attestation manquante au dossier</Badge>}</>} />
             <Checkbox checked={chk.anonymisation} onChange={(v) => setChk({ ...chk, anonymisation: v })} label="L'établissement de formation est anonymisé (page de garde, en-têtes, remerciements)" />
             <Checkbox checked={chk.charteIA} onChange={(v) => setChk({ ...chk, charteIA: v })} label="L'Annexe n° 1 « Usage de l'IA » (modèle du SIEC) est complétée, signée et placée au début du rapport" />
           </div>
-          {label === "Définitive" && !checklistOk && <Callout tone="rose" icon={Lock}>La version définitive exige les trois points de la checklist.</Callout>}
+          {label === "Définitive" && !checklistOk && <Callout tone="rose" icon={Lock}>La version définitive exige les trois vérifications avant dépôt.</Callout>}
           <Button icon={envoi ? Loader2 : Send} disabled={bloque} className="w-full" onClick={async () => {
             let ref: RefDocument;
             if (lienValide(lienRapport)) ref = { fichier: fichier || `Rapport ${label} (lien)`, lien: lienRapport.trim() };

@@ -87,7 +87,7 @@ export default function Alternance() {
                   return (
                     <tr key={st.id} className="hover:bg-slate-50">
                       <td className="px-5 py-2.5"><p className="font-medium">{nomEtu(st.etudiantId)}</p><Badge tone="indigo">{promoLabel(st.niveau)}</Badge></td>
-                      <td className="px-3 py-2.5"><p>{st.contrat!.type === "Apprentissage" ? "Apprentissage" : "Contrat pro"} · {st.entreprise}</p><p className="text-xs text-slate-500">{formatDate(st.dateDebut)} → {formatDate(st.dateFin)}</p><BadgeConvention st={st} /></td>
+                      <td className="px-3 py-2.5"><p>{st.contrat!.type === "Apprentissage" ? "Apprentissage" : "Contrat de professionnalisation"} · {st.entreprise}</p><p className="text-xs text-slate-500">{formatDate(st.dateDebut)} → {formatDate(st.dateFin)}</p><BadgeConvention st={st} /></td>
                       <td className="px-3 py-2.5 text-xs text-slate-600">{st.contrat!.rythme}</td>
                       <td className="px-3 py-2.5 text-xs">{tut ? `${tut.prenom} ${tut.nom}` : <span className="text-amber-700">à renseigner</span>}</td>
                       <td className="px-3 py-2.5 text-xs">

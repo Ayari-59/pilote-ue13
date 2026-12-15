@@ -185,7 +185,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           </Card>
         )}
 
-        <Card className="scroll-mt-20" id="tache-evaluation" title={stage.contrat ? "Évaluation professionnelle de l'alternant" : "Évaluation professionnelle de fin de stage"} icon={Award} subtitle="Synchronisée immédiatement dans le dossier pluriannuel de l'étudiant"
+        <Card className="scroll-mt-20" id="tache-evaluation" title={stage.contrat ? "Évaluation professionnelle de l'alternant" : "Évaluation professionnelle de fin de stage"} icon={Award} subtitle="Votre évaluation est transmise à l'équipe pédagogique dès l'envoi."
           actions={stage.evaluation ? <Badge tone="emerald" icon={CheckCircle2}>Transmise le {formatDate(stage.evaluation.date)}</Badge> : evalOuverte ? <Badge>À compléter</Badge> : <Badge icon={Lock}>À venir</Badge>}>
           {!evalOuverte ? (
             <p data-testid="evaluation-verrouillee" className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />Disponible à partir du {formatDate(ouv.evaluation)} (dernière semaine du stage) : l&apos;évaluation porte sur le stage effectué.</p>
@@ -214,8 +214,8 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
           <h4 className="text-sm font-semibold text-slate-800">Appréciation générale</h4>
           <p className="mb-2 text-xs text-slate-500">1 = insuffisant · 3 = conforme aux attentes · 5 = excellent</p>
           <EvaluationEtoiles label="Compétences techniques (comptabilité, gestion, outils)" value={ev.competencesTechniques} onChange={(n) => setEv({ ...ev, competencesTechniques: n })} />
-          <EvaluationEtoiles label="Posture professionnelle & communication" value={ev.postureCommunication} onChange={(n) => setEv({ ...ev, postureCommunication: n })} />
-          <EvaluationEtoiles label="Autonomie & prise d'initiative" value={ev.autonomie} onChange={(n) => setEv({ ...ev, autonomie: n })} />
+          <EvaluationEtoiles label="Posture professionnelle et communication" value={ev.postureCommunication} onChange={(n) => setEv({ ...ev, postureCommunication: n })} />
+          <EvaluationEtoiles label="Autonomie et prise d'initiative" value={ev.autonomie} onChange={(n) => setEv({ ...ev, autonomie: n })} />
           <EvaluationEtoiles label="Appréciation globale" value={ev.appreciationGlobale} onChange={(n) => setEv({ ...ev, appreciationGlobale: n })} />
           <div className="mt-3"><Field label="Commentaire libre"><Textarea rows={3} value={ev.commentaire} onChange={(x) => setEv({ ...ev, commentaire: x.target.value })} placeholder="Points forts, axes de progrès…" /></Field></div>
           <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
@@ -239,7 +239,7 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
             ) : (
               <>
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
-                  Je soussigné(e) <b>{signataire}</b>, représentant l&apos;organisation <b>{stage.entreprise}</b>, confirme que <b>{e.prenom} {e.nom}</b>, étudiant(e) en {promoLabel(e.promo)}, {stage.contrat
+                  Je soussigné(e) <b>{signataire}</b>, représentant l&apos;organisation <b>{stage.entreprise}</b>, confirme que <b>{e.prenom} {e.nom}</b>, étudiant en {promoLabel(e.promo)}, {stage.contrat
                     ? <>a été employé(e) en {stage.contrat.type === "Apprentissage" ? "contrat d'apprentissage" : "contrat de professionnalisation"} du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit environ <b>{stage.semaines} semaines</b> de présence en entreprise.</>
                     : <>a effectué un stage du <b>{formatDate(stage.dateDebut)}</b> au <b>{formatDate(stage.dateFin)}</b>, soit une durée effective de <b>{stage.semaines} semaines</b>.</>}
                 </div>
@@ -249,9 +249,9 @@ function StagiaireDetail({ stage, signataire }: { stage: Stage; signataire: stri
               </>
             )}
             <Callout icon={FileCheck2} title="Attestation officielle à remettre">
-              Le SIEC exige une attestation sur papier à en-tête, avec le logo ou le cachet de l&apos;organisation, la fonction occupée, les missions effectuées, datée après la fin du stage et signée par l&apos;employeur ou le dirigeant. Téléchargez le modèle pré-rempli, complétez-le, signez-le et remettez-le à l&apos;étudiant ou à l&apos;équipe pédagogique.
+              Le service des examens (SIEC) exige une attestation sur papier à en-tête, avec le logo ou le cachet de l&apos;organisation, la fonction occupée, les missions effectuées, datée après la fin du stage et signée par l&apos;employeur ou le dirigeant. Téléchargez le modèle pré-rempli, complétez-le, signez-le et remettez-le à l&apos;étudiant ou à l&apos;équipe pédagogique.
             </Callout>
-            <Button variant="secondary" icon={Download} onClick={() => telechargerAttestationStage(s, stage)}>Télécharger l&apos;attestation pré-remplie</Button>
+            <Button variant="secondary" icon={Download} onClick={() => telechargerAttestationStage(s, stage)}>Télécharger l&apos;attestation préremplie</Button>
           </div>
         </Card>
 

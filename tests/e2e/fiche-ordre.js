@@ -44,7 +44,7 @@ const croissant = (t) => t.every((x) => x >= 0) && t.every((x, i) => i === 0 || 
   const dlg = await pn.getByRole('dialog').innerText();
   const j = (re) => dlg.search(re);
   ok('dossier : fiches Partie 1, 2, 3 dans cet ordre', croissant([j(/préparation de la Partie 1/i), j(/préparation de la Partie 2/i), j(/préparation de la Partie 3/i)]));
-  ok('dossier : fiche d\'observation affichée (QQOQCCP)', /fiche d'observation com\. pro \(préparation de la partie 2\)/i.test(dlg));
+  ok('dossier : fiche d\'observation affichée (QQOQCCP)', /fiche d'observation \(préparation de la partie 2\)/i.test(dlg));
   await pn.getByRole('heading', { name: /préparation de la Partie 2/i }).evaluate((h) => h.scrollIntoView({ block: 'start' })); await pn.waitForTimeout(300);
   await pn.getByRole('dialog').screenshot({ path: SORTIE + '/2-dossier-ordre.png' }).catch(() => {});
   // Élève dispensé (pas de fiche d'observation requise) : pas de section Partie 2

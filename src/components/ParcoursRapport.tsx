@@ -5,7 +5,7 @@ import { FileText, Lightbulb, ShieldCheck, Eye, CheckCircle2, XCircle, Star, Rot
 import { actions, useAppState } from "@/lib/store";
 import { REGLES, pagination, conformiteSIEC, libelleUE, promoLabel, ficheRequise, formatDate, etapeProblematique, pisteChoisie, ETAPES_PROBLEMATIQUE } from "@/lib/rules";
 import type { Etudiant, StatutInscription } from "@/lib/types";
-import { Badge, Button, Card, PageHeader, SearchInput, StatutBadge, Tabs, Modal, toast, Callout, Select, EmptyState, cx } from "@/components/ui";
+import { Badge, Button, Card, PageHeader, SearchInput, StatutBadge, Tabs, Modal, toast, Callout, Select, EmptyState, cx, LIBELLE_INSCRIPTION } from "@/components/ui";
 import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSemaines } from "@/components/shared";
 import { BadgeAlternant } from "@/components/Alternance";
 import { FicheObservationModal } from "@/components/FicheObservationModal";
@@ -157,7 +157,7 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
                     ))}
                   </ul>
                   <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                    <Button size="sm" variant={e.rapport.annexeCharteIA ? "secondary" : "success"} onClick={() => actions.setConformite(e.id, { annexeCharteIA: !e.rapport.annexeCharteIA })}>{e.rapport.annexeCharteIA ? "Annuler vérif. annexe IA" : "Annexe IA vérifiée"}</Button>
+                    <Button size="sm" variant={e.rapport.annexeCharteIA ? "secondary" : "success"} onClick={() => actions.setConformite(e.id, { annexeCharteIA: !e.rapport.annexeCharteIA })}>{e.rapport.annexeCharteIA ? "Annuler la vérification de l'Annexe n° 1" : "Annexe IA vérifiée"}</Button>
                     <Button size="sm" variant={e.rapport.anonymisation ? "secondary" : "success"} onClick={() => actions.setConformite(e.id, { anonymisation: !e.rapport.anonymisation })}>{e.rapport.anonymisation ? "Annuler anonymisation" : "Anonymisation vérifiée"}</Button>
                     <Button size="sm" variant="ghost" icon={Eye} onClick={() => setDossier(e.id)}>Dossier</Button>
                   </div>
@@ -178,7 +178,7 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
               {s.etudiants.filter((e) => e.promo === "DCG3").map((e) => (
                 <tr key={e.id}>
                   <td className="px-5 py-2.5 font-medium">{e.prenom} {e.nom}<BadgeAlternant s={s} etudiantId={e.id} /></td>
-                  <td className="px-3 py-2.5"><Select value={e.statutInscription} onChange={(ev) => { actions.setStatutInscription(e.id, ev.target.value as StatutInscription); toast("Statut mis à jour"); }} className="max-w-xs">{STATUTS.map((x) => <option key={x}>{x}</option>)}</Select></td>
+                  <td className="px-3 py-2.5"><Select value={e.statutInscription} onChange={(ev) => { actions.setStatutInscription(e.id, ev.target.value as StatutInscription); toast("Statut mis à jour"); }} className="max-w-xs">{STATUTS.map((x) => <option key={x} value={x}>{LIBELLE_INSCRIPTION[x] ?? x}</option>)}</Select></td>
                   <td className="px-3 py-2.5"><JaugeSemaines s={s} e={e} compact /></td>
                   <td className="px-3 py-2.5"><StatutBadge statut={e.rapport.partie1.statut} /> <StatutBadge statut={e.rapport.partie2.statut} /></td>
                 </tr>
@@ -210,7 +210,7 @@ function PartieModal({ sel, onClose }: { sel: { id: string; p: "partie1" | "part
         {horsNorme && <Callout tone="rose">Pagination hors des limites de l'annexe 1 de l'arrêté.</Callout>}
         {sel.p === "partie2" && (
           <div>
-            <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><MessagesSquare className="h-4 w-4 text-indigo-600" />Rappel : fiche d&apos;observation Com. Pro validée en DCG 1</p>
+            <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><MessagesSquare className="h-4 w-4 text-indigo-600" />Rappel : fiche d&apos;observation validée en DCG 1</p>
             {e.ficheObservation.statut === "Validé" ? <FicheObservationView fiche={e.ficheObservation} /> : <Callout tone="amber">{ficheRequise(e) ? `Fiche non validée (statut : ${e.ficheObservation.statut}).` : "Fiche non requise pour ce statut d'inscription (rattrapage / dispense)."}</Callout>}
           </div>
         )}

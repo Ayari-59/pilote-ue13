@@ -199,7 +199,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
   const documents: { libelle: string; statut?: string; date?: string; doc?: { fichier?: string; chemin?: string; lien?: string } }[] = [
     { libelle: "Curriculum vitae", statut: e.cv.statut, date: e.cv.dateDepot, doc: e.cv },
     { libelle: "Lettre de motivation", statut: e.lm.statut, date: e.lm.dateDepot, doc: e.lm },
-    ...(ficheRequise(e) ? [{ libelle: "Fiche d'observation Com. Pro", statut: e.ficheObservation.statut, date: e.ficheObservation.dateDepot }] : []),
+    ...(ficheRequise(e) ? [{ libelle: "Fiche d'observation", statut: e.ficheObservation.statut, date: e.ficheObservation.dateDepot }] : []),
     ...e.rapport.versions.map((v) => ({ libelle: `Rapport — version ${libelleVersion(v.label, v.annee)}${v.annee ? ` (${promoLabel(v.annee)})` : ""}`, statut: "Déposé", date: v.date, doc: v })),
     ...stages.filter((st) => st.attestation.fichier).map((st) => ({ libelle: `Attestation — ${st.entreprise}`, statut: st.attestation.statut, date: st.attestation.dateSignature, doc: { fichier: st.attestation.fichier } })),
   ];
@@ -295,7 +295,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
               </SectionFiche>
             )}
             {(e.autoPositionnement && Object.keys(e.autoPositionnement).length > 0) && (
-              <SectionFiche titre="Compétences UE 13 : auto-positionnement et regard du tuteur" icone={Compass}>
+              <SectionFiche titre="Compétences UE 13 : autopositionnement et regard du tuteur" icone={Compass}>
                 {(["DCG1", "DCG2", "DCG3"] as const).filter((p) => e.autoPositionnement?.[p]).map((p) => (
                   <div key={p} className="mb-3">
                     <p className="mb-1 text-xs font-semibold text-slate-600">{LIBELLE_AUTO_POSITIONNEMENT[p]} · {formatDate(e.autoPositionnement![p]!.date)}{e.autoPositionnement![p]!.commentaire ? ` · « ${e.autoPositionnement![p]!.commentaire} »` : ""}</p>
@@ -310,7 +310,7 @@ export function DossierEtudiantModal({ s, etudiantId, onClose }: { s: AppState; 
               </SectionFiche>
             )}
             {ficheRequise(e) && e.ficheObservation.statut !== "Non déposé" && (
-              <SectionFiche titre="Fiche d'observation Com. Pro (préparation de la Partie 2)" icone={MessagesSquare} action={<StatutBadge statut={e.ficheObservation.statut} />}>
+              <SectionFiche titre="Fiche d'observation (préparation de la Partie 2)" icone={MessagesSquare} action={<StatutBadge statut={e.ficheObservation.statut} />}>
                 <FicheObservationView fiche={e.ficheObservation} />
               </SectionFiche>
             )}

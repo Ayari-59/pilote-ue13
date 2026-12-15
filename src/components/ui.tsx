@@ -34,7 +34,11 @@ const statutTone: Record<string, Tone> = {
   "Inscrit cursus complet": "slate", "Dispensé BTS CG": "violet", "Admis parallèle - Rattrapage P1/P2": "amber",
 };
 /** Libellés affichés quand le statut stocké ne parle pas de lui-même */
-const statutLibelle: Record<string, string> = { "Signée tuteur": "Fin confirmée, à vérifier", "Validée équipe": "Vérifiée", "Validée": "Recevable" };
+/** Statuts d'inscription : libellés affichés (la valeur enregistrée ne change pas) */
+export const LIBELLE_INSCRIPTION: Record<string, string> = {
+  "Inscrit cursus complet": "Cursus complet", "Dispensé BTS CG": "Dispensé (BTS CG)", "Admis parallèle - Rattrapage P1/P2": "Admission parallèle (Parties 1 et 2 à rattraper)",
+};
+const statutLibelle: Record<string, string> = { "Signée tuteur": "Fin confirmée, à vérifier", "Validée équipe": "Vérifiée", "Validée": "Recevable", ...LIBELLE_INSCRIPTION };
 export function StatutBadge({ statut }: { statut: string }) {
   return <Badge tone={statutTone[statut] ?? "slate"}>{statutLibelle[statut] ?? statut}</Badge>;
 }

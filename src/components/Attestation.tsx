@@ -82,7 +82,7 @@ export function VerificationAttestation({ s, st, compact = false }: { s: AppStat
       ) : (
         <Button size="sm" variant="valider" icon={FileCheck2} onClick={() => setOuvert(true)}>Vérifier l&apos;attestation</Button>
       )}
-      <Button size="sm" variant="ghost" icon={Download} onClick={() => telechargerAttestationStage(s, st)}>Modèle pré-rempli</Button>
+      <Button size="sm" variant="ghost" icon={Download} onClick={() => telechargerAttestationStage(s, st)}>Modèle prérempli</Button>
       {ouvert && <ModaleVerification s={s} st={st} onClose={() => setOuvert(false)} />}
     </div>
   );
@@ -103,7 +103,7 @@ function ModaleVerification({ s, st, onClose }: { s: AppState; st: Stage; onClos
         actions.majLieuStage(st.id, lieuVersStage(lieu));
         actions.validerAttestationEquipe(st.id, true, "Attestation officielle vérifiée par l'équipe", { mentions, dateEdition });
         toast(`Attestation vérifiée : +${st.semaines} semaines créditées`); onClose();
-      }}>Valider (+{st.semaines} sem.)</Button></>}>
+      }}>Valider (+{st.semaines} semaines)</Button></>}>
       <div className="space-y-4 text-sm">
         <p className="text-slate-600">{st.entreprise} ({st.ville}) · du {formatDate(st.dateDebut)} au {formatDate(st.dateFin)} · {st.semaines} semaines.
           {st.attestation.statut === "Signée tuteur" && <> Fin de stage confirmée en ligne par {st.attestation.signataire} le {formatDate(st.attestation.dateSignature)}.</>}</p>

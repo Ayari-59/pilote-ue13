@@ -185,7 +185,7 @@ function EditeurPlan() {
         Le plan proposé reprend la structure de l&apos;annexe 1 de l&apos;arrêté (Partie 1 ≤ {REGLES.pagesMaxP1} p., Partie 2 ≤ {REGLES.pagesMaxP2} p., Partie 3 de {REGLES.pagesMinP3} à {REGLES.pagesMaxP3} p., {REGLES.pagesMaxTotal} p. maximum hors annexes et bibliographie, introduction et conclusion comprises par choix de l&apos;établissement, le texte ne les mentionnant pas ; Annexe n° 1 « Usage de l&apos;IA » au début du rapport) et des recommandations d&apos;usage marquées comme telles. Adaptez consignes, exemples et points de vérification : les étudiants voient la version enregistrée.
         <div className="mt-2"><Checkbox checked={!!s.parametres?.ue13EnPartie3} onChange={(v) => { actions.majParametres((p) => { p.ue13EnPartie3 = v || undefined; }); toast(v ? "Les étudiants peuvent rattacher leur problématique à l'UE 13" : "UE 13 retirée des choix de problématique", "info"); }}
           label="Autoriser l'UE 13 comme UE de rattachement de la problématique (Partie 3)" />
-          <span className="mt-0.5 block text-xs text-slate-500">L&apos;annexe 1 demande un sujet « directement en rapport avec au moins une UE du DCG » sans exclure l&apos;UE 13. Désactivé par défaut, en attendant l&apos;avis de l&apos;inspection.</span></div>
+          <span className="mt-0.5 block text-xs text-slate-500">L&apos;annexe de l&apos;arrêté du 4 août 2025 demande un sujet « directement en rapport avec au moins une UE du DCG » sans exclure l&apos;UE 13. Désactivé par défaut, en attendant l&apos;avis de l&apos;inspection.</span></div>
         {personnalisee && enregistree.majLe && <span className="mt-1 block text-xs text-slate-500">Dernière modification le {formatDateHeure(enregistree.majLe)}{enregistree.majPar ? ` par ${enregistree.majPar}` : ""}.</span>}
       </Callout>
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur">
@@ -332,7 +332,7 @@ export default function PlanRapportEquipe() {
   const trame = trameDe(s);
   return (
     <div>
-      <PageHeader eyebrow="Évaluation pédagogique" icon={FileText} title="Rapports reçus, plan du rapport & guidage"
+      <PageHeader eyebrow="Évaluation pédagogique" icon={FileText} title="Rapports reçus, plan du rapport et guidage"
         subtitle="Les versions déposées par les étudiants (V1, V2, définitive) et vos retours, le plan balisé qu'ils voient (consignes, exemples, auto-vérification), modifiable par l'équipe, et l'avancement de chacun."
         actions={<Button variant="secondary" icon={Download} onClick={() => { telechargerDoc("trame-rapport-balisee.doc", "Rapport de stage UE 13 — trame balisée", trameWord(trame)); toast("Trame balisée téléchargée (.doc)"); }}>Trame balisée (.doc)</Button>} />
       <Tabs active={tab} onChange={setTab} tabs={[

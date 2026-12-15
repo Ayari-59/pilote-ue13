@@ -41,7 +41,7 @@ const SHOTS = process.env.SHOTS; // dossier facultatif pour les captures
   // téléchargement de la trame
   const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Trame balisée (.doc)' }).click()]);
   const contenu = require('fs').readFileSync(await dl.path(), 'utf8');
-  ok('trame .doc contient les parties et consignes', dl.suggestedFilename() === 'trame-rapport-balisee.doc' && /Partie 3/.test(contenu) && /Avant de déposer/.test(contenu));
+  ok('trame .doc contient les parties et consignes', dl.suggestedFilename() === 'trame-rapport-balisee.doc' && /Partie[ \u00a0]3/.test(contenu) && /Avant de déposer/.test(contenu));
 
   // --- Côté équipe ---
   await p.goto('http://localhost:3013/equipe/rapport'); await p.waitForTimeout(1200);

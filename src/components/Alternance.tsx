@@ -130,7 +130,7 @@ export function EncartAlternance({ s, st, pour }: { s: AppState; st: Stage; pour
 export function BadgeAlternant({ s, etudiantId }: { s: AppState; etudiantId: string }) {
   const p = profilAlternance(s, etudiantId);
   if (!p) return null;
-  return <Badge tone="violet" className="ml-1.5 align-middle">{p === "Apprentissage" ? "Apprenti" : "Contrat pro"}</Badge>;
+  return <Badge tone="violet" className="ml-1.5 align-middle">{p === "Apprentissage" ? "Apprenti" : "Contrat de professionnalisation"}</Badge>;
 }
 
 /**

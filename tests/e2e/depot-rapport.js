@@ -50,7 +50,7 @@ const URL = 'http://localhost:3013';
 
   // --- Enseignant : Rapports reçus ---
   await p.goto(`${URL}/equipe/rapport`); await p.waitForTimeout(1200);
-  ok('menu « Rapports & plan »', await p.getByRole('link', { name: 'Rapports & plan' }).first().isVisible());
+  ok('menu « Rapports et plan »', await p.getByRole('link', { name: 'Rapports et plan' }).first().isVisible());
   ok('onglet Rapports reçus ouvert par défaut', await p.getByRole('heading', { name: 'Rapports reçus', exact: true }).isVisible());
   const ligne = p.locator('tr', { hasText: nomEtu });
   ok('version V1 de l\'étudiant visible', await ligne.getByText('rapport-fictif.docx').isVisible());

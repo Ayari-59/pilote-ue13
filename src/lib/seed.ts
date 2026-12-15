@@ -209,7 +209,7 @@ const etudiants: Etudiant[] = [
     rapport: { ...rapportVide(), partie1: { statut: "Déposé", pages: 6 }, problematiques: [
       pb("pb9a", "Le contrôle de gestion dans une association : quels indicateurs pour les financeurs ?", "UE 11"),
       pb("pb9b", "Les spécificités comptables des associations", "UE 10"),
-      pb("pb9c", "La rescrit fiscal mécénat", "UE 4"),
+      pb("pb9c", "Le rescrit fiscal mécénat", "UE 4"),
     ] },
   }),
   etu("e10", "Théo", "Mercier", "DCG2", {
@@ -308,7 +308,7 @@ const etudiants: Etudiant[] = [
 
 const stages: Stage[] = [
   // DCG 1 (année en cours)
-  st("s3", "e3", "DCG1", "Audit Conseil Lyon", "Lyon", "Audit / Expertise comptable", "ty4", "2027-06-07", "2027-06-25", "Manquante", { pointMiParcours: { fait: false }, missions: "Découverte de la mission d'audit légal : circularisations, tests de procédures, préparation des dossiers de travail." }),
+  st("s3", "e3", "DCG1", "Audit Conseil Lyon", "Lyon", "Audit, expertise comptable", "ty4", "2027-06-07", "2027-06-25", "Manquante", { pointMiParcours: { fait: false }, missions: "Découverte de la mission d'audit légal : circularisations, tests de procédures, préparation des dossiers de travail." }),
   st("s4", "e4", "DCG1", "Fiduciaire Marchand", "Villefranche-sur-Saône", "Expertise comptable", "ty7", "2027-06-07", "2027-06-25", "Manquante", { visaConfidentialite: false }),
   // DCG 2 : stages DCG 1 de l'an passé + stage DCG 2
   st("s7a", "e7", "DCG1", "Cabinet Durand & Associés", "Lyon", "Expertise comptable", "ty1", "2026-06-01", "2026-06-19", "Validée équipe", { evaluation: { competencesTechniques: 4, postureCommunication: 4, autonomie: 3, appreciationGlobale: 4, commentaire: "Stagiaire sérieuse et impliquée.", date: "2026-06-19", ue13: { oral: 3, ecrit: 2, information: 3, equipe: 3, confidentialite: 4 } } }),

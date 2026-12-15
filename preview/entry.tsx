@@ -1,6 +1,7 @@
 import type React from "react";
 import { createRoot } from "react-dom/client";
 import { AppShell } from "@/components/AppShell";
+import { Typographie } from "@/components/Typographie";
 import { usePathname } from "./shims/router";
 import Home from "@/app/page";
 import Equipe from "@/app/equipe/page";
@@ -51,6 +52,6 @@ const PAGES: Record<string, React.ComponentType> = {
 function App() {
   const p = usePathname();
   const Page = p.startsWith("/magic/") ? Magic : PAGES[p] ?? Home;
-  return <AppShell><Page key={p} /></AppShell>;
+  return <><AppShell><Page key={p} /></AppShell><Typographie /></>;
 }
 createRoot(document.getElementById("root")!).render(<App />);

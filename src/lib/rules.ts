@@ -176,7 +176,7 @@ export const MODULES: { id: ModuleOptionnel; libelle: string; detail: string; ch
   { id: "alternance", libelle: "Suivi des alternants", detail: "Page Alternants, entretiens de suivi et alertes d'entretien en retard. Les contrats restent enregistrés et comptés.", chemins: ["/equipe/alternance"] },
   { id: "visites", libelle: "Visites de stage", detail: "Répartition des visites entre professeurs, consignes et comptes rendus.", chemins: ["/equipe/visites"] },
   { id: "soutenances", libelle: "Soutenances blanches", detail: "Planification, jurys et grille d'entraînement de l'établissement.", chemins: ["/equipe/soutenances"] },
-  { id: "autopositionnement", libelle: "Auto-positionnement des élèves", detail: "Après chaque stage (l'année suivante : stage DCG 1 en DCG 2, stage DCG 2 en DCG 3) puis avant la soutenance, l'élève se situe sur les compétences UE 13 et compare avec le regard de son tuteur.", chemins: [] },
+  { id: "autopositionnement", libelle: "Autopositionnement des étudiants", detail: "Après chaque stage (l'année suivante : stage DCG 1 en DCG 2, stage DCG 2 en DCG 3) puis avant la soutenance, l'élève se situe sur les compétences UE 13 et compare avec le regard de son tuteur.", chemins: [] },
   { id: "statistiques", libelle: "Statistiques", detail: "Tableaux et graphiques de pilotage de l'équipe.", chemins: ["/equipe/statistiques"] },
 ];
 export const moduleActif = (s: AppState, m: ModuleOptionnel) => parametresDe(s).modules?.[m] !== false;
@@ -343,7 +343,7 @@ export const RUBRIQUES_FICHE_DEFAUT = [
   { key: "acteurs", bloc: "analyser", lettre: "1", min: 20, titre: "Les acteurs", aide: "Rôles, statuts et postures ; relations (hiérarchie, coopération, rapport de force) ; intérêts et cadre de référence de chacun." },
   { key: "message", bloc: "analyser", lettre: "2", min: 20, titre: "Le message", aide: "Contenu, objectif et forme (registre, ton, clarté, argumentation) ; a-t-il été compris comme prévu ?" },
   { key: "canal", bloc: "analyser", lettre: "3", min: 20, titre: "Le canal", aide: "Canal et support étaient-ils adaptés (urgence, confidentialité, nombre de destinataires, trace écrite) ? Verbal, non-verbal, para-verbal." },
-  { key: "freinsBruits", bloc: "analyser", lettre: "4", min: 20, titre: "Freins & bruits", aide: "Bruits techniques, sémantiques, psychologiques, culturels ; ce qui a au contraire facilité l'échange (écoute, reformulation, feed-back)." },
+  { key: "freinsBruits", bloc: "analyser", lettre: "4", min: 20, titre: "Freins et bruits", aide: "Bruits techniques, sémantiques, psychologiques, culturels ; ce qui a au contraire facilité l'échange (écoute, reformulation, feed-back)." },
   { key: "resultats", bloc: "analyser", lettre: "5", min: 20, titre: "Les résultats", aide: "À l'issue de l'échange : objectif atteint ou non, décisions prises, effets sur la relation, rétroaction observée." },
   { key: "preconisations", bloc: "preconiser", lettre: "✓", min: 20, titre: "Mes préconisations", aide: "Ce qu'il faudrait améliorer et comment (canal, support, préparation, reformulation, gestion du conflit…). Reliez chaque préconisation à un frein identifié et à une notion du cours." },
 ] as const;
@@ -595,7 +595,7 @@ export function conformiteSIEC(s: AppState, e: Etudiant) {
   const lieuxOk = stages.every((st) => !!st.horsSupStage || etatLieu(st) === "Recevable"); // stage antérieur validé hors SupStage : lieu déjà contrôlé
   const derniere = versionsAnnee(e).slice(-1)[0];
   const points = [
-    { id: "sem", libelle: `Cumul de stage ≥ ${REGLES.semainesMinimum} semaines (${sem} sem.)`, ok: sem >= REGLES.semainesMinimum },
+    { id: "sem", libelle: `Cumul de stage ≥ ${REGLES.semainesMinimum} semaines (${sem} semaines)`, ok: sem >= REGLES.semainesMinimum },
     { id: "att", libelle: "Attestations employeur vérifiées (mentions SIEC)", ok: attestationsOk },
     { id: "lieu", libelle: "Lieux de stage recevables (cabinet, CAC ou service comptable et financier)", ok: lieuxOk },
     { id: "p1", libelle: `Partie 1 ≤ ${REGLES.pagesMaxP1} p. (${pag.p1} p.)`, ok: pag.p1 > 0 && pag.okP1 },
@@ -711,10 +711,10 @@ export const COMPETENCES_UE13_DEFAUT: CompetenceUE13[] = [
 export const COMPETENCES_UE13: CompetenceUE13[] = COMPETENCES_UE13_DEFAUT.map((x) => ({ ...x }));
 /** Niveaux décrits (0 = non observé pendant le stage) */
 export const NIVEAUX_UE13: { valeur: number; libelle: string; detail: string }[] = [
-  { valeur: 1, libelle: "À travailler", detail: "Ne le fait pas encore seul(e), ou avec des erreurs importantes." },
+  { valeur: 1, libelle: "À travailler", detail: "Ne le fait pas encore en autonomie, ou avec des erreurs importantes." },
   { valeur: 2, libelle: "En progrès", detail: "Le fait avec de l'aide ou des reprises." },
-  { valeur: 3, libelle: "Acquis", detail: "Le fait seul(e), de façon fiable, dans les situations courantes." },
-  { valeur: 4, libelle: "Maîtrisé", detail: "Le fait seul(e) aussi dans des situations nouvelles ou délicates." },
+  { valeur: 3, libelle: "Acquis", detail: "Le fait en autonomie, de façon fiable, dans les situations courantes." },
+  { valeur: 4, libelle: "Maîtrisé", detail: "Le fait en autonomie aussi dans des situations nouvelles ou délicates." },
   { valeur: 0, libelle: "Non observé", detail: "La situation ne s'est pas présentée pendant le stage." },
 ];
 export const libelleNiveauUE13 = (v?: number) => NIVEAUX_UE13.find((n) => n.valeur === v)?.libelle ?? "—";

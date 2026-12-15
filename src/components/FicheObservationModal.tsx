@@ -9,7 +9,7 @@ export function FicheObservationModal({ etudiantId, onClose }: { etudiantId: str
   const e = s.etudiants.find((x) => x.id === etudiantId);
   if (!e) return null;
   return (
-    <Modal open onClose={onClose} size="lg" title={`Fiche d'observation Com. Pro — ${e.prenom} ${e.nom}`}>
+    <Modal open onClose={onClose} size="lg" title={`Fiche d'observation — ${e.prenom} ${e.nom}`}>
       <Callout title="Passerelle vers la Partie 2">Fiche commencée pendant le stage de DCG 1, finie et déposée à la rentrée de DCG 2. Une fois validée, elle sert de base à la Partie 2 du rapport (≤ 4 pages).</Callout>
       <div className="mt-4"><FicheObservationView fiche={e.ficheObservation} /></div>
       <div className="mt-4 border-t border-slate-100 pt-4">

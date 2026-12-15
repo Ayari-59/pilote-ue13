@@ -2,6 +2,7 @@ import "server-only";
 // Envoi des e-mails de connexion par Brevo (API transactionnelle, serveurs dans l'UE).
 // Variables : BREVO_API_KEY, BREVO_EXPEDITEUR (adresse validée dans Brevo), BREVO_NOM_EXPEDITEUR.
 import { appendFile } from "node:fs/promises";
+import { typographieHtml } from "@/lib/typographie";
 
 const echapper = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -10,7 +11,7 @@ export function contenuConnexion(lien: string, code: string) {
   // Logo en PNG (Gmail et Outlook n'affichent pas le SVG), servi par l'appli elle-même.
   let origine = "https://supstage.fr";
   try { origine = new URL(lien).origin; } catch { /* lien relatif : domaine par défaut */ }
-  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f6f8fb;font-family:Arial,Helvetica,sans-serif;color:#0f2240">
+  const html = typographieHtml(`<!doctype html><html lang="fr"><body style="margin:0;background:#f6f8fb;font-family:Arial,Helvetica,sans-serif;color:#0f2240">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:520px" cellpadding="0" cellspacing="0">
 <tr><td style="padding:0 4px 16px"><img src="${echapper(origine)}/marque/supstage-email.png" width="180" height="46" alt="SupStage" style="display:block;border:0"></td></tr>
@@ -23,7 +24,7 @@ export function contenuConnexion(lien: string, code: string) {
 <p style="margin:0;font-size:12px;color:#5b6780;line-height:1.5">Le lien et le code sont valables 15 minutes et ne servent qu'une fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>
 </td></tr>
 <tr><td style="padding:16px 4px 0;font-size:11px;color:#5b6780">SupStage · suivi de stage · supstage.fr</td></tr>
-</table></td></tr></table></body></html>`;
+</table></td></tr></table></body></html>`);
   const texte = `Connexion à SupStage\n\nLien de connexion : ${lien}\n\nOu saisissez ce code : ${code}\n\nValable 15 minutes, une seule fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`;
   return { objet, html, texte };
 }
