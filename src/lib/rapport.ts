@@ -33,7 +33,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
         "Un sommaire paginé qui reprend exactement les titres du rapport.",
       ],
       blocs: [
-        { id: "lim-garde", titre: "Page de garde", consigne: "Titre informatif, problématique, prénom et nom, « DCG — UE 13 Communication professionnelle — Session 2027 », organisation(s) d'accueil (ou mention anonymisée), dates des stages.",
+        { id: "lim-garde", titre: "Page de garde", consigne: "Titre informatif, problématique, prénom et nom, « DCG — UE 13 Communication professionnelle — Session 2027 », organisation présentée dans le rapport (ou mention anonymisée), dates des stages.",
           exemple: "« Fiabiliser la facturation d'un cabinet en croissance : quels outils de contrôle pour une petite structure ? » — Rapport de stage DCG UE 13, session 2027.",
           aEviter: "« Mon rapport de stage » avec le logo du lycée ou de l'école." },
         { id: "lim-remerciements", titre: "Remerciements (facultatifs)", consigne: "Quelques lignes, sans nom de l'établissement de formation ni de l'équipe pédagogique. Les personnes de l'organisation peuvent être citées par leur fonction." },
@@ -98,7 +98,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
       attendus: [
         "Une présentation analytique d'une seule organisation (et non une plaquette commerciale) : activité, structure, environnement. C'est celle où se situe votre thème ou votre situation de communication ; l'autre lieu de stage n'est pas présenté, il peut servir de comparaison à l'oral.",
         "Le service d'accueil et votre place dans ce service.",
-        "Les missions réalisées en DCG 1 et en DCG 2, reliées aux compétences et aux UE du DCG.",
+        "Les missions réalisées dans cette organisation, reliées aux compétences et aux UE du DCG ; celles de l'autre lieu de stage ne sont pas présentées, elles peuvent servir de comparaison à l'oral.",
         `Repère : ${REGLES.pagesMaxP1} pages maximum (présentation suggérée par le référentiel).`,
       ],
       blocs: [
@@ -108,7 +108,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
         { id: "p1-structure", titre: "1.2 Structure et environnement", consigne: "Organigramme simplifié (en figure, titré et commenté), principaux partenaires, contraintes réglementaires ou concurrentielles qui pèsent sur l'activité.",
           exemple: "« L'organigramme (figure 1) montre une structure à deux niveaux : trois chefs de mission encadrent chacun un pôle (social, comptable, juridique), ce qui explique la circulation des informations par le chef de mission. »" },
         { id: "p1-service", titre: "1.3 Le service d'accueil et ma place", consigne: "Rôle du service, personnes avec qui vous avez travaillé (par fonction), outils et logiciels utilisés, votre degré d'autonomie." },
-        { id: "p1-missions", titre: "1.4 Missions réalisées et compétences mobilisées", consigne: "Présentez les missions des deux stages, de préférence dans un tableau : mission, période, UE du DCG mobilisée, compétence développée, difficulté rencontrée.",
+        { id: "p1-missions", titre: "1.4 Missions réalisées et compétences mobilisées", consigne: "Présentez les missions réalisées dans l'organisation présentée (un seul lieu de stage), de préférence dans un tableau : mission, période, UE du DCG mobilisée, compétence développée, difficulté rencontrée. Les missions de l'autre stage ne vont pas dans le rapport : gardez-les pour une comparaison à l'oral.",
           exemple: "« Lettrage des comptes clients (DCG 2, semaines 1 à 3) — UE 9 Comptabilité — rigueur et maîtrise du logiciel ; difficulté : écarts de règlement non justifiés, résolus avec le chef de mission. »",
           aEviter: "« J'ai fait de la saisie, du classement et des photocopies. »" },
       ],
@@ -121,7 +121,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
       verifications: [
         v("p1-v1", "Chaque information chiffrée a une source"),
         v("p1-v2", "L'organigramme est titré, sourcé et commenté"),
-        v("p1-v3", "Les missions des deux stages sont reliées à des UE du DCG"),
+        v("p1-v3", "Les missions présentées sont celles du lieu de stage retenu et sont reliées à des UE du DCG"),
         v("p1-v4", "J'ai respecté l'anonymisation demandée par l'organisation"),
         v("p1-v6", "Je présente une seule organisation : celle de mon thème ou de ma situation de communication"),
         v("p1-v5", `La partie tient en ${REGLES.pagesMaxP1} pages maximum`),
@@ -190,6 +190,7 @@ export const trameRapportDefaut = (): TrameRapport => ({
       objectif: "Traiter une problématique ancrée dans le terrain et reliée à au moins une UE du DCG, avec une démarche structurée et argumentée.",
       attendus: [
         "Une problématique formulée sous forme de question, validée par l'équipe, reliée à au moins une UE du DCG.",
+        "Un thème situé dans le lieu de stage présenté dans le rapport : l'expérience personnelle ne peut pas, a priori, servir de base au thème (consigne de l'inspection, décembre 2026).",
         "Un cadre conceptuel appuyé sur des sources identifiées (manuels, textes, articles).",
         "Une analyse du terrain fondée sur des données (documents, chiffres, entretiens, observations).",
         "Des propositions ou une réponse argumentée, avec leurs limites.",
@@ -298,8 +299,24 @@ export const trameRapportDefaut = (): TrameRapport => ({
   ],
 });
 
+/** Textes livrés avant la consigne « un seul lieu de stage » (webinaire de l'inspection, décembre 2026) → textes actuels.
+ *  Appliqué à la lecture d'un plan d'établissement : seuls les textes restés identiques à la version livrée changent. */
+export const LIEU_UNIQUE_TRAME: [string, string][] = [
+  ["Les missions réalisées en DCG 1 et en DCG 2, reliées aux compétences et aux UE du DCG.", "Les missions réalisées dans cette organisation, reliées aux compétences et aux UE du DCG ; celles de l'autre lieu de stage ne sont pas présentées, elles peuvent servir de comparaison à l'oral."],
+  ["Présentez les missions des deux stages, de préférence dans un tableau : mission, période, UE du DCG mobilisée, compétence développée, difficulté rencontrée.", "Présentez les missions réalisées dans l'organisation présentée (un seul lieu de stage), de préférence dans un tableau : mission, période, UE du DCG mobilisée, compétence développée, difficulté rencontrée. Les missions de l'autre stage ne vont pas dans le rapport : gardez-les pour une comparaison à l'oral."],
+  ["Les missions des deux stages sont reliées à des UE du DCG", "Les missions présentées sont celles du lieu de stage retenu et sont reliées à des UE du DCG"],
+  ["Titre informatif, problématique, prénom et nom, « DCG — UE 13 Communication professionnelle — Session 2027 », organisation(s) d'accueil (ou mention anonymisée), dates des stages.", "Titre informatif, problématique, prénom et nom, « DCG — UE 13 Communication professionnelle — Session 2027 », organisation présentée dans le rapport (ou mention anonymisée), dates des stages."],
+];
+
+export function corrigerTrameLieuUnique(t: TrameRapport): TrameRapport {
+  const txt = JSON.stringify(t);
+  if (!LIEU_UNIQUE_TRAME.some(([a]) => txt.includes(JSON.stringify(a).slice(1, -1)))) return t;
+  return JSON.parse(LIEU_UNIQUE_TRAME.reduce((acc, [a, b]) => acc.split(JSON.stringify(a).slice(1, -1)).join(JSON.stringify(b).slice(1, -1)), txt));
+}
+
 export function trameDe(s: AppState): TrameRapport {
-  return parametresDe(s).trameRapport ?? trameRapportDefaut();
+  const t = parametresDe(s).trameRapport;
+  return t ? corrigerTrameLieuUnique(t) : trameRapportDefaut();
 }
 
 /** Consignes « alternants » d'une partie : celles de l'établissement, sinon celles de la trame par défaut */

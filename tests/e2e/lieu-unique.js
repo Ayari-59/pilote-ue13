@@ -43,6 +43,19 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   const P = chargerTs('src/lib/ficheProblematique.ts');
   ok('aide du thème : pas d\'expérience personnelle', /expérience personnelle/.test(P.CHAMPS_PROBLEMATIQUE.find((x) => x.key === 'theme').aide));
 
+  // Plan du rapport : plus de « deux stages » en Partie 1 ; plan d'établissement corrigé à la lecture
+  const R = chargerTs('src/lib/rapport.ts');
+  const t = R.trameRapportDefaut(); const txt = JSON.stringify(t);
+  ok('plan par défaut : aucune mention des « deux stages » ni de « DCG 1 et en DCG 2 »', !/deux stages|DCG 1 et en DCG 2/.test(txt));
+  const p1 = t.parties.find((x) => x.id === 'partie1');
+  ok('1.4 : missions du seul lieu retenu, l\'autre pour l\'oral', /un seul lieu de stage/.test(p1.blocs.find((b) => b.id === 'p1-missions').consigne) && /oral/.test(p1.blocs.find((b) => b.id === 'p1-missions').consigne));
+  ok('auto-vérification p1-v3 : lieu de stage retenu', /lieu de stage retenu/.test(p1.verifications.find((v) => v.id === 'p1-v3').libelle));
+  ok('Partie 3 : thème pas tiré de l\'expérience personnelle', t.parties.find((x) => x.id === 'partie3').attendus.some((a) => /expérience personnelle/.test(a)));
+  const vieux = JSON.parse(R.LIEU_UNIQUE_TRAME.reduce((acc, [a, b]) => acc.split(JSON.stringify(b).slice(1, -1)).join(JSON.stringify(a).slice(1, -1)), txt));
+  ok('plan d\'établissement à l\'ancien texte : corrigé à la lecture', /deux stages/.test(JSON.stringify(vieux)) && !/deux stages/.test(JSON.stringify(R.corrigerTrameLieuUnique(vieux))));
+  const persoT = JSON.parse(JSON.stringify(vieux)); persoT.parties.find((x) => x.id === 'partie1').verifications.find((v) => v.id === 'p1-v3').libelle = 'Règle du lycée';
+  ok('plan d\'établissement modifié : texte de l\'équipe gardé', R.corrigerTrameLieuUnique(persoT).parties.find((x) => x.id === 'partie1').verifications.find((v) => v.id === 'p1-v3').libelle === 'Règle du lycée');
+
   // 2. Interface : élève DCG 2 avec deux organisations
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
@@ -108,6 +121,10 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   ok('Mon rapport : la mission du 1er stage est « pour l\'oral »', /L'autre mission \(autre lieu de stage\) ne va pas dans le rapport/.test(tr) && /pour l'oral/.test(tr));
   const rapport = await rappel.locator('tbody tr').allInnerTexts();
   ok('Mon rapport : missions du rapport en premier', /Rapprochement/.test(rapport[0]) && /Saisie des factures/.test(rapport[2]));
+
+  const page = await p.locator('main').innerText();
+  ok('Mon rapport, Partie 1 : plus de « missions des deux stages »', !/deux stages/.test(page.replace(/Vos deux stages ont eu lieu/g, '')));
+  ok('Mon rapport : rappel « un seul lieu de stage » et « expérience personnelle » en haut de page', /Un seul lieu de stage à l'écrit/.test(page) && /expérience personnelle/.test(page));
 
   // Partie 3 : lieu du thème dans le rappel
   await p.getByRole('button', { name: /Partie 3/ }).first().click().catch(() => {}); await p.waitForTimeout(400);
