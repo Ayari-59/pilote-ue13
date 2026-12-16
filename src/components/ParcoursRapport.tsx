@@ -243,14 +243,16 @@ function RapportDepose({ e }: { e: Etudiant }) {
             {derniere.faitEtValide ? <>{nom(derniere)} · remis hors SupStage</> : <>{nom(derniere)}{derniere.fichier && <> · {derniere.fichier}</>}</>}
           </p>
         </div>
-        {!derniere.faitEtValide && (
-          <Button icon={derniere.lien ? ExternalLink : FileText} disabled={!consultable}
-            title={consultable ? "Ouvrir ou télécharger le fichier dans un nouvel onglet" : "Fichier non disponible"}
+        {!derniere.faitEtValide && consultable && (
+          <Button icon={derniere.lien ? ExternalLink : FileText} title="Ouvrir ou télécharger le fichier dans un nouvel onglet"
             onClick={() => void ouvrirDocument(derniere).then((err) => err && toast(err, "error"))}>
             Ouvrir le rapport
           </Button>
         )}
       </div>
+      {!derniere.faitEtValide && !consultable && (
+        <p className="mt-2 text-xs text-amber-800">Le fichier n&apos;a pas été enregistré lors de ce dépôt (aucun fichier ni lien reçu par SupStage). Demandez à l&apos;étudiant de déposer à nouveau cette version.</p>
+      )}
       {precedentes.length > 0 && (
         <div className="mt-3 border-t border-slate-200 pt-2">
           <p className="mb-1 text-xs font-medium uppercase text-slate-500">Versions précédentes</p>
