@@ -1,9 +1,11 @@
 "use client";
 // Parcours du rapport, une page par année : /equipe/dcg2 et /equipe/dcg3 (décision de Hamdi, 04/12/2026).
 import { useEffect, useState } from "react";
-import { FileText, Lightbulb, ShieldCheck, Eye, CheckCircle2, XCircle, Star, RotateCcw, MessagesSquare, UserCog } from "lucide-react";
+import { FileText, Lightbulb, ShieldCheck, Eye, CheckCircle2, XCircle, Star, RotateCcw, MessagesSquare, UserCog, ExternalLink } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { REGLES, pagination, conformiteSIEC, libelleUE, promoLabel, ficheRequise, formatDate, etapeProblematique, pisteChoisie, ETAPES_PROBLEMATIQUE } from "@/lib/rules";
+import { REGLES, pagination, conformiteSIEC, libelleUE, promoLabel, ficheRequise, formatDate, etapeProblematique, pisteChoisie, ETAPES_PROBLEMATIQUE, versionsAnnee, libelleVersion } from "@/lib/rules";
+import { ouvrirDocument } from "@/lib/documents";
+import { LienDocument } from "@/components/Depot";
 import type { Etudiant, StatutInscription } from "@/lib/types";
 import { Badge, Button, Card, PageHeader, SearchInput, StatutBadge, Tabs, Modal, toast, Callout, Select, EmptyState, cx } from "@/components/ui";
 import { DossierEtudiantModal, FicheObservationView, ValidationControl, JaugeSemaines } from "@/components/shared";
@@ -208,6 +210,7 @@ function PartieModal({ sel, onClose }: { sel: { id: string; p: "partie1" | "part
       <div className="space-y-4">
         <p className="text-sm text-slate-600">Pagination déclarée : <b className={horsNorme ? "text-rose-600" : ""}>{part.pages} pages</b>{e.rapport.versions.length > 0 && <> · dernière version : {e.rapport.versions[e.rapport.versions.length - 1].label} du {formatDate(e.rapport.versions[e.rapport.versions.length - 1].date)}</>}</p>
         {horsNorme && <Callout tone="rose">Pagination hors des limites de l'annexe 1 de l'arrêté.</Callout>}
+        <RapportDepose e={e} />
         {sel.p === "partie2" && (
           <div>
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><MessagesSquare className="h-4 w-4 text-indigo-600" />Rappel : fiche d&apos;observation Com. Pro validée en DCG 1</p>
@@ -219,5 +222,48 @@ function PartieModal({ sel, onClose }: { sel: { id: string; p: "partie1" | "part
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Fichier du rapport déposé par l'étudiant : dernière version à ouvrir + versions précédentes (même mécanisme que « Rapports reçus ») */
+function RapportDepose({ e }: { e: Etudiant }) {
+  const annee = versionsAnnee(e);
+  const versions = [...(annee.length > 0 ? annee : e.rapport.versions)].reverse();
+  const derniere = versions[0];
+  if (!derniere) return <Callout tone="amber">Aucun fichier de rapport déposé pour l&apos;instant.</Callout>;
+  const precedentes = versions.slice(1);
+  const nom = (v: typeof derniere) => `${libelleVersion(v.label, v.annee)} du ${formatDate(v.date)}`;
+  const consultable = Boolean(derniere.chemin || derniere.lien);
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 text-sm">
+          <p className="font-semibold text-slate-800">Rapport déposé</p>
+          <p className="truncate text-slate-600">
+            {derniere.faitEtValide ? <>{nom(derniere)} · remis hors SupStage</> : <>{nom(derniere)}{derniere.fichier && <> · {derniere.fichier}</>}</>}
+          </p>
+        </div>
+        {!derniere.faitEtValide && (
+          <Button icon={derniere.lien ? ExternalLink : FileText} disabled={!consultable}
+            title={consultable ? "Ouvrir ou télécharger le fichier dans un nouvel onglet" : "Fichier non disponible"}
+            onClick={() => void ouvrirDocument(derniere).then((err) => err && toast(err, "error"))}>
+            Ouvrir le rapport
+          </Button>
+        )}
+      </div>
+      {precedentes.length > 0 && (
+        <div className="mt-3 border-t border-slate-200 pt-2">
+          <p className="mb-1 text-xs font-medium uppercase text-slate-500">Versions précédentes</p>
+          <ul className="space-y-1 text-xs">
+            {precedentes.map((v) => (
+              <li key={v.id} className="flex flex-wrap items-center gap-x-2 text-slate-600">
+                <span>{nom(v)}</span>
+                {v.faitEtValide ? <span>· remise hors SupStage</span> : <LienDocument doc={v} />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
