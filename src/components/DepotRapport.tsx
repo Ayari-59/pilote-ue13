@@ -73,7 +73,9 @@ export function DepotRapport({ e }: { e: Etudiant }) {
   const checklistOk = chk.attestations && chk.anonymisation && chk.charteIA;
   const ecartPdf = pagesPdf !== undefined && pagesPdf < p.p1 + p.p2 + (dcg2 ? 0 : p.p3);
   const definitiveNonPdf = label === "Définitive" && !!fichier && !estPdf(fichier);
-  const bloque = envoi || !(fichier || lienValide(lienRapport)) || definitiveNonPdf || (label === "Définitive" && (erreurs.length > 0 || !checklistOk));
+  // Établissement « liens de partage » sans Drive du tuteur relié : SupStage ne garde pas le fichier, le lien est obligatoire
+  const lienObligatoire = mode === "lien" && !cible;
+  const bloque = envoi || !(fichier || lienValide(lienRapport)) || (lienObligatoire && !lienValide(lienRapport)) || definitiveNonPdf || (label === "Définitive" && (erreurs.length > 0 || !checklistOk));
 
   const onFile = async (f?: File) => {
     if (!f) return;
@@ -145,6 +147,7 @@ export function DepotRapport({ e }: { e: Etudiant }) {
               <SelecteursCloud className="mt-2" onChoisi={(f) => { setLienRapport(f.url); setFichier(""); setFichierObj(null); }} />
             </Field>
           )}
+          {lienObligatoire && fichier && !lienValide(lienRapport) && <Callout tone="amber">Le fichier sert seulement à compter les pages : votre établissement reçoit les rapports par <b>lien de partage</b>. Collez ce lien ci-dessus pour pouvoir déposer.</Callout>}
           {pagesPdf !== undefined && <p className="text-xs text-slate-600">Contrôle automatique : <b>{pagesPdf} pages</b> détectées dans le fichier (annexes et bibliographie incluses{estPdf(fichier) ? "" : ", d'après le dernier enregistrement du document"}).</p>}
           <div className={dcg2 ? "grid grid-cols-3 gap-2" : "grid grid-cols-4 gap-2"}>
             <Field label="Partie 1"><Input type="number" min={0} value={p.p1} onChange={(ev) => setP({ ...p, p1: Number(ev.target.value) })} /></Field>
@@ -183,7 +186,8 @@ export function DepotRapport({ e }: { e: Etudiant }) {
               setEnvoi(true); const r = await televerser(fichierObj, e.id, "rapport"); setEnvoi(false);
               if (typeof r === "string") { toast(r, "error"); return; }
               ref = r;
-            } else ref = { fichier };
+            } else if (mode === "demo") ref = { fichier };
+            else { toast("Collez le lien de partage de votre rapport : le fichier seul ne peut pas être envoyé.", "error"); return; }
             const ancienne = deCetteAnnee.find((v) => v.label === label);
             actions.deposerVersion(e.id, { label, fichier: ref.fichier, chemin: ref.chemin, lien: ref.lien, pagesPdf, pagesP1: p.p1, pagesP2: p.p2, pagesP3: dcg2 ? 0 : p.p3, pagesAnnexes: p.annexes, checklist: chk, echeance: echeance?.date });
             if (ancienne?.chemin && ancienne.chemin !== ref.chemin) void supprimerFichier(ancienne.chemin); // seule la dernière V1 / V2 / définitive est conservée
