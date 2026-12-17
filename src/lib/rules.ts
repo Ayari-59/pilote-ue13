@@ -799,8 +799,8 @@ export function parametresDe(s: AppState): Parametres {
     alternance: { ...ALTERNANCE_DEFAUT, ...p.alternance },
   };
 }
-/** UE proposées pour la problématique de la Partie 3 : UE techniques, plus l'UE 13 si l'établissement l'autorise */
-export const uesProblematique = (s: AppState) => UES.filter((u) => u.technique || (u.code === "UE 13" && !!parametresDe(s).ue13EnPartie3));
+/** UE proposées pour la problématique de la Partie 3 : UE techniques (l'UE 13 a sa propre partie du rapport) */
+export const uesProblematique = (_s?: AppState) => UES.filter((u) => u.technique);
 /** Réglages enregistrés avant le découpage en deux exercices : l'ancien défaut (15 + 45 min) devient 15 + 30 min,
  *  pour laisser les 15 min de l'exercice 2 ; un découpage choisi par l'établissement est gardé tel quel. */
 function soutenancesAJour(fus: Parametres["soutenances"], brut?: Partial<Parametres["soutenances"]>): Parametres["soutenances"] {
