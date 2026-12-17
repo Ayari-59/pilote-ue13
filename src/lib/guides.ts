@@ -93,7 +93,6 @@ export const GUIDES_INITIAUX: Guide[] = [
         "Proposer 3 pistes de problématique reliées à au moins une UE du DCG (par exemple UE 2, 4, 6, 9, 10, 11) et ancrées dans les observations de terrain (annexe 1 de l'arrêté du 4 août 2025).",
         "L'équipe valide ou demande une reformulation ; la piste retenue détermine l'attribution du tuteur pédagogique.",
         "Consignes de l'inspection (webinaire DCG, décembre 2026) : le thème se rattache au lieu de stage présenté dans le rapport ; l'expérience personnelle ne peut pas, a priori, servir de base au thème.",
-        "Le thème ne peut pas porter sur l'UE 13. Réponse de l'inspection (décembre 2026) : « a priori, la partie 3 ne peut pas porter sur des situations de communication réalisées en cours d'UE 13 (contexte non professionnel) ».",
       ] },
       { id: "g2-d", titre: "Consignes rédactionnelles", hypothese: true, contenu: [
         "Règle de l'établissement : police lisible 12 pt, interligne 1,5, marges 2,5 cm, pagination continue.",

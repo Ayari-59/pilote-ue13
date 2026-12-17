@@ -594,7 +594,7 @@ export interface Parametres {
   };
   /** plan balisé du rapport propre à l'établissement (absent : trame par défaut) */
   trameRapport?: TrameRapport;
-  /** ancien réglage, sans effet depuis la réponse de l'inspection (17/12/2026) : le thème de la Partie 3 ne peut pas porter sur l'UE 13 */
+  /** ancien réglage (UE 13 en rattachement de la Partie 3), sans effet : l'UE 13 n'est plus proposée */
   ue13EnPartie3?: boolean;
   /** écarts de l'établissement au référentiel de la plateforme, par règle (absent : aucun) */
   derogations?: Partial<Record<string, Derogation>>;

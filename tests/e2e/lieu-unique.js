@@ -36,7 +36,7 @@ const ok = (l, c) => { if (!c) echecs++; console.log((c ? 'OK  ' : 'FAIL') + ' '
   const n2 = mig.guides.find((g) => g.id === 'DCG2');
   ok('migration : missions du guide DCG 2 = un seul lieu de stage', /un seul lieu de stage/.test(n2.sections.find((s) => s.id === 'g2-a').contenu[1]) && mig.modifies.includes('DCG2'));
   const c2 = n2.sections.find((s) => s.id === 'g2-c').contenu;
-  ok('migration : consigne « expérience personnelle » ajoutée une fois au choix de la problématique', c2.filter((t) => /expérience personnelle/.test(t)).length === 1 && c2.length === 4);
+  ok('migration : consigne « expérience personnelle » ajoutée une fois au choix de la problématique', c2.filter((t) => /expérience personnelle/.test(t)).length === 1 && c2.length === 3);
   ok('migration : sans effet sur les guides déjà à jour', M.migrerGuidesFiche(G.GUIDES_INITIAUX).modifies.length === 0);
   const perso = JSON.parse(JSON.stringify(ancien)); perso.find((g) => g.id === 'DCG2').sections.find((s) => s.id === 'g2-a').contenu[1] = 'Missions : consigne du lycée.';
   ok('migration : texte modifié par l\'équipe non touché', M.migrerGuidesFiche(perso).guides.find((g) => g.id === 'DCG2').sections.find((s) => s.id === 'g2-a').contenu[1] === 'Missions : consigne du lycée.');

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { FileText, Lightbulb, ShieldCheck, Eye, CheckCircle2, XCircle, Star, RotateCcw, MessagesSquare, UserCog, ExternalLink } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
-import { REGLES, renvoieAUE13, pagination, conformiteSIEC, libelleUE, promoLabel, ficheRequise, formatDate, etapeProblematique, pisteChoisie, ETAPES_PROBLEMATIQUE, versionsAnnee, libelleVersion } from "@/lib/rules";
+import { REGLES, pagination, conformiteSIEC, libelleUE, promoLabel, ficheRequise, formatDate, etapeProblematique, pisteChoisie, ETAPES_PROBLEMATIQUE, versionsAnnee, libelleVersion } from "@/lib/rules";
 import { ouvrirDocument } from "@/lib/documents";
 import { LienDocument } from "@/components/Depot";
 import type { Etudiant, StatutInscription } from "@/lib/types";
@@ -114,7 +114,6 @@ export function ParcoursRapport({ promo }: { promo: "DCG2" | "DCG3" }) {
                         <StatutBadge statut={p.statut === "Validée" ? "Recevable" : p.statut} />
                       </div>
                       <p className="mt-1 text-xs text-slate-500">Rattachement : <Badge tone="sky">{p.ue} — {libelleUE(p.ue)}</Badge></p>
-                      {p.statut !== "À revoir" && renvoieAUE13(p.ue, p.intitule) && <p className="mt-1 text-xs font-medium text-amber-700" data-testid="piste-ue13">Piste rattachée à l&apos;UE 13 : à faire revoir, le thème ne peut pas porter sur l&apos;UE 13 (réponse de l&apos;inspection, décembre 2026).</p>}
                       {p.commentaire && <p className="mt-1 text-xs italic text-amber-700">{p.commentaire}</p>}
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         <Button size="sm" variant="primary" icon={Star} disabled={p.statut === "Retenue"} onClick={() => { actions.setStatutProblematique(e.id, p.id, "Retenue"); toast("Piste retenue : l'élève peut compléter sa fiche « Thème et problématique »"); }}>Retenir comme sujet</Button>

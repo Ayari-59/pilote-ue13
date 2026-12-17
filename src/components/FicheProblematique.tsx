@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Circle, Lightbulb, ListTree, Plus, RotateCcw, Save, Send, Sparkles, Trash2 } from "lucide-react";
 import type { Etudiant, FicheProblematique, SousPartiePlan, UE } from "@/lib/types";
 import { actions, useAppState } from "@/lib/store";
-import { CONSIGNE_THEME_UE13, libelleUE, renvoieAUE13, uesProblematique, formatDate, listesValides, parametresDe, partie3Avancee, stagesDe } from "@/lib/rules";
+import { libelleUE, uesProblematique, formatDate, listesValides, parametresDe, partie3Avancee, stagesDe } from "@/lib/rules";
 import { organisationsDesStages, lieuThemeDifferent, libelleLieu, type LieuStage } from "@/lib/ficheOrganisation";
 import {
   sectionsProblematique, avancementFicheProblematique, accordTuteurAModifier, controleQuestion, ficheProblematiqueVide, planDeposable, proposerPlan, STRUCTURES_PLAN, titresNonReformules, type StructurePlan,
@@ -35,7 +35,6 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
   const enregistree = e.ficheProblematique;
   const av = avancementFicheProblematique(f);
   const ctrl = controleQuestion(f.question);
-  const ue13 = renvoieAUE13(f.uePrincipale, f.theme, f.constat, f.question) || f.ueSecondaire === "UE 13";
   const modifie = JSON.stringify(f) !== JSON.stringify(enregistree ?? ficheProblematiqueVide(e));
   const planModifie = !!enregistree?.statutPlan && JSON.stringify(f.plan) !== JSON.stringify(enregistree.plan);
   const majPlan = (id: string, patch: Partial<SousPartiePlan>) => setF({ ...f, plan: f.plan.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
@@ -67,7 +66,6 @@ export function FicheProblematiqueForm({ e }: { e: Etudiant }) {
         </div>
       ) : (
         <div className="mt-1 space-y-5">
-          <div data-testid="consigne-ue13"><Callout tone={ue13 ? "amber" : "indigo"} title={ue13 ? "Votre thème renvoie à l'UE 13" : "Thème hors UE 13"}>{CONSIGNE_THEME_UE13}{ue13 && " Choisissez un thème tiré de votre stage et rattaché à une autre UE du DCG."}</Callout></div>
           {sections.map((s) => (
             <section key={s.id} className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{s.titre}</h3>
@@ -255,9 +253,6 @@ export function ValidationPlanProblematique({ e }: { e: Etudiant }) {
   if (!f || avancementFicheProblematique(f).vide) return <p className="text-sm text-slate-500">Fiche « Thème et problématique » non remplie.</p>;
   return (
     <div className="space-y-3">
-      {(renvoieAUE13(f.uePrincipale, f.theme, f.constat, f.question) || f.ueSecondaire === "UE 13") && (
-        <div data-testid="alerte-ue13"><Callout tone="amber" title="Thème rattaché à l'UE 13 : à faire revoir">{CONSIGNE_THEME_UE13}</Callout></div>
-      )}
       <FicheProblematiqueView fiche={f} />
       <div className="flex flex-wrap gap-1.5">
         <Button size="sm" variant="valider" icon={CheckCircle2} disabled={!f.plan.length || f.statutPlan === "Validé"} onClick={() => { actions.statuerPlanProblematique(e.id, "Validé"); toast("Plan validé"); }}>Valider le plan</Button>

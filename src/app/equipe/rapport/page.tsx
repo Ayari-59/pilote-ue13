@@ -4,7 +4,7 @@ import { FileText, Users, Pencil, Eye, Save, RotateCcw, Plus, Trash2, ArrowUp, A
 import { actions, useAppState } from "@/lib/store";
 import { useStatutCloud } from "@/lib/cloud";
 import { trameRapportDefaut, avancement, consignesAlternance, libellePages, partiesDeLAnnee, suiviDe, trameDe, trameWord } from "@/lib/rapport";
-import { CONSIGNE_THEME_UE13, REGLES, echeanceVersion, formatDate, formatDateHeure, promoLabel, today, uid, versionsAnnee, libelleVersion } from "@/lib/rules";
+import { REGLES, echeanceVersion, formatDate, formatDateHeure, promoLabel, today, uid, versionsAnnee, libelleVersion } from "@/lib/rules";
 import { telechargerDoc } from "@/lib/trames";
 import type { BlocTrame, Etudiant, PartieTrame, Promo, TrameRapport, VersionRapport } from "@/lib/types";
 import { BoutonDepot, LienDocument } from "@/components/Depot";
@@ -183,7 +183,6 @@ function EditeurPlan() {
     <div className="space-y-4">
       <Callout title="Un plan propre à votre établissement">
         Le plan proposé reprend la structure de l&apos;annexe 1 de l&apos;arrêté (Partie 1 ≤ {REGLES.pagesMaxP1} p., Partie 2 ≤ {REGLES.pagesMaxP2} p., Partie 3 de {REGLES.pagesMinP3} à {REGLES.pagesMaxP3} p., {REGLES.pagesMaxTotal} p. maximum hors annexes et bibliographie, introduction et conclusion comprises par choix de l&apos;établissement, le texte ne les mentionnant pas ; Annexe n° 1 « Usage de l&apos;IA » au début du rapport) et des recommandations d&apos;usage marquées comme telles. Adaptez consignes, exemples et points de vérification : les étudiants voient la version enregistrée.
-        <span className="mt-2 block text-sm" data-testid="regle-ue13"><b>Partie 3 :</b> {CONSIGNE_THEME_UE13}</span>
         {personnalisee && enregistree.majLe && <span className="mt-1 block text-xs text-slate-500">Dernière modification le {formatDateHeure(enregistree.majLe)}{enregistree.majPar ? ` par ${enregistree.majPar}` : ""}.</span>}
       </Callout>
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur">

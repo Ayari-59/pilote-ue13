@@ -16,14 +16,6 @@ export const ETATS_PARTIE: { id: EtatPartie; label: string; tone: "slate" | "amb
 
 const v = (id: string, libelle: string) => ({ id, libelle });
 
-/** Thème de la Partie 3 hors UE 13 (réponse de l'inspection, M. Labbouz, 17/12/2026) */
-export const THEME_UE13 = {
-  attendu: "Un thème qui ne porte pas sur l'UE 13 : « a priori, la partie 3 ne peut pas porter sur des situations de communication réalisées en cours d'UE 13 (contexte non professionnel) » (réponse de l'inspection, décembre 2026).",
-  erreur: "Un thème qui porte sur l'UE 13 ou sur une situation vécue en cours d'UE 13 : ce n'est pas un contexte professionnel (réponse de l'inspection, décembre 2026).",
-  verifId: "p3-v7",
-  verification: "Mon thème ne porte pas sur l'UE 13 ni sur une situation vécue en cours d'UE 13",
-} as const;
-
 /** Plan par défaut, recalculé à chaque appel pour suivre les règles en vigueur (pages par partie) */
 export const trameRapportDefaut = (): TrameRapport => ({
   parties: [
@@ -199,7 +191,6 @@ export const trameRapportDefaut = (): TrameRapport => ({
       attendus: [
         "Une problématique formulée sous forme de question, validée par l'équipe, reliée à au moins une UE du DCG.",
         "Un thème situé dans le lieu de stage présenté dans le rapport : l'expérience personnelle ne peut pas, a priori, servir de base au thème (consigne de l'inspection, décembre 2026).",
-        THEME_UE13.attendu,
         "Un cadre conceptuel appuyé sur des sources identifiées (manuels, textes, articles).",
         "Une analyse du terrain fondée sur des données (documents, chiffres, entretiens, observations).",
         "Des propositions ou une réponse argumentée, avec leurs limites.",
@@ -217,7 +208,6 @@ export const trameRapportDefaut = (): TrameRapport => ({
       ],
       erreurs: [
         "Un thème au lieu d'une question problématisée.",
-        THEME_UE13.erreur,
         "Une partie théorique déconnectée du terrain (cours recopié).",
         "Des affirmations sans données ni sources.",
         `Moins de ${REGLES.pagesMinP3} pages : l'annexe 1 de l'arrêté suggère pour cette partie ${REGLES.pagesMinP3} à ${REGLES.pagesMaxP3} pages, et le respect du nombre de pages est évalué.`,
@@ -230,7 +220,6 @@ export const trameRapportDefaut = (): TrameRapport => ({
         v("p3-v4", "Tableaux et graphiques sont numérotés, titrés, sourcés et commentés"),
         v("p3-v5", "La conclusion répond clairement à la problématique"),
         v("p3-v6", `La partie compte entre ${REGLES.pagesMinP3} et ${REGLES.pagesMaxP3} pages`),
-        v(THEME_UE13.verifId, THEME_UE13.verification),
       ],
     },
     {
@@ -325,25 +314,9 @@ export function corrigerTrameLieuUnique(t: TrameRapport): TrameRapport {
   return JSON.parse(LIEU_UNIQUE_TRAME.reduce((acc, [a, b]) => acc.split(JSON.stringify(a).slice(1, -1)).join(JSON.stringify(b).slice(1, -1)), txt));
 }
 
-/** Plan d'établissement enregistré avant la consigne : la règle est ajoutée une fois à la Partie 3 (le reste du texte de l'équipe est gardé) */
-export function ajouterRegleThemeUE13(t: TrameRapport): TrameRapport {
-  const i = t.parties.findIndex((p) => p.id === "partie3");
-  if (i < 0) return t;
-  const p = t.parties[i];
-  if (p.verifications.some((x) => x.id === THEME_UE13.verifId) || p.attendus.includes(THEME_UE13.attendu)) return t;
-  const parties = [...t.parties];
-  parties[i] = {
-    ...p,
-    attendus: [...p.attendus, THEME_UE13.attendu],
-    erreurs: [...p.erreurs, THEME_UE13.erreur],
-    verifications: [...p.verifications, { id: THEME_UE13.verifId, libelle: THEME_UE13.verification }],
-  };
-  return { ...t, parties };
-}
-
 export function trameDe(s: AppState): TrameRapport {
   const t = parametresDe(s).trameRapport;
-  return t ? ajouterRegleThemeUE13(corrigerTrameLieuUnique(t)) : trameRapportDefaut();
+  return t ? corrigerTrameLieuUnique(t) : trameRapportDefaut();
 }
 
 /** Consignes « alternants » d'une partie : celles de l'établissement, sinon celles de la trame par défaut */
