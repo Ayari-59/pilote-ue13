@@ -274,12 +274,29 @@ function migrerLieuUnique(g: Guide): Guide | null {
   const neuf = GUIDES_INITIAUX.find((x) => x.id === "DCG2")!;
   const a1 = neuf.sections.find((x) => x.id === "g2-a")!.contenu[1];
   const c = neuf.sections.find((x) => x.id === "g2-c")!.contenu;
-  const ajoutC = c[c.length - 1];
+  const ajoutC = c[2];
   let change = false;
   const sections = g.sections.map((x) => {
     if (x.id === "g2-a" && x.contenu.includes(LIEU_UNIQUE_AVANT.g2a1)) { change = true; return { ...x, contenu: x.contenu.map((t) => (t === LIEU_UNIQUE_AVANT.g2a1 ? a1 : t)) }; }
     if (x.id === "g2-c" && !x.contenu.includes(ajoutC) && x.contenu.includes(c[1])) { change = true; return { ...x, contenu: x.contenu.flatMap((t) => (t === c[1] ? [t, ajoutC] : [t])) }; }
     return x;
+  });
+  return change ? { ...g, sections } : null;
+}
+
+/** Thème hors UE 13 (réponse de l'inspection, 17/12/2026) : ligne ajoutée une fois au choix de la problématique du guide DCG 2 */
+export const THEME_UE13_GUIDE = () => GUIDES_INITIAUX.find((x) => x.id === "DCG2")!.sections.find((x) => x.id === "g2-c")!.contenu[3];
+
+function migrerThemeUE13(g: Guide): Guide | null {
+  if (g.id !== "DCG2") return null;
+  const ligne = THEME_UE13_GUIDE();
+  const perso = GUIDES_INITIAUX.find((x) => x.id === "DCG2")!.sections.find((x) => x.id === "g2-c")!.contenu[2];
+  let change = false;
+  const sections = g.sections.map((x) => {
+    if (x.id !== "g2-c" || x.contenu.includes(ligne)) return x;
+    change = true;
+    const i = x.contenu.indexOf(perso);
+    return { ...x, contenu: i < 0 ? [...x.contenu, ligne] : [...x.contenu.slice(0, i + 1), ligne, ...x.contenu.slice(i + 1)] };
   });
   return change ? { ...g, sections } : null;
 }
@@ -296,8 +313,9 @@ export function migrerGuidesFiche(guides: Guide[]): { guides: Guide[]; modifies:
       const m3 = migrerContexteUnique(m2) ?? m2;
       const m4 = migrerDiscoursIA(m3) ?? m3;
       const m5 = migrerLieuUnique(m4) ?? m4;
-      if (m5 !== g || depot) modifies.push(g.id);
-      return m5;
+      const m6 = migrerThemeUE13(m5) ?? m5;
+      if (m6 !== g || depot) modifies.push(g.id);
+      return m6;
     }
     if (g.id !== "DCG1") return g;
     let change = false;

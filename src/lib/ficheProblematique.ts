@@ -12,7 +12,7 @@ export const SECTIONS_FICHE_PROBLEMATIQUE: {
 }[] = [
   { id: "A", titre: "A. Du thème à la question", aide: "Un thème est un domaine ; une problématique est une question précise, posée par un constat de terrain.",
     champs: [
-      { key: "theme", libelle: "Thème", aide: "Le domaine général du sujet, tiré de votre stage : pas de votre expérience personnelle.", exemple: "La clôture des comptes dans une PME" },
+      { key: "theme", libelle: "Thème", aide: "Le domaine général du sujet, tiré de votre stage : pas de votre expérience personnelle, ni de l'UE 13.", exemple: "La clôture des comptes dans une PME" },
       { key: "constat", libelle: "Constat de terrain", aide: "Le fait observé ou le chiffre qui pose question.", exemple: "La clôture mensuelle prend 12 jours ouvrés ; la direction veut l'avoir en 5.", long: true },
       { key: "enjeu", libelle: "Enjeu pour l'organisation", aide: "Ce que l'organisation gagne ou risque.", exemple: "Piloter plus tôt la trésorerie et les marges.", long: true },
       { key: "question", libelle: "Question problématique", aide: "Une vraie question ouverte : « Comment… ? », « En quoi… ? », « Dans quelle mesure… ? »", exemple: "Comment fiabiliser et accélérer la clôture mensuelle d'une PME industrielle ?", long: true },

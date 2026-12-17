@@ -6,7 +6,7 @@ import Link from "next/link";
 import { GraduationCap, BellRing, Briefcase, Mic, ArrowRightCircle, RotateCcw, Scale, MapPin, Repeat, ListTree, ArrowRight, AlertTriangle, CheckCircle2, ArrowUp, ArrowDown, Trash2, Plus, Undo2, Save, Building2, FileCheck2, ClipboardList, Award, Landmark, Upload, LayoutGrid, Image as ImageIcon, Mail, Megaphone, BookOpen, FolderOpen, Lightbulb, Compass, ShieldCheck } from "lucide-react";
 import { actions, useAppState } from "@/lib/store";
 import {
-  REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, dureeOral, BLOC_SUJET, FAMILLES_COMPETENCE, echeances, formatDate, formatDateHeure, incoherencesRegles,
+  CONSIGNE_THEME_UE13, REGLES, REGLES_META, LIBELLE_NATURE, ALTERNANCE_DEFAUT, anneeSuivanteLibelle, dureeCreneau, dureeOral, BLOC_SUJET, FAMILLES_COMPETENCE, echeances, formatDate, formatDateHeure, incoherencesRegles,
   parametresDe, promoLabel, reglesEnVigueur, reglesReference, regleDerogeable, listesValides, MODULES, TEXTES_DEFAUT, VARIABLES_TEXTES, type CleRegle, type CritereSoutenance, type MetaRegle,
 } from "@/lib/rules";
 import { clientBase, majEtabCourant, useStatutCloud } from "@/lib/cloud";
@@ -160,9 +160,7 @@ export function CarteRapport() {
   return (
     <Card title="Rapport de stage" icon={ListTree}>
       <div className="space-y-3">
-        <Checkbox checked={!!p.ue13EnPartie3} onChange={(v) => { actions.majParametres((x) => { x.ue13EnPartie3 = v || undefined; }); toast(v ? "Les étudiants peuvent rattacher leur problématique à l'UE 13" : "UE 13 retirée des choix de problématique", "info"); }}
-          label="Autoriser l'UE 13 comme UE de rattachement de la problématique (Partie 3)" />
-        <p className="text-xs text-slate-500">L&apos;annexe 1 demande un sujet « directement en rapport avec au moins une UE du DCG » sans exclure l&apos;UE 13. Désactivé par défaut, en attendant l&apos;avis de l&apos;inspection.</p>
+        <p className="text-sm text-slate-700" data-testid="regle-ue13">UE 13 exclue du rattachement de la problématique (Partie 3) : {CONSIGNE_THEME_UE13}</p>
         <p className="text-sm text-slate-700">Plan du rapport : {p.trameRapport ? <>plan de l&apos;établissement{p.trameRapport.majLe ? `, modifié le ${formatDateHeure(p.trameRapport.majLe)}` : ""}</> : "plan par défaut de SupStage"}.</p>
         <Link href="/equipe/rapport" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline">Modifier le plan, les consignes et les vérifications <ArrowRight className="h-3.5 w-3.5" /></Link>
       </div>

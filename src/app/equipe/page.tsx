@@ -47,7 +47,7 @@ const ACTION_ALERTE: Record<Alerte["type"], { titre: string; href: string; bouto
   charteIA: { titre: "Annexes n° 1 « Usage de l'IA » manquantes", href: "/equipe/dcg3", bouton: "Rapports" },
   semaines: { get titre() { return `Quota de ${REGLES.semainesMinimum} semaines non atteint`; }, href: "/equipe/etudiants", bouton: "Étudiants" },
   anonymisation: { titre: "Rapports à anonymiser", href: "/equipe/dcg3", bouton: "Rapports" },
-  problematique: { titre: "Plans de la Partie 3 à valider", href: "/equipe/dcg2?onglet=pb", bouton: "Plans" },
+  problematique: { titre: "Plans de la Partie 3 à valider ou à revoir", href: "/equipe/dcg2?onglet=pb", bouton: "Plans" },
 };
 
 

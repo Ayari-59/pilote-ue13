@@ -799,8 +799,23 @@ export function parametresDe(s: AppState): Parametres {
     alternance: { ...ALTERNANCE_DEFAUT, ...p.alternance },
   };
 }
-/** UE proposées pour la problématique de la Partie 3 : UE techniques, plus l'UE 13 si l'établissement l'autorise */
-export const uesProblematique = (s: AppState) => UES.filter((u) => u.technique || (u.code === "UE 13" && !!parametresDe(s).ue13EnPartie3));
+/** Réponse de l'inspection (M. Labbouz, 17/12/2026) : le thème de la Partie 3 ne peut pas porter sur l'UE 13 */
+export const CONSIGNE_THEME_UE13 =
+  "Le thème ne peut pas porter sur l'UE 13. Réponse de l'inspection (décembre 2026) : « a priori, la partie 3 ne peut pas porter sur des situations de communication réalisées en cours d'UE 13 (contexte non professionnel) ».";
+
+/** Le texte ou l'UE de rattachement renvoie à l'UE 13 (aide à la relecture, pas une validation) */
+export const renvoieAUE13 = (ue?: string, ...textes: (string | undefined)[]) =>
+  ue === "UE 13" || textes.some((t) => /\bUE\s?13\b/i.test(t ?? ""));
+
+/** Une piste encore en jeu (pas « À revoir ») ou la fiche « Thème et problématique » renvoie à l'UE 13 */
+export function sujetSurUE13(e: Etudiant) {
+  const f = e.ficheProblematique;
+  return e.rapport.problematiques.some((p) => p.statut !== "À revoir" && renvoieAUE13(p.ue, p.intitule))
+    || (!!f && (renvoieAUE13(f.uePrincipale, f.theme, f.constat, f.question) || f.ueSecondaire === "UE 13"));
+}
+
+/** UE proposées pour la problématique de la Partie 3 : UE techniques seulement (l'UE 13 est exclue, consigne de l'inspection) */
+export const uesProblematique = (_s?: AppState) => UES.filter((u) => u.technique);
 /** Réglages enregistrés avant le découpage en deux exercices : l'ancien défaut (15 + 45 min) devient 15 + 30 min,
  *  pour laisser les 15 min de l'exercice 2 ; un découpage choisi par l'établissement est gardé tel quel. */
 function soutenancesAJour(fus: Parametres["soutenances"], brut?: Partial<Parametres["soutenances"]>): Parametres["soutenances"] {
@@ -911,6 +926,8 @@ export function calculerAlertes(s: AppState): Alerte[] {
       if (!pag.okTotal) depass.push(`Total ${pag.total}/${REGLES.pagesMaxTotal} p.`);
       if (depass.length) alertes.push({ id: `pag-${e.id}`, etudiantId: e.id, type: "pagination", gravite: "bloquant", message: `${nom} : non-conformité de pagination (${depass.join(", ")})` });
     }
+    if (sujetSurUE13(e))
+      alertes.push({ id: `ue13-${e.id}`, etudiantId: e.id, type: "problematique", gravite: "attention", message: `${nom} : piste ou thème de la Partie 3 rattaché à l'UE 13, à faire revoir (le thème ne peut pas porter sur l'UE 13, réponse de l'inspection)` });
     if (e.ficheProblematique?.statutPlan === "Déposé")
       alertes.push({ id: `plan-${e.id}`, etudiantId: e.id, type: "problematique", gravite: "attention", message: `${nom} : plan de la Partie 3 déposé le ${formatDate(e.ficheProblematique.deposeLe)}, à valider` });
     if (e.promo === "DCG3") {

@@ -8,7 +8,7 @@ import { Repeat,
 import { actions, useAppState } from "@/lib/store";
 import {
   REGLES, RUBRIQUES_FICHE, BLOCS_FICHE, MIN_INTITULE_FICHE, contenuFiche, preremplirFiche, avancementFiche, anciennesRubriques, stagesDe, promoLabel, formatDate, libelleUE, ficheRequise,
-  pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique,
+  pagination, profilAlternance, semainesValidees, type RubriqueKey, uesProblematique, CONSIGNE_THEME_UE13, renvoieAUE13,
   etatConvention, stageTermine, conformiteSIEC, semainesEnAttente, versionsAnnee, etapeProblematique, pisteChoisie, partie1DeuxiemeTemps, problematiqueRetenue, dateClotureDe, partie3Avancee, nbCandidatures } from "@/lib/rules";
 import type { AppState, Stage, Etudiant, EtiquetteJournal, TypeStructure, CanalCandidature, StatutCandidature, UE } from "@/lib/types";
 import { MessageAccueil } from "@/components/MessageAccueil";
@@ -489,6 +489,7 @@ function Problematiques({ e }: { e: Etudiant }) {
           <li key={p.id} className={cx("rounded-lg border p-2.5 text-sm", p.statut === "Retenue" ? "border-indigo-300 bg-indigo-50/60" : "border-slate-200")}>
             <div className="flex items-start justify-between gap-2"><span className="font-medium text-slate-800">{p.intitule}</span><StatutBadge statut={p.statut} /></div>
             <p className="mt-1 text-xs text-slate-500">{p.ue} — {libelleUE(p.ue)}</p>
+            {p.statut !== "À revoir" && renvoieAUE13(p.ue, p.intitule) && <p className="mt-1 text-xs font-medium text-amber-700">Cette piste renvoie à l&apos;UE 13 : le thème ne peut pas porter sur l&apos;UE 13 (réponse de l&apos;inspection).</p>}
             {p.commentaire && <p className="mt-1 text-xs italic text-amber-700">{p.commentaire}</p>}
             {p.statut === "Proposée" && !choisie && <button type="button" className="mt-1 text-xs text-rose-600 hover:underline" onClick={() => actions.supprimerProblematique(e.id, p.id)}>Retirer</button>}
           </li>
@@ -497,6 +498,7 @@ function Problematiques({ e }: { e: Etudiant }) {
       {pbs.length < 3 && !choisie && (
         <form className="mt-3 space-y-2 rounded-lg bg-slate-50 p-3" onSubmit={(ev) => { ev.preventDefault(); if (f.intitule.trim()) { actions.ajouterProblematique(e.id, { intitule: f.intitule.trim(), ue: f.ue }); setF({ ...f, intitule: "" }); toast("Piste proposée"); } }}>
           <Field label="Intitulé de la problématique"><Input value={f.intitule} onChange={(ev) => setF({ ...f, intitule: ev.target.value })} placeholder="Comment… ? En quoi… ?" /></Field>
+          <p className={cx("text-xs", renvoieAUE13(undefined, f.intitule) ? "font-medium text-amber-700" : "text-slate-500")} data-testid="consigne-ue13-pistes">{CONSIGNE_THEME_UE13}</p>
           <div className="flex gap-2">
             <Select aria-label="UE de la problématique" value={f.ue} onChange={(ev) => setF({ ...f, ue: ev.target.value as UE })}>{ues.map((u) => <option key={u.code} value={u.code}>{u.code} — {u.libelle}</option>)}</Select>
             <Button type="submit" icon={Plus}>Proposer</Button>
