@@ -1,11 +1,11 @@
 // Documents déposés (CV, rapports, attestations…) dans un espace Vercel Blob PRIVÉ.
-//   POST   : jeton de dépôt direct navigateur → Blob (5 Mo max., PDF/JPEG/PNG ; Word ou ODT aussi pour le rapport), après
+//   POST   : adresse présignée de dépôt direct navigateur → Blob (5 Mo max., PDF/JPEG/PNG ; Word ou ODT aussi pour le rapport), après
 //            vérification des droits et du quota par la base (ue13_peut_deposer_doc).
 //   GET    : ?chemin=… ouvre un fichier si la base autorise sa lecture (règles RLS).
 //   DELETE : ?chemin=… supprime un fichier si la base l'autorise.
 // L'enregistrement après dépôt se fait par /api/fichiers/enregistrer.
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { get, del } from "@vercel/blob";
+import { handleUploadPresigned, type HandleUploadPresignedBody } from "@vercel/blob/client";
+import { get, del, issueSignedToken } from "@vercel/blob";
 import { emailSession, ipDe } from "@/server/auth";
 import { sousIdentite } from "@/server/db";
 import { TAILLE_MAX_FICHIER, typesPour, decouperChemin } from "@/server/fichiers";
@@ -15,32 +15,47 @@ export const dynamic = "force-dynamic";
 
 const erreur = (message: string, status = 400) => Response.json({ error: message }, { status });
 
+/** Droits, chemin, taille et quota avant tout dépôt ; renvoie la catégorie ou lève une erreur lisible */
+async function controler(req: Request, pathname: string, clientPayload: string | null) {
+  const email = await emailSession(req.headers);
+  if (!email) throw new Error("Session expirée : reconnectez-vous.");
+  const p = decouperChemin(pathname);
+  if (!p) throw new Error("Chemin de fichier invalide.");
+  let taille = 0;
+  try { taille = Number((JSON.parse(clientPayload || "{}") as { taille?: number }).taille) || 0; } catch { /* taille absente */ }
+  if (taille <= 0 || taille > TAILLE_MAX_FICHIER) throw new Error("Fichier trop lourd : 5 Mo maximum.");
+  const ok = await sousIdentite({ email, ip: ipDe(req.headers) }, async (c) =>
+    (await c.query("select ue13_peut_deposer_doc($1, $2, $3) as ok", [p.etab, p.eleve, taille])).rows[0]?.ok === true);
+  if (!ok) throw new Error("Dépôt refusé : quota de stockage atteint, dépôt de fichiers désactivé ou droits insuffisants.");
+  return p.categorie;
+}
+
 export async function POST(req: Request) {
-  const body = (await req.json()) as HandleUploadBody;
+  const body = (await req.json().catch(() => null)) as (HandleUploadPresignedBody | { type: "supstage.verifier"; payload: { pathname: string; clientPayload: string | null } }) | null;
+  if (!body) return erreur("Requête illisible.");
   try {
-    const reponse = await handleUpload({
-      body, request: req,
-      onBeforeGenerateToken: async (pathname, clientPayload) => {
-        const email = await emailSession(req.headers);
-        if (!email) throw new Error("Session expirée : reconnectez-vous.");
-        const p = decouperChemin(pathname);
-        if (!p) throw new Error("Chemin de fichier invalide.");
-        const taille = Number((JSON.parse(clientPayload || "{}") as { taille?: number }).taille) || 0;
-        if (taille <= 0 || taille > TAILLE_MAX_FICHIER) throw new Error("Fichier trop lourd : 5 Mo maximum.");
-        const ok = await sousIdentite({ email, ip: ipDe(req.headers) }, async (c) =>
-          (await c.query("select ue13_peut_deposer_doc($1, $2, $3) as ok", [p.etab, p.eleve, taille])).rows[0]?.ok === true);
-        if (!ok) throw new Error("Dépôt refusé : quota de stockage atteint, dépôt de fichiers désactivé ou droits insuffisants.");
-        return {
-          allowedContentTypes: typesPour(p.categorie), maximumSizeInBytes: TAILLE_MAX_FICHIER,
-          addRandomSuffix: false, allowOverwrite: false, tokenPayload: email,
-        };
+    // Vérification préalable : le navigateur obtient le vrai motif d'un refus (la bibliothèque Blob le masque)
+    if (body.type === "supstage.verifier") {
+      await controler(req, body.payload.pathname, body.payload.clientPayload);
+      return Response.json({ ok: true });
+    }
+    // Dépôt direct navigateur → Blob par adresse présignée. Le magasin Blob est relié au projet par
+    // OIDC (BLOB_STORE_ID) : il n'y a pas de BLOB_READ_WRITE_TOKEN, que l'ancien handleUpload exigeait.
+    const reponse = await handleUploadPresigned({
+      body: body as HandleUploadPresignedBody, request: req,
+      getSignedToken: async (pathname, clientPayload) => {
+        const categorie = await controler(req, pathname, clientPayload);
+        const contraintes = { allowedContentTypes: typesPour(categorie), maximumSizeInBytes: TAILLE_MAX_FICHIER };
+        const token = await issueSignedToken({ pathname, operations: ["put"], validUntil: Date.now() + 10 * 60_000, ...contraintes });
+        return { token, urlOptions: { ...contraintes, addRandomSuffix: false, allowOverwrite: false } };
       },
       // Pas de traitement au retour de Blob : l'appli enregistre le fichier juste après le dépôt
-      onUploadCompleted: async () => undefined,
     });
     return Response.json(reponse);
   } catch (e) {
-    return erreur(e instanceof Error ? e.message : "Dépôt impossible.");
+    const m = e instanceof Error ? e.message : "Dépôt impossible.";
+    if (!/reconnectez|invalide|lourd|refusé/.test(m)) console.error("[fichiers] jeton de dépôt :", e);
+    return erreur(m);
   }
 }
 

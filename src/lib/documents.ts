@@ -60,11 +60,19 @@ export async function televerser(f: File, eleveId: string, categorie: string): P
   const ext = (/\.([a-z]+)$/i.exec(f.name)?.[1] ?? "").toLowerCase();
   const type = categorie === "rapport" && TYPES_WORD[ext] ? TYPES_WORD[ext]
     : f.type || (ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : "image/jpeg");
+  const clientPayload = JSON.stringify({ taille: f.size });
+  // Vérification préalable : motif exact d'un refus (droits, quota, taille)
+  const v = await fetch("/api/fichiers", {
+    method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin",
+    body: JSON.stringify({ type: "supstage.verifier", payload: { pathname: chemin, clientPayload } }),
+  }).catch(() => null);
+  if (!v) return "Dépôt impossible : vérifiez votre connexion et recommencez.";
+  if (!v.ok) return ((await v.json().catch(() => null)) as { error?: string } | null)?.error ?? `Dépôt impossible (erreur ${v.status}).`;
   try {
-    const { upload } = await import("@vercel/blob/client");
-    const blob = await upload(chemin, f, {
+    const { uploadPresigned } = await import("@vercel/blob/client");
+    const blob = await uploadPresigned(chemin, f, {
       access: "private", handleUploadUrl: "/api/fichiers", contentType: type,
-      clientPayload: JSON.stringify({ taille: f.size }),
+      clientPayload,
     });
     const r = await fetch("/api/fichiers/enregistrer", {
       method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin",
